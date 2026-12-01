@@ -5,6 +5,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import {
   buildMessage,
   maskPhone,
+  newCode,
   Recipient,
   segments,
   sendAll,
@@ -61,11 +62,14 @@ Deno.serve(async (req) => {
     });
   }
 
+  // Turn on only after the website serves /s/<code>.
+  const shortLinks = Deno.env.get('STATS_SMS_SHORT_LINKS') === 'true';
   const summary = await sendAll(recipients, {
-    claim: async (r, content) => {
+    code: shortLinks ? newCode : undefined,
+    claim: async (r, content, code) => {
       const { data, error } = await db
         .from('sms_log')
-        .insert({ mechanic_id: r.mechanic_id, phone: r.phone, views: r.views, calls: r.calls, content })
+        .insert({ mechanic_id: r.mechanic_id, phone: r.phone, views: r.views, calls: r.calls, content, code })
         .select('id')
         .single();
       if (error?.code === '23505') return null;
@@ -76,7 +80,7 @@ Deno.serve(async (req) => {
     record: async (id, result) => {
       const { error } = await db
         .from('sms_log')
-        .update({ status: result.status, provider_message_id: result.messageId, error: result.error })
+        .update({ status: result.status, provider_message_id: result.messageId, parts: result.parts, error: result.error })
         .eq('id', id);
       if (error) console.error('sms_log update failed', id, error.message);
     },

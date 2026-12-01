@@ -6,7 +6,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { expiryMessage, requestMessage } from '../_shared/lead-sms.ts';
-import { maskPhone, sendSms } from '../_shared/stats-sms.ts';
+import { maskPhone, newCode, sendSms, shortLink } from '../_shared/stats-sms.ts';
 
 const MAX_RECIPIENTS = 10;
 const json = (body: unknown, status = 200) =>
@@ -21,11 +21,11 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('SENDER_API_KEY') ?? '';
 
   // The unique key (campaign, phone) is what stops a second SMS.
-  const sendOnce = async (campaign: string, to: string, content: string) => {
-    const claim = await db.from('sms_campaign_log').insert({ campaign, phone: to });
+  const sendOnce = async (campaign: string, to: string, content: string, extra: { mechanic_id?: string; code?: string } = {}) => {
+    const claim = await db.from('sms_campaign_log').insert({ campaign, phone: to, content, ...extra });
     if (claim.error) return { status: 'skipped' as const, fatal: false };
     const result = await sendSms(apiKey, to, content);
-    await db.from('sms_campaign_log').update({ status: result.status, error: result.error ?? null })
+    await db.from('sms_campaign_log').update({ status: result.status, error: result.error ?? null, provider_message_id: result.messageId, parts: result.parts })
       .eq('campaign', campaign).eq('phone', to);
     return result;
   };
@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
         summary.skipped++;
         continue;
       }
-      const result = await sendOnce(`request-${request.id}`, to, content);
+      const result = await sendOnce(`request-${request.id}`, to, content, { mechanic_id: profile.id });
       summary[result.status]++;
       if (result.status !== 'skipped') {
         await db.from('driver_request_sends').insert({ request_id: request.id, phone: to, mechanic_id: profile.id, status: result.status });
@@ -90,9 +90,12 @@ Deno.serve(async (req) => {
     });
   }
   const summary = { sent: 0, failed: 0, unknown: 0, skipped: 0 };
+  const shortLinks = Deno.env.get('STATS_SMS_SHORT_LINKS') === 'true';
   for (const d of due) {
+    const code = shortLinks ? newCode() : undefined;
     // One reminder per listing per VIP end date, however often the cron runs.
-    const result = await sendOnce(`vip-expiry-${d.service_id}-${d.ends_on}`, d.phone, expiryMessage(d.ends_on, d.views, d.calls));
+    const content = expiryMessage(d.ends_on, d.views, d.calls, code && shortLink(code));
+    const result = await sendOnce(`vip-expiry-${d.service_id}-${d.ends_on}`, d.phone, content, { code });
     summary[result.status]++;
     if (result.fatal) break;
   }

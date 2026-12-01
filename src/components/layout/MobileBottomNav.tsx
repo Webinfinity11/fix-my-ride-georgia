@@ -62,7 +62,7 @@ const MobileBottomNav = () => {
         <span className="hidden" />
       </MobileDrawerMenu>
 
-      <div className="fixed bottom-0 left-0 right-0 z-[99999] md:hidden pointer-events-auto">
+      <div className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[99999] md:hidden pointer-events-auto">
         <div className="bg-background border-t border-border rounded-t-3xl shadow-lg">
           <div className="flex items-center justify-around h-[70px] px-4">
             {navItems.map((item, index) => {

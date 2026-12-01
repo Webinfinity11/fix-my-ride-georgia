@@ -223,7 +223,7 @@ const SEOManagement = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">SEO მართვა</h1>
       </div>
 
@@ -235,7 +235,7 @@ const SEOManagement = () => {
         </TabsList>
 
         <TabsContent value="services" className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4" />
               <Input
@@ -315,7 +315,7 @@ const SEOManagement = () => {
         </TabsContent>
 
         <TabsContent value="categories" className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4" />
               <Input
@@ -395,7 +395,7 @@ const SEOManagement = () => {
         </TabsContent>
 
         <TabsContent value="pages" className="space-y-4">
-          <div className="flex justify-between items-center">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center space-x-2">
               <Search className="h-4 w-4" />
               <Input

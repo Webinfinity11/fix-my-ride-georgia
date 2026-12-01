@@ -99,7 +99,7 @@ const BannerManagement = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-2xl font-bold">სარეკლამო ბანერების მართვა</h2>
           <p className="text-sm text-muted-foreground mt-1">
@@ -112,7 +112,7 @@ const BannerManagement = () => {
         </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-4">
         {banners.map((banner) => (
           <Card key={banner.id} className="relative">
             <CardHeader>

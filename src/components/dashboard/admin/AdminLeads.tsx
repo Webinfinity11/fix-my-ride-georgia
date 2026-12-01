@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useShowMore } from "./useShowMore";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -94,6 +95,7 @@ const AdminLeads = () => {
 
     return matchesSearch && matchesType && matchesStatus;
   });
+  const shown = useShowMore(filteredLeads, `${searchTerm}|${typeFilter}|${statusFilter}`);
 
   const getLeadTypeIcon = (type: string) => {
     switch (type) {
@@ -206,7 +208,7 @@ const AdminLeads = () => {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Card>
           <CardContent className="p-4">
             <div className="text-2xl font-bold">{stats.total}</div>
@@ -312,7 +314,7 @@ const AdminLeads = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {filteredLeads.map((lead) => (
+                  {shown.visible?.map((lead) => (
                     <TableRow key={lead.id}>
                       <TableCell className="text-sm">
                         {format(new Date(lead.created_at), 'dd/MM/yyyy HH:mm')}
@@ -373,6 +375,7 @@ const AdminLeads = () => {
                   ))}
                 </TableBody>
               </Table>
+              {shown.more}
             </div>
           ) : (
             <div className="text-center py-8 text-gray-500">
