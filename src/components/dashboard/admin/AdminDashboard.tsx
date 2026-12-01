@@ -6,14 +6,13 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   BarChart3, Mail, FileText, Package, Truck, ArrowRight,
-  UserPlus, Wrench, TrendingUp,
+  UserPlus, Wrench, TrendingUp, Car, Crown,
 } from "lucide-react";
 import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from "recharts";
 import AdminStats from "./AdminStats";
 import ServicePhoneViewsStats from "./ServicePhoneViewsStats";
-import { useOldLeadsCount, useNewRequestsCount } from "@/hooks/useAutoLeads";
-import { useNewPartsOrdersCount } from "@/hooks/usePartsOrders";
-import { useNewEvacuatorRequestsCount } from "@/hooks/useEvacuatorRequests";
+import { useInboxCounts } from "@/hooks/useInboxCounts";
+import { SOURCE_IDS, SOURCES, Source } from "./inbox/inbox";
 
 const ROLE_LABELS: Record<string, string> = { customer: "მომხმარებელი", mechanic: "ხელოსანი", admin: "ადმინი" };
 const timeAgo = (iso: string) => {
@@ -25,18 +24,12 @@ const timeAgo = (iso: string) => {
 };
 
 const AdminDashboard = () => {
-  const { data: leads = 0 } = useOldLeadsCount();
-  const { data: requests = 0 } = useNewRequestsCount();
-  const { data: parts = 0 } = useNewPartsOrdersCount();
-  const { data: evac = 0 } = useNewEvacuatorRequestsCount();
-
-  const actions = [
-    { label: "ლიდები", count: leads, to: "/dashboard/admin/leads", icon: Mail },
-    { label: "მოთხოვნები", count: requests, to: "/dashboard/admin/requests", icon: FileText },
-    { label: "ნაწილების შეკვეთები", count: parts, to: "/dashboard/admin/parts-orders", icon: Package },
-    { label: "ევაკუატორი", count: evac, to: "/dashboard/admin/evacuator-requests", icon: Truck },
-  ];
-  const pendingTotal = leads + requests + parts + evac;
+  const counts = useInboxCounts(true);
+  const icons: Record<Source, typeof Mail> = { vip: Crown, driver: Car, request: FileText, lead: Mail, parts: Package, evacuator: Truck };
+  const actions = SOURCE_IDS.map((id) => ({
+    label: SOURCES[id].label, count: counts[id], to: `/dashboard/admin/inbox?type=${id}`, icon: icons[id],
+  }));
+  const pendingTotal = counts.total;
 
   const { data: recentUsers, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-recent-users"],
@@ -95,8 +88,11 @@ const AdminDashboard = () => {
         <div className="flex items-center gap-2 mb-3">
           <h2 className="font-semibold">ყურადღება სჭირდება</h2>
           {pendingTotal > 0 && <Badge variant="destructive" className="h-5">{pendingTotal}</Badge>}
+          <Link to="/dashboard/admin/inbox" className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-primary hover:underline">
+            ყველა<ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
           {actions.map((a) => {
             const has = a.count > 0;
             return (

@@ -30,6 +30,7 @@ function renderDashboard(role, path) {
       if (name === 'react-helmet-async') return { Helmet: () => null };
       if (name === '@/context/AuthContext') return { useAuth: () => ({ user: role ? { id: 'fixture', role } : null, initialized: true, loading: false }) };
       if (name === 'sonner') return { toast: { error() {} } };
+      if (name === '@/hooks/useTableCards') return { useTableCards() {} };
       if (/\/dashboard\/(customer|mechanic|admin)\//.test(name) && !name.endsWith('MechanicMobileHeader')) throw new Error(`Section loaded eagerly: ${name}`);
       return { default: stub, Header: stub };
     },

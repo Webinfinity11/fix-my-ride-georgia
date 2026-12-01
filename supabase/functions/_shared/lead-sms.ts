@@ -13,7 +13,7 @@ export function requestMessage(problem: string, car: string | null, phone: strin
 }
 
 /** endsOn is YYYY-MM-DD. */
-export function expiryMessage(endsOn: string, views: number, calls: number): string {
+export function expiryMessage(endsOn: string, views: number, calls: number, link = 'https://fixup.ge/vip'): string {
   const [, month, day] = endsOn.split('-');
-  return `VIP იწურება ${day}.${month}: ნახვა ${views}, დარეკა ${calls}.\nhttps://fixup.ge/vip`;
+  return `VIP იწურება ${day}.${month}: ნახვა ${views}, დარეკა ${calls}.\n${link}`;
 }

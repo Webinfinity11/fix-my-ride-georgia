@@ -1,18 +1,16 @@
-import { NavLink } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { cn } from "@/lib/utils";
 import {
-  User, Car, PenSquare, Wrench, Calendar, LogOut, Settings, Shield, Users,
-  Cog, MessageCircle, CalendarCog, Bookmark, Crown, MessageSquare, Fuel,
-  Award, Search, Megaphone, Briefcase, FileText, Mail, Package, Truck, BarChart3,
+  User, Car, Wrench, Calendar, LogOut, Settings, Bookmark, MessageSquare, Briefcase, ChevronDown,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { useOldLeadsCount, useNewRequestsCount } from "@/hooks/useAutoLeads";
-import { useNewPartsOrdersCount } from "@/hooks/usePartsOrders";
-import { useNewEvacuatorRequestsCount } from "@/hooks/useEvacuatorRequests";
-import { useNewVipLeadsCount } from "@/hooks/useVipLeads";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useInboxCounts } from "@/hooks/useInboxCounts";
+import { ADMIN_SECTIONS, sectionOf } from "./adminSections";
 
-type IconType = typeof Shield;
+type IconType = typeof Settings;
 type Item = { to: string; icon: IconType; label: string; badge?: number; end?: boolean; extraActive?: boolean };
 
 const itemClass = (active: boolean) =>
@@ -37,17 +35,13 @@ const NavItem = ({ to, icon: Icon, label, badge, end, extraActive }: Item) => (
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="px-3 pt-5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/50 first:pt-1">{children}</p>
 );
-const SubLabel = ({ children }: { children: React.ReactNode }) => (
-  <p className="px-3 pt-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-muted-foreground/40">{children}</p>
-);
-
-const DashboardSidebar = () => {
+/** `compact`: the phone layout of the administrator, a bar that opens the menu. */
+const DashboardSidebar = ({ compact = false }: { compact?: boolean }) => {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  useEffect(() => setOpen(false), [pathname]);
   const { user, signOut } = useAuth();
-  const { data: oldLeadsCount = 0 } = useOldLeadsCount();
-  const { data: newRequestsCount = 0 } = useNewRequestsCount();
-  const { data: newPartsOrdersCount = 0 } = useNewPartsOrdersCount();
-  const { data: newEvacuatorRequestsCount = 0 } = useNewEvacuatorRequestsCount();
-  const { data: newVipLeadsCount = 0 } = useNewVipLeadsCount(user?.role === "admin");
+  const counts = useInboxCounts(user?.role === "admin");
 
   const onAddService = typeof window !== "undefined" && window.location.pathname === "/add-service";
 
@@ -66,56 +60,30 @@ const DashboardSidebar = () => {
     ] : []),
   ];
 
-  const adminGroups: { label: string | null; items: Item[] }[] = [
-    { label: null, items: [
-      { to: "/dashboard/admin", icon: Shield, label: "მიმოხილვა", end: true },
-      { to: "/dashboard/admin/analytics", icon: BarChart3, label: "ანალიტიკა" },
-    ]},
-    { label: "მოთხოვნები", items: [
-      { to: "/dashboard/admin/leads", icon: Mail, label: "ლიდები", badge: oldLeadsCount },
-      { to: "/dashboard/admin/vip-management", icon: Crown, label: "VIP მართვა", badge: newVipLeadsCount },
-      { to: "/dashboard/admin/requests", icon: FileText, label: "მოთხოვნები", badge: newRequestsCount },
-      { to: "/dashboard/admin/driver-requests", icon: FileText, label: "მძღოლების განაცხადები" },
-      { to: "/dashboard/admin/parts-orders", icon: Package, label: "ნაწილების შეკვეთები", badge: newPartsOrdersCount },
-      { to: "/dashboard/admin/evacuator-requests", icon: Truck, label: "ევაკუატორი", badge: newEvacuatorRequestsCount },
-      { to: "/dashboard/admin/booking-management", icon: CalendarCog, label: "ჯავშნების მართვა" },
-    ]},
-    { label: "შინაარსი", items: [
-      { to: "/dashboard/admin/service-details", icon: Cog, label: "სერვისები" },
-      { to: "/dashboard/admin/blog", icon: PenSquare, label: "ბლოგი" },
-      { to: "/dashboard/admin/banners", icon: Megaphone, label: "რეკლამები" },
-      { to: "/dashboard/admin/seo", icon: Search, label: "SEO მართვა" },
-      { to: "/dashboard/admin/community", icon: MessageSquare, label: "Community" },
-    ]},
-    { label: "კატალოგი", items: [
-      { to: "/dashboard/admin/laundries", icon: Settings, label: "სამრეცხაოები" },
-      { to: "/dashboard/admin/drives", icon: Car, label: "დრაივები" },
-      { to: "/dashboard/admin/fuel-importers", icon: Fuel, label: "საწვავის იმპორტიორები" },
-      { to: "/dashboard/admin/fuel-brands", icon: Award, label: "საწვავის ბრენდები" },
-    ]},
-    { label: "მართვა", items: [
-      { to: "/dashboard/admin/users", icon: Users, label: "მომხმარებლები" },
-      { to: "/dashboard/admin/chat-management", icon: MessageCircle, label: "ჩატის მართვა" },
-      { to: "/dashboard/admin/saved-services", icon: Bookmark, label: "შენახული სერვისები" },
-    ]},
-  ];
+  const isAdmin = user?.role === "admin";
+  const section = sectionOf(pathname);
+  const adminItems: Item[] = ADMIN_SECTIONS.map((entry) => ({
+    to: entry.pages[0].to, icon: entry.icon, label: entry.label,
+    badge: entry.count ? counts[entry.count] : undefined,
+    end: true, extraActive: entry === section,
+  }));
+  // For the administrator "მთავარი" is the same page as "მიმოხილვა".
+  const baseItems = isAdmin ? mainItems.filter((item) => item.to !== "/dashboard") : mainItems;
 
-  return (
+  const menu = (
     <div className="w-full md:w-64 bg-background rounded-xl border border-border/60 shadow-sm p-3 h-fit">
-      <nav className="space-y-0.5">
-        <SectionLabel>ძირითადი</SectionLabel>
-        {mainItems.map((it) => <NavItem key={it.to} {...it} />)}
+      <nav className="flex flex-col gap-0.5">
+        {/* In the phone drawer the administrator's own sections come first. */}
+        <div className={cn("space-y-0.5", compact && "order-last")}>
+          <SectionLabel>ძირითადი</SectionLabel>
+          {baseItems.map((it) => <NavItem key={it.to} {...it} />)}
+        </div>
 
-        {user?.role === "admin" && (
-          <>
+        {isAdmin && (
+          <div className="space-y-0.5">
             <SectionLabel>ადმინისტრაცია</SectionLabel>
-            {adminGroups.map((group, gi) => (
-              <div key={gi}>
-                {group.label && <SubLabel>{group.label}</SubLabel>}
-                {group.items.map((it) => <NavItem key={it.to} {...it} />)}
-              </div>
-            ))}
-          </>
+            {adminItems.map((it) => <NavItem key={it.to} {...it} />)}
+          </div>
         )}
       </nav>
 
@@ -129,6 +97,31 @@ const DashboardSidebar = () => {
         </button>
       </div>
     </div>
+  );
+
+  if (!compact) return menu;
+
+  const current = (section && adminItems.find((item) => item.label === section.label))
+    ?? mainItems.find((item) => item.to === pathname.replace(/\/$/, "")) ?? adminItems[0];
+  const waiting = isAdmin ? counts.total : 0;
+  const CurrentIcon = current.icon;
+
+  return (
+    <Sheet open={open} onOpenChange={setOpen}>
+      <SheetTrigger asChild>
+        <button type="button" aria-label="ადმინის მენიუ"
+          className="flex h-12 w-full items-center gap-3 rounded-xl border border-border/60 bg-background px-3 shadow-sm">
+          <CurrentIcon size={18} className="shrink-0 text-primary" />
+          <span className="flex-1 truncate text-left text-sm font-medium">{current.label}</span>
+          {waiting > 0 && <Badge variant="destructive" className="h-5 px-1.5 text-xs">{waiting}</Badge>}
+          <ChevronDown size={18} className="shrink-0 text-muted-foreground" />
+        </button>
+      </SheetTrigger>
+      <SheetContent side="left" aria-describedby={undefined} className="w-[85%] max-w-xs overflow-y-auto p-3 pt-12">
+        <SheetTitle className="sr-only">ადმინის მენიუ</SheetTitle>
+        {menu}
+      </SheetContent>
+    </Sheet>
   );
 };
 

@@ -45,13 +45,13 @@ const AdminStats = () => {
       <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
         {statCards.map((stat, index) => (
           <Card key={index} className="hover:shadow-md transition-shadow">
-            <CardContent className="p-4 flex items-center gap-3">
-              <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${stat.bg} ${stat.color}`}>
+            <CardContent className="flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
+              <span className={`flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl ${stat.bg} ${stat.color}`}>
                 <stat.icon className="h-5 w-5" />
               </span>
               <div className="min-w-0">
                 <div className="text-2xl font-bold leading-none">{stat.value}</div>
-                <div className="text-xs text-muted-foreground mt-1 truncate">{stat.title}</div>
+                <div className="mt-1 text-xs leading-tight text-muted-foreground">{stat.title}</div>
               </div>
             </CardContent>
           </Card>

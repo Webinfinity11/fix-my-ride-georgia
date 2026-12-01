@@ -51,8 +51,8 @@ const LaundryManagement = () => {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex justify-between items-center">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">სამრეცხაოების მართვა</h1>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
@@ -75,13 +75,13 @@ const LaundryManagement = () => {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
         {laundries?.map((laundry) => (
           <Card key={laundry.id} className="relative">
             <CardHeader>
-              <div className="flex justify-between items-start">
-                <CardTitle className="text-lg">{laundry.name}</CardTitle>
-                <div className="flex gap-2">
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle className="min-w-0 text-base leading-snug [overflow-wrap:anywhere]">{laundry.name}</CardTitle>
+                <div className="flex shrink-0 gap-1">
                   <Button
                     variant="outline"
                     size="sm"
@@ -145,7 +145,7 @@ const LaundryManagement = () => {
                 <p className="text-sm"><strong>ბოქსების რაოდენობა:</strong> {laundry.box_count}</p>
               )}
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Badge variant="secondary">
                   ფოტოები: {laundry.photos?.length || 0}
                 </Badge>

@@ -20,7 +20,7 @@ async function sendSms(apikey: string, destination: string) {
     });
     const body = await res.json().catch(() => null);
     const sent = body?.data?.[0];
-    if (res.ok && sent?.messageId) return { status: 'sent', parts: Number(sent.qnt) || 1, error: null, fatal: false };
+    if (res.ok && sent?.messageId) return { status: 'sent', messageId: String(sent.messageId), parts: Number(sent.qnt) || 1, error: null, fatal: false };
     const error = `${res.status} ${body?.message ?? ''}`.trim();
     return {
       status: res.status >= 400 && res.status < 500 ? 'failed' : 'unknown',
@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
     while (!summary.stopped && next < recipients.length) {
       const to = recipients[next++].phone;
       // The unique key is the guard: one message per number per campaign.
-      const claim = await db.from('sms_campaign_log').insert({ campaign: CAMPAIGN, phone: to });
+      const claim = await db.from('sms_campaign_log').insert({ campaign: CAMPAIGN, phone: to, content: TEXT });
       if (claim.error) {
         summary.skipped++;
         continue;
@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
       summary[result.status as 'sent' | 'failed' | 'unknown']++;
       summary.parts += result.parts ?? 0;
       if (result.fatal) summary.stopped = result.error;
-      await db.from('sms_campaign_log').update({ status: result.status, error: result.error })
+      await db.from('sms_campaign_log').update({ status: result.status, error: result.error, provider_message_id: result.messageId, parts: result.parts || null })
         .eq('campaign', CAMPAIGN).eq('phone', to);
     }
   };

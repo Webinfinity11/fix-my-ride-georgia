@@ -2,8 +2,10 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
+import { useTableCards } from "@/hooks/useTableCards";
 import Layout from "@/components/layout/Layout";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
+import AdminSectionTabs from "@/components/dashboard/AdminSectionTabs";
 import { Header } from "@/components/layout/Header";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import MechanicMobileHeader from "@/components/dashboard/mechanic/MechanicMobileHeader";
@@ -11,6 +13,8 @@ import { toast } from "sonner";
 
 const CustomerDashboard = lazy(() => import("@/components/dashboard/customer/CustomerDashboard"));
 const MechanicDashboard = lazy(() => import("@/components/dashboard/mechanic/MechanicDashboard"));
+const AdminInbox = lazy(() => import("@/components/dashboard/admin/AdminInbox"));
+const SmsAnalytics = lazy(() => import("@/components/dashboard/admin/SmsAnalytics"));
 const AdminDashboard = lazy(() => import("@/components/dashboard/admin/AdminDashboard"));
 const AdminAnalytics = lazy(() => import("@/components/dashboard/admin/AdminAnalytics"));
 const CustomerProfile = lazy(() => import("@/components/dashboard/customer/CustomerProfile"));
@@ -52,6 +56,7 @@ const Dashboard = () => {
   const { user, initialized, loading } = useAuth();
   const navigate = useNavigate();
   const [isDataLoading, setIsDataLoading] = useState(true);
+  useTableCards(user?.role === "admin");
 
   console.log("🏠 Dashboard auth state:", { 
     user: user ? { id: user.id, role: user.role } : null, 
@@ -116,7 +121,7 @@ const Dashboard = () => {
 
   try {
     return (
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-screen flex flex-col" data-admin-shell={user.role === "admin" || undefined}>
         {/* Private area — never index */}
         <Helmet><meta name="robots" content="noindex, nofollow" /></Helmet>
         <Header />
@@ -132,11 +137,12 @@ const Dashboard = () => {
             </div>
             
             {/* Mobile Sidebar - only show on mobile */}
-            <div className="md:hidden mb-3">
-              <DashboardSidebar />
+            <div className={user.role === "admin" ? "md:hidden sticky top-[72px] z-30" : "md:hidden mb-3"}>
+              <DashboardSidebar compact={user.role === "admin"} />
             </div>
             
-            <div className="flex-grow bg-background rounded-lg shadow-sm p-3 md:p-6 overflow-hidden">
+            <div className="min-w-0 flex-grow bg-background rounded-lg shadow-sm p-3 md:p-6 overflow-hidden">
+              {user.role === "admin" && <AdminSectionTabs />}
               <Suspense fallback={
                 <div role="status" className="flex min-h-48 items-center justify-center gap-3 text-muted-foreground">
                   <span className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" aria-hidden="true" />
@@ -304,6 +310,14 @@ const Dashboard = () => {
                       <Navigate to="/dashboard" replace />
                     )
                   }
+                />
+                <Route
+                  path="/admin/inbox"
+                  element={user.role === "admin" ? <AdminInbox /> : <Navigate to="/dashboard" replace />}
+                />
+                <Route
+                  path="/admin/sms"
+                  element={user.role === "admin" ? <SmsAnalytics /> : <Navigate to="/dashboard" replace />}
                 />
                 <Route
                   path="/admin/driver-requests"

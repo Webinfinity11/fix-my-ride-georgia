@@ -24,6 +24,7 @@ const Saved = lazy(() => import("./pages/Saved"));
 const About = lazy(() => import("./pages/About"));
 const Contact = lazy(() => import("./pages/Contact"));
 const Vip = lazy(() => import("./pages/Vip"));
+const SmsLink = lazy(() => import("./pages/SmsLink"));
 const DriverRequest = lazy(() => import("./pages/DriverRequest"));
 const ReviewPrompt = lazy(() => import("./components/reviews/ReviewPrompt"));
 const Login = lazy(() => import("./pages/Login"));
@@ -106,6 +107,7 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                   <Route path="/order-parts" element={<OrderParts />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/vip" element={<Vip />} />
+                  <Route path="/s/:code" element={<SmsLink />} />
                   <Route path="/request" element={<DriverRequest />} />
                   <Route path="/chat" element={<Chat />} />
                   <Route path="/blog" element={<Blog />} />

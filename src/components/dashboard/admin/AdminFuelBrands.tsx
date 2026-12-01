@@ -98,7 +98,7 @@ export const AdminFuelBrands = () => {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>საწვავის ბრენდების მართვა</CardTitle>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
@@ -160,17 +160,17 @@ export const AdminFuelBrands = () => {
       <CardContent>
         <div className="space-y-4">
           {brands?.map((brand) => (
-            <div key={brand.id} className="flex items-center justify-between p-4 border rounded-lg">
-              <div className="flex items-center gap-4">
+            <div key={brand.id} className="flex items-center justify-between gap-3 p-3 border rounded-lg">
+              <div className="flex min-w-0 items-center gap-3">
                 {brand.logo_url && (
-                  <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 object-contain" />
+                  <img src={brand.logo_url} alt={brand.name} className="w-12 h-12 shrink-0 object-contain" />
                 )}
-                <div>
+                <div className="min-w-0 [overflow-wrap:anywhere]">
                   <p className="font-medium">{brand.name}</p>
                   <p className="text-sm text-muted-foreground">{brand.description}</p>
                 </div>
               </div>
-              <div className="flex gap-2">
+              <div className="flex shrink-0 gap-1">
                 <Button variant="ghost" size="icon" onClick={() => handleEdit(brand)}>
                   <Edit className="w-4 h-4" />
                 </Button>

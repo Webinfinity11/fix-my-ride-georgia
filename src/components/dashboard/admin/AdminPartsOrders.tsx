@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useShowMore } from "./useShowMore";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -67,6 +68,7 @@ export const AdminPartsOrders = () => {
     
     return matchesSearch && matchesStatus;
   });
+  const shown = useShowMore(filteredOrders, `${search}|${statusFilter}`);
 
   const stats = {
     total: orders?.length || 0,
@@ -106,7 +108,7 @@ export const AdminPartsOrders = () => {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-sm font-medium text-muted-foreground">
@@ -210,7 +212,7 @@ export const AdminPartsOrders = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {filteredOrders?.map((order) => (
+                {shown.visible?.map((order) => (
                   <TableRow key={order.id}>
                     <TableCell className="whitespace-nowrap">
                       {format(new Date(order.created_at), "dd/MM/yyyy HH:mm")}
@@ -269,6 +271,7 @@ export const AdminPartsOrders = () => {
                 ))}
               </TableBody>
             </Table>
+            {shown.more}
           </div>
         </CardContent>
       </Card>

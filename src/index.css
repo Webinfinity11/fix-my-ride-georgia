@@ -344,3 +344,109 @@
     }
   }
 }
+
+/* Admin panel on phones. Dialogs open under the bottom navigation (z-[99999])
+   and can be taller than the screen: hide the bar and let them scroll. */
+@media (max-width: 767px) {
+  body:has([data-admin-shell]):has(> [role="dialog"], > [role="alertdialog"]) .mobile-bottom-nav {
+    display: none;
+  }
+  body:has([data-admin-shell]) > [role="dialog"]:not(.inset-y-0):not([vaul-drawer]),
+  body:has([data-admin-shell]) > [role="alertdialog"] {
+    width: calc(100% - 1rem);
+    max-height: 92dvh;
+    overflow-y: auto;
+    padding: 1rem;
+    border-radius: 0.75rem;
+  }
+  /* Rows of tabs scroll sideways instead of squeezing or cutting their labels. */
+  [data-admin-shell] [role="tablist"] {
+    display: flex;
+    height: auto;
+    max-width: 100%;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  [data-admin-shell] [role="tab"] {
+    flex: 1 0 auto;
+  }
+  [data-admin-shell] h1 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+  [data-admin-shell] main .p-6 {
+    padding-left: 1rem;
+    padding-right: 1rem;
+    padding-bottom: 1rem;
+  }
+  [data-admin-shell] main .p-6:not(.pt-0) {
+    padding-top: 1rem;
+  }
+  [data-admin-shell] main h3.text-2xl {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+}
+
+/* Grid items may shrink, so long texts truncate instead of pushing out. */
+[data-admin-shell] main .grid > * {
+  min-width: 0;
+}
+
+/* Phones and tablets: the column beside the sidebar is too narrow for tables. */
+@media (max-width: 1023px) {
+  /* Tables become one card per row, each value next to its column name. */
+  body:has([data-admin-shell]) table[data-cards],
+  body:has([data-admin-shell]) table[data-cards] :is(tbody, tr) {
+    display: block;
+    width: 100%;
+  }
+  body:has([data-admin-shell]) table[data-cards] thead {
+    display: none;
+  }
+  body:has([data-admin-shell]) table[data-cards] tbody tr {
+    margin-bottom: 0.5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: 0.75rem;
+    padding: 0.5rem 0.75rem;
+  }
+  body:has([data-admin-shell]) table[data-cards] tbody td {
+    display: grid;
+    grid-template-columns: 6rem minmax(0, 1fr);
+    column-gap: 0.75rem;
+    justify-items: start;
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding: 0.25rem 0;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  body:has([data-admin-shell]) table[data-cards] tbody td > * {
+    grid-column: 2;
+    max-width: 100%;
+    white-space: normal;
+  }
+  body:has([data-admin-shell]) table[data-cards] tbody td::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 8;
+    font-size: 0.75rem;
+    color: hsl(var(--muted-foreground));
+  }
+  body:has([data-admin-shell]) table[data-cards] tbody td[data-label=""] {
+    display: block;
+  }
+}
+
+/* Laptops: tighter cells so that more of a wide table fits. */
+@media (min-width: 1024px) {
+  [data-admin-shell] main table[data-cards] :is(th, td) {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}

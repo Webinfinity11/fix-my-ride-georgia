@@ -58,7 +58,7 @@ const FuelImporterManagement = () => {
   }
 
   return (
-    <div className="p-6 space-y-6">
+    <div className="space-y-4">
       {/* Banner Management Section */}
       <Card>
         <CardHeader>
@@ -79,7 +79,7 @@ const FuelImporterManagement = () => {
         </CardContent>
       </Card>
 
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold">საწვავის იმპორტიორების მართვა</h1>
         <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
           <DialogTrigger asChild>
@@ -102,13 +102,13 @@ const FuelImporterManagement = () => {
         </Dialog>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-4">
         {importers?.map((importer) => (
           <Card key={importer.id} className="relative">
             <CardHeader>
-              <div className="flex justify-between items-start">
-                <CardTitle className="text-lg">{importer.name}</CardTitle>
-                <div className="flex gap-2">
+              <div className="flex items-start justify-between gap-2">
+                <CardTitle className="min-w-0 text-base leading-snug [overflow-wrap:anywhere]">{importer.name}</CardTitle>
+                <div className="flex shrink-0 gap-1">
                   <Button
                     variant="outline"
                     size="sm"
