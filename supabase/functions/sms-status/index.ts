@@ -26,10 +26,11 @@ Deno.serve(async (req) => {
   const apiKey = Deno.env.get('SENDER_API_KEY') ?? '';
   if (!apiKey) return json({ error: 'SENDER_API_KEY is not set' }, 500);
 
-  const balance = await getBalance(apiKey);
+  let balanceError: string | undefined;
+  const balance = await getBalance(apiKey, fetch, (reason) => (balanceError = reason));
   if (balance) await db.from('sms_balance').insert(balance);
 
-  const summary = { checked: 0, delivered: 0, undelivered: 0, pending: 0, unknown: 0, balance, more: false };
+  const summary = { checked: 0, delivered: 0, undelivered: 0, pending: 0, unknown: 0, balance, balanceError, more: false };
   const recent = new Date(Date.now() - 3 * 864e5).toISOString();
   for (const table of ['sms_log', 'sms_campaign_log']) {
     // Never asked yet, or still on the way within the last three days.

@@ -34,14 +34,28 @@ export async function checkDelivery(
   }
 }
 
-export async function getBalance(apiKey: string, fetcher: typeof fetch = fetch) {
+export async function getBalance(
+  apiKey: string,
+  fetcher: typeof fetch = fetch,
+  onError: (reason: string) => void = () => {},
+) {
   try {
     const res = await post('getBalance.php', { apikey: apiKey }, fetcher);
-    const body = await res.json().catch(() => null);
-    const balance = Number.parseFloat(body?.data?.balance);
-    if (!res.ok || !Number.isFinite(balance)) return null;
-    return { balance, overdraft: Number.parseFloat(body.data.overdraft) || 0 };
-  } catch {
+    const text = await res.text();
+    let body: any = null;
+    try {
+      body = JSON.parse(text);
+    } catch { /* reported below */ }
+    // The documented shape is {data:{…}}; accept the neighbouring ones too.
+    const data = [body?.data?.[0], body?.data, body].find((d) => d?.balance !== undefined);
+    const balance = Number.parseFloat(data?.balance);
+    if (!res.ok || !Number.isFinite(balance)) {
+      onError(`${res.status} ${text.replaceAll(apiKey, '***').slice(0, 200)}`);
+      return null;
+    }
+    return { balance, overdraft: Number.parseFloat(data.overdraft) || 0 };
+  } catch (error) {
+    onError(error instanceof Error ? error.name : 'request failed');
     return null;
   }
 }
