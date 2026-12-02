@@ -2,7 +2,7 @@ import { cataloguePath } from "@/utils/catalogueNavigation";
 import { locationCatalogueOptions } from "@/lib/locationCatalogue";
 import { getCityByName, getCityBySlug } from "@/utils/locationCatalogue";
 import { useParams } from "react-router-dom";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
 import { getPublicServiceCategories, publicCategoriesKey } from "@/lib/serviceMetadata";
@@ -11,7 +11,7 @@ import { createCategorySlug } from "@/utils/slugUtils";
 import { getCategoryImage } from "@/utils/categoryImages";
 import { Button } from "@/components/ui/button";
 
-export default function CategoryNavigation({ selectedCategory = "all", selectedCity, selectedBrands = [], twoRows = false }: { selectedCategory?: number | "all"; selectedCity?: string | null; selectedBrands?: string[]; /** Phones show two rows of cards, so more categories are visible at once. */ twoRows?: boolean }) {
+export default function CategoryNavigation({ selectedCategory = "all", selectedCity, selectedBrands = [], twoRows = false, search }: { selectedCategory?: number | "all"; selectedCity?: string | null; selectedBrands?: string[]; /** Phones show two rows of cards, so more categories are visible at once. */ twoRows?: boolean; /** A search field shown above the cards. */ search?: ReactNode }) {
   const { citySlug: routeCitySlug } = useParams();
   const citySlug = routeCitySlug || getCityByName(selectedCity)?.slug;
   const { data } = useQuery({ queryKey: [...publicCategoriesKey, "navigation"], queryFn: getPublicServiceCategories, staleTime: 60_000 });
@@ -48,16 +48,15 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
   const scroll = (direction: number) => track.current?.scrollBy({ left: direction * track.current.clientWidth * 0.75, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
   const cardClass = (selected: boolean) => `group flex w-24 shrink-0 flex-col overflow-hidden rounded-xl border bg-card text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 sm:w-28 ${selected ? "border-primary ring-1 ring-primary text-primary" : "border-border hover:border-primary/50"}${twoRows ? " max-sm:w-auto" : ""}`;
 
+  const arrowClass = `absolute ${twoRows ? "top-1/3" : "top-[34%]"} z-10 h-9 w-9 -translate-y-1/2 rounded-full border-border bg-background/95 shadow-md hover:bg-background`;
+
   return (
     <section aria-label="სერვისის კატეგორიები" className="min-w-0">
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold">აირჩიეთ კატეგორია</h2>
-        <div className="flex gap-1">
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="წინა კატეგორიები" onClick={() => scroll(-1)} disabled={!canPrevious}><ChevronLeft className="h-4 w-4" /></Button>
-          <Button type="button" variant="outline" size="icon" className="h-8 w-8" aria-label="შემდეგი კატეგორიები" onClick={() => scroll(1)} disabled={!canNext}><ChevronRight className="h-4 w-4" /></Button>
-        </div>
-      </div>
-      <nav aria-label="კატეგორიების არჩევა">
+      {search && <div className="mb-3">{search}</div>}
+      <nav aria-label="კატეგორიების არჩევა" className="relative">
+        {/* The arrows sit on the edges of the cards, centred on the pictures. */}
+        {canPrevious && <Button type="button" variant="outline" size="icon" className={`${arrowClass} left-1`} aria-label="წინა კატეგორიები" onClick={() => scroll(-1)}><ChevronLeft className="h-4 w-4" /></Button>}
+        {canNext && <Button type="button" variant="outline" size="icon" className={`${arrowClass} right-1`} aria-label="შემდეგი კატეგორიები" onClick={() => scroll(1)}><ChevronRight className="h-4 w-4" /></Button>}
         <div ref={track} className={`relative flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-1 sm:gap-3${twoRows ? " max-sm:grid max-sm:grid-flow-col max-sm:grid-rows-2 max-sm:auto-cols-[31%]" : ""}`} style={{ scrollbarWidth: "thin" }}>
           <a href={cataloguePath({ citySlug, brands: selectedBrands })} rel={citySlug && selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === "all" ? active : undefined} aria-current={selectedCategory === "all" ? "page" : undefined} className={cardClass(selectedCategory === "all")}>
             <span className="flex aspect-[4/3] items-center justify-center bg-primary/5"><LayoutGrid aria-hidden="true" className="h-8 w-8 text-primary" /></span>
