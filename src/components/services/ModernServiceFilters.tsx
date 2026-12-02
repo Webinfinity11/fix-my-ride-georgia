@@ -11,7 +11,6 @@ import { commonCarBrands } from "@/utils/commonCarBrands";
 import { getCityByName } from "@/utils/locationCatalogue";
 import HorizontalFilterChoices from "@/components/services/HorizontalFilterChoices";
 import CityFilter from "@/components/services/CityFilter";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import CategoryNavigation from "@/components/services/CategoryNavigation";
 import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
@@ -89,9 +88,7 @@ const ModernServiceFilters = ({
     return brandSlug === brand.slug ? "/services" : `/brand/${brand.slug}`;
   };
   const [showFilters, setShowFilters] = useState(false);
-  const [showSearch, setShowSearch] = useState(false);
   const [appliedSearch, setAppliedSearch] = useState(searchTerm);
-  const searchTrigger = useRef<HTMLButtonElement>(null);
   const touchStartY = useRef<number | null>(null);
   const isScrolling = useRef(false);
 
@@ -107,7 +104,6 @@ const ModernServiceFilters = ({
     e.preventDefault();
     setAppliedSearch(searchTerm.trim());
     onSearch();
-    setShowSearch(false);
     setShowFilters(false);
   };
 
@@ -171,40 +167,30 @@ const ModernServiceFilters = ({
 
   return (
     <div className="space-y-3">
-      <CategoryNavigation selectedCategory={selectedCategory} selectedCity={selectedCity} selectedBrands={selectedBrands} />
-      <Dialog open={showSearch} onOpenChange={open => { setShowSearch(open); if (!open) setSearchTerm(appliedSearch); }}>
-        <DialogContent className="top-4 w-[calc(100%-1.5rem)] max-w-lg translate-y-0 gap-3 rounded-2xl p-4 sm:top-[20%] sm:rounded-2xl sm:p-5" onCloseAutoFocus={event => { event.preventDefault(); searchTrigger.current?.focus(); }}>
-          <DialogHeader className="text-left">
-            <DialogTitle>სერვისის ძიება</DialogTitle>
-            <DialogDescription className="sr-only">მოძებნეთ სახელით, ტელეფონის ნომრით, განცხადების ნომრით ან ბმულით</DialogDescription>
-          </DialogHeader>
-          <form onSubmit={handleSearchSubmit} className="space-y-3">
-            <div className="relative">
-              <Search aria-hidden="true" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                autoFocus
-                enterKeyHint="search"
-                aria-label="სერვისის ძიება"
-                placeholder="სახელი, ტელეფონი ან №"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="h-12 rounded-xl border-2 border-primary/20 pl-12 pr-11 text-base focus-visible:ring-primary md:text-base"
-              />
-              {searchTerm && (
-                <button
-                  type="button"
-                  onClick={() => { setAppliedSearch(""); onClearSearch(); }}
-                  aria-label="ძიების გასუფთავება"
-                  className="absolute inset-y-0 right-2 my-auto flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              )}
-            </div>
-            <Button type="submit" className="h-12 w-full rounded-xl text-base">ძებნა</Button>
-          </form>
-        </DialogContent>
-      </Dialog>
+      <CategoryNavigation selectedCategory={selectedCategory} selectedCity={selectedCity} selectedBrands={selectedBrands} search={(
+        <form onSubmit={handleSearchSubmit} role="search" className="relative">
+          <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            enterKeyHint="search"
+            aria-label="სერვისის ძიება"
+            placeholder="სახელი, ტელეფონი, №"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="h-11 rounded-xl border-primary/20 pl-10 pr-24 text-base focus-visible:ring-primary md:text-sm"
+          />
+          {searchTerm && (
+            <button
+              type="button"
+              onClick={() => { setAppliedSearch(""); onClearSearch(); }}
+              aria-label="ძიების გასუფთავება"
+              className="absolute inset-y-0 right-[4.75rem] my-auto flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+          <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 h-8 -translate-y-1/2 rounded-lg px-3">ძებნა</Button>
+        </form>
+      )} />
       <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-6">
         <CityFilter availableCities={availableCities} getHref={cityLink} cities={cities} selectedCity={selectedCity} onChange={setSelectedCity} />
         <div className="flex min-w-0 items-center gap-2">
@@ -213,7 +199,6 @@ const ModernServiceFilters = ({
               ? <img src={CAR_BRAND_LOGOS[brand]} alt="" aria-hidden="true" width={56} height={36} className="h-9 w-14 max-w-none object-contain" />
               : <span className="text-xs">{brand}</span>} selected={selectedBrands} onToggle={handleBrandToggle} label="მანქანის მარკის არჩევა" previousLabel="წინა მარკები" nextLabel="შემდეგი მარკები" />
           </div>
-          <Button ref={searchTrigger} type="button" size="icon" onClick={() => setShowSearch(true)} aria-label="სერვისის ძიების გახსნა" className="h-10 w-10 shrink-0"><Search className="h-4 w-4" /></Button>
           <div className="shrink-0" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
             <Button
               type="button"

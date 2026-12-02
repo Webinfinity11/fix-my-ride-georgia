@@ -2,6 +2,7 @@ import { NearViewport } from "@/components/ui/near-viewport";
 import mapLayerCounts from "virtual:map-layer-counts";
 import CategoryNavigation from "@/components/services/CategoryNavigation";
 import HomeQuickFilters from "@/components/home/HomeQuickFilters";
+import HomeSearch from "@/components/home/HomeSearch";
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -207,7 +208,7 @@ const LandingHero = () => {
             <div className="hidden md:block text-[10.5px] uppercase tracking-[0.2em] font-semibold text-accent-300 mb-3">მოძებნე სერვისი საქართველოში</div>
 
             <div className="min-w-0 rounded-2xl border border-ink-200 bg-white p-2.5 text-ink-900 md:border-0 md:p-3 md:shadow-[0_4px_22px_rgba(255,255,255,0.12)]">
-              <CategoryNavigation twoRows />
+              <CategoryNavigation twoRows search={<HomeSearch />} />
               <HomeQuickFilters />
             </div>
           </div>
