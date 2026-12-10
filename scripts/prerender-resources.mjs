@@ -50,7 +50,11 @@ export function assertRouteDocument(html, route) {
   if (links.length !== 1 || canonical?.replace(/\/$/, '') !== expected) {
     throw new Error(`Wrong canonical for ${route}: ${canonical}`);
   }
-  if (!/<h1\b[^>]*>[\s\S]*?<\/h1>/i.test(html)) throw new Error(`Missing H1 for ${route}`);
+  if (html.includes('დაფიქსირდა შეცდომა')) {
+    throw new Error(`ErrorBoundary rendered on ${route}`);
+  }
+  const withoutNoscript = html.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi, '');
+  if (!/<h1\b[^>]*>[\s\S]*?<\/h1>/i.test(withoutNoscript)) throw new Error(`Missing H1 for ${route}`);
 }
 
 // renderToString runs inside Chromium, where Helmet still considers itself a

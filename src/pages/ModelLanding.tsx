@@ -152,7 +152,7 @@ export default function ModelLanding() {
         noindex={shouldNoindex}
       />
       <BreadcrumbSchema items={breadcrumbs} />
-      <FAQSchema items={faqItems} />
+      <FAQSchema faqs={faqItems} />
       {displayedServices.length > 0 && (
         <CollectionPageSchema
           name={heading}

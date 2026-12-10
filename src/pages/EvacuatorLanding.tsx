@@ -133,7 +133,7 @@ export default function EvacuatorLanding() {
         keywords={`ევაკუატორი ${city ? city.name : "თბილისი"}, ევაკუატორი 24/7, ევაკუატორი იაფად, ობობა ევაკუატორი, ევაკუატორის გამოძახება ${city ? city.locative : "საქართველოში"}`}
       />
       <BreadcrumbSchema items={breadcrumbs} />
-      <FAQSchema items={faqs} />
+      <FAQSchema faqs={faqs} />
 
       <div className={`${catalogueContainerClassName} py-6 md:py-10 space-y-8`}>
         {/* Compact Breadcrumbs */}

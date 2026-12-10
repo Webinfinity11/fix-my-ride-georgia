@@ -208,7 +208,7 @@ export default function SeoSolutionLanding() {
         keywords={topic.keywords}
       />
       <BreadcrumbSchema items={breadcrumbs} />
-      <FAQSchema items={topic.faqs} />
+      <FAQSchema faqs={topic.faqs} />
       {rankedServices.length > 0 && (
         <CollectionPageSchema
           name={topic.title}

@@ -385,18 +385,24 @@ export const ReviewSchema = ({ reviews }: ReviewSchemaProps) => {
 };
 
 // NEW: FAQ Schema
+type FAQEntry = {
+  question: string;
+  answer: string;
+};
+
 interface FAQSchemaProps {
-  faqs: Array<{
-    question: string;
-    answer: string;
-  }>;
+  faqs?: FAQEntry[];
+  items?: FAQEntry[];
 }
 
-export const FAQSchema = ({ faqs }: FAQSchemaProps) => {
+export const FAQSchema = ({ faqs, items }: FAQSchemaProps) => {
+  const list = Array.isArray(faqs) ? faqs : Array.isArray(items) ? items : [];
+  if (!list.length) return null;
+
   const schema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: faqs.map(faq => ({
+    mainEntity: list.map(faq => ({
       "@type": "Question",
       name: faq.question,
       acceptedAnswer: {
