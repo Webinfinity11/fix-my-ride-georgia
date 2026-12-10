@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import Layout from '@/components/layout/Layout';
 import { sanitizeHtml } from '@/lib/sanitize';
 import { RelatedServices } from '@/components/seo/InternalLinkWidgets';
+import FixupConciergeCard from '@/components/services/FixupConciergeCard';
 import { autoLinkContent } from '@/utils/autoLinkContent';
 import { useLinkableTerms } from '@/hooks/useLinkableTerms';
 import {
@@ -81,6 +82,10 @@ export default function BlogPost() {
   if (!post) {
     return (
       <Layout>
+        <Helmet>
+          <title>სტატია ვერ მოიძებნა | FixUp</title>
+          <meta name="robots" content="noindex, nofollow" />
+        </Helmet>
         <div className="container mx-auto px-4 py-8 md:py-12 text-center">
           <div role="alert" className="text-2xl font-bold mb-4">სტატია ვერ მოიძებნა</div>
           <Link to="/blog">
@@ -96,12 +101,18 @@ export default function BlogPost() {
   // actually has content to show when authors are spread across the small post pool.
   const related = relatedPosts?.filter(p => p.id !== post.id).slice(0, 3) || [];
 
+  const absoluteImage = post.featured_image
+    ? post.featured_image.startsWith('/')
+      ? `https://fixup.ge${post.featured_image}`
+      : post.featured_image
+    : undefined;
+
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.excerpt || post.meta_description,
-    image: post.featured_image,
+    image: absoluteImage,
     author: {
       '@type': 'Person',
       name: `${post.profiles?.first_name} ${post.profiles?.last_name}`,
@@ -148,7 +159,7 @@ export default function BlogPost() {
         <meta property="og:description" content={post.excerpt || post.meta_description || ''} />
         <meta property="og:type" content="article" />
         <meta property="og:url" content={`https://fixup.ge/blog/${post.slug}`} />
-        {post.featured_image && <meta property="og:image" content={post.featured_image} />}
+        {absoluteImage && <meta property="og:image" content={absoluteImage} />}
         
         <meta property="article:published_time" content={post.published_at || post.created_at} />
         <meta property="article:modified_time" content={post.updated_at} />
@@ -268,6 +279,10 @@ export default function BlogPost() {
             </div>
           </>
         )}
+
+        <div className="my-10">
+          <FixupConciergeCard topic="შესაბამისი ავტოხელოსნის შერჩევა" variant="assist" />
+        </div>
 
         {/* Related Services — internal link bridge from blog → commercial pages */}
         <RelatedServices limit={6} />

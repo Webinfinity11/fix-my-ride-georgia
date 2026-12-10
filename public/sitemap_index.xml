@@ -13,7 +13,7 @@
   </sitemap>
   <sitemap>
     <loc>https://fixup.ge/blog-sitemap.xml</loc>
-    <lastmod>2026-06-12T12:08:22.113+00:00</lastmod>
+    <lastmod>2026-12-10T08:39:41.776Z</lastmod>
   </sitemap>
   <sitemap>
     <loc>https://fixup.ge/vacancy-sitemap.xml</loc>
@@ -28,4 +28,5 @@
 <sitemap><loc>https://fixup.ge/service-sitemap.xml</loc><lastmod>2026-10-13T15:14:56.538Z</lastmod></sitemap>
 <sitemap><loc>https://fixup.ge/category-sitemap.xml</loc><lastmod>2026-10-13T15:14:56.538Z</lastmod></sitemap>
 <sitemap><loc>https://fixup.ge/mechanic-sitemap.xml</loc><lastmod>2026-10-22T15:18:42.706Z</lastmod></sitemap>
+  <sitemap><loc>https://fixup.ge/solutions-sitemap.xml</loc><lastmod>2026-12-10T08:27:05.138Z</lastmod></sitemap>
 </sitemapindex>

@@ -14,6 +14,7 @@ import { createSlug, createServiceSlug } from '@/utils/slugUtils';
 import { BRAND_PAGES } from '@/utils/carBrands';
 import { formatDate } from '@/utils/blogHelpers';
 import type { BlogPost } from '@/hooks/useBlogPosts';
+import { mergeEditorialBlogPosts } from '@/data/editorial-blog-posts';
 
 /**
  * Reusable internal-linking widgets for SEO. Each widget self-fetches its data,
@@ -34,8 +35,8 @@ export function RelatedBlogPosts({ limit = 3 }: { limit?: number }) {
         .eq('status', 'published')
         .order('published_at', { ascending: false, nullsFirst: false })
         .limit(limit);
-      if (error) throw error;
-      return data as BlogPost[];
+      if (error) return mergeEditorialBlogPosts([], 'published').slice(0, limit);
+      return mergeEditorialBlogPosts(data as BlogPost[], 'published').slice(0, limit);
     },
     staleTime: 1000 * 60 * 10,
   });

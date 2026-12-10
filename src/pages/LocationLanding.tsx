@@ -12,6 +12,7 @@ import ModernServiceFilters from '@/components/services/ModernServiceFilters';
 import ServiceCatalogueHeading from '@/components/services/ServiceCatalogueHeading';
 import ServiceCard from '@/components/services/ServiceCard';
 import ServiceCardSkeleton from '@/components/services/ServiceCardSkeleton';
+import FixupConciergeCard from '@/components/services/FixupConciergeCard';
 import { catalogueContainerClassName } from '@/components/services/catalogueLayout';
 import { useServices } from '@/hooks/useServices';
 import { getPublicServiceCategories, publicCategoriesKey } from '@/lib/serviceMetadata';
@@ -81,7 +82,24 @@ export default function LocationLanding() {
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {loading || categoryPending ? Array.from({length:4}, (_, i) => <ServiceCardSkeleton key={i} />) : services.map((service,i) => <ServiceCard key={service.id} service={service} priorityImage={i===0} />)}
         </div>
-        {!loading && !categoryPending && !services.length && <p className="rounded-xl border p-8 text-center">ამ პირობებით სერვისი ვერ მოიძებნა. შეცვალეთ ფილტრები ან აირჩიეთ სხვა კატეგორია.</p>}
+        {!loading && !categoryPending && !services.length && (
+          <FixupConciergeCard
+            topic={category ? category.name : "ავტოხელოსანი"}
+            locationLocative={city.locative}
+            cityName={city.name}
+            variant="empty"
+          />
+        )}
+        {!loading && !categoryPending && services.length > 0 && services.length <= 3 && (
+          <div className="mt-6">
+            <FixupConciergeCard
+              topic={category ? category.name : "ავტოხელოსანი"}
+              locationLocative={city.locative}
+              cityName={city.name}
+              variant="assist"
+            />
+          </div>
+        )}
         {hasMore && <div className="mt-6 text-center"><Button variant="outline" disabled={loadingMore} onClick={() => { const next=page+1;setPage(next);void fetchServices({...filters,selectedCity:city.name,selectedCategory:category?.id ?? 'all'},next); }}>{loadingMore ? 'იტვირთება...' : 'მეტის ჩვენება'}</Button></div>}
         <details className="mt-8 rounded-2xl border bg-card p-5">
           <summary className="cursor-pointer text-base font-semibold marker:text-primary">{title} — კატეგორიები და ხელოსნები</summary>

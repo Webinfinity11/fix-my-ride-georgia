@@ -4,7 +4,6 @@ Allow: /
 # Allow important public pages
 Allow: /services
 Allow: /mechanic
-Allow: /search
 Allow: /about
 Allow: /contact
 Allow: /blog
@@ -13,7 +12,14 @@ Allow: /leasing
 Allow: /insurance
 Allow: /dealers
 Allow: /fuel-importers
+Allow: /fuel-prices/*
 Allow: /map
+Allow: /map/chargers
+Allow: /map/stations
+Allow: /laundries
+Allow: /order-parts
+Allow: /city/*
+Allow: /brand/*
 
 # Allow detail pages
 Allow: /service/*
@@ -22,21 +28,20 @@ Allow: /category/*
 Allow: /blog/*
 Allow: /vacancy/*
 
-# Disallow private/admin areas
+# Disallow private/admin areas (keep /login and /register crawlable so
+# search engines read their page-level noindex tags instead of indexing
+# them as "Indexed, though blocked by robots.txt").
 Disallow: /dashboard
 Disallow: /admin
 Disallow: /chat
 Disallow: /api
-Disallow: /login
-Disallow: /register
 Disallow: /reset-password
 Disallow: /update-password
 Disallow: /add-listing
 Disallow: /add-service
 Disallow: /book
+Disallow: /s/
 
 # Sitemap location (RankMath-style index)
 Sitemap: https://fixup.ge/sitemap_index.xml
 
-# Crawl-delay for better server performance
-Crawl-delay: 1

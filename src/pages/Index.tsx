@@ -1,7 +1,7 @@
 import Header from "@/components/layout/Header";
 import MobileBottomNav from "@/components/layout/MobileBottomNav";
 import SEOHead from "@/components/seo/SEOHead";
-import { OrganizationSchema, WebSiteSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
+import { WebSiteSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { generateSEOTitle, generateSEODescription, generateCanonicalURL } from "@/utils/seoUtils";
 import LandingHero from "@/components/home/LandingHero";
 
@@ -13,16 +13,10 @@ const Index = () => {
       <SEOHead
         title={generateSEOTitle("home", {})}
         description={generateSEODescription("home", {})}
-        keywords="ავტოხელოსანი, ავტოსერვისი, მექანიკოსი, ავტომობილის რემონტი, საქართველო, თბილისი, fixup"
+        keywords="ავტოხელოსანი, ავტოსერვისი, მექანიკოსი, მანქანის ხელოსანი, საწვავის ფასები დღეს, ელექტრო დამტენების რუკა, დაშლილები, თბილისი, ბათუმი, ქუთაისი, fixup"
         url={canonicalUrl}
         canonical={canonicalUrl}
         type="website"
-      />
-      <OrganizationSchema
-        name="ავტოხელოსანი"
-        url="https://fixup.ge"
-        description="საქართველოს სანდო ავტოსერვისების პლატფორმა"
-        contactPoint={{ contactType: "customer service", email: "info@fixup.ge" }}
       />
       <WebSiteSchema />
       <BreadcrumbSchema items={[{ name: "მთავარი", url: "https://fixup.ge/" }]} />

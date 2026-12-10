@@ -24,12 +24,6 @@
     <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
   </url>
   <url>
-    <loc>https://fixup.ge/search</loc>
-    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/search" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/search" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
-  </url>
-  <url>
     <loc>https://fixup.ge/about</loc>
     <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/about" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/about" />
@@ -48,34 +42,16 @@
     <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
   </url>
   <url>
-    <loc>https://fixup.ge/map/services</loc>
-    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/map/services" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/map/services" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
-  </url>
-  <url>
-    <loc>https://fixup.ge/map/laundries</loc>
-    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/map/laundries" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/map/laundries" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
-  </url>
-  <url>
-    <loc>https://fixup.ge/map/drives</loc>
-    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/map/drives" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/map/drives" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
-  </url>
-  <url>
     <loc>https://fixup.ge/map/chargers</loc>
     <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/map/chargers" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/map/chargers" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
+    <lastmod>2026-10-13T11:27:40.303Z</lastmod>
   </url>
   <url>
     <loc>https://fixup.ge/map/stations</loc>
     <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/map/stations" />
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/map/stations" />
-    <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
+    <lastmod>2026-10-13T11:27:40.303Z</lastmod>
   </url>
   <url>
     <loc>https://fixup.ge/category</loc>
@@ -143,8 +119,30 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/privacy-policy" />
     <lastmod>2026-06-12T14:51:58.905+00:00</lastmod>
   </url>
-  <url><loc>https://fixup.ge/fuel-prices/petrol</loc></url>
-  <url><loc>https://fixup.ge/fuel-prices/diesel</loc></url>
+  <url>
+    <loc>https://fixup.ge/order-parts</loc>
+    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/order-parts" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/order-parts" />
+    <lastmod>2026-10-13T11:27:40.303Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fixup.ge/vip</loc>
+    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/vip" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/vip" />
+    <lastmod>2026-10-13T11:27:40.303Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fixup.ge/fuel-prices/petrol</loc>
+    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/fuel-prices/petrol" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/fuel-prices/petrol" />
+    <lastmod>2026-10-13T10:08:55.839Z</lastmod>
+  </url>
+  <url>
+    <loc>https://fixup.ge/fuel-prices/diesel</loc>
+    <xhtml:link rel="alternate" hreflang="ka-ge" href="https://fixup.ge/fuel-prices/diesel" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://fixup.ge/fuel-prices/diesel" />
+    <lastmod>2026-10-13T10:08:55.839Z</lastmod>
+  </url>
 
   <url>
     <loc>https://fixup.ge/fuel-prices/super</loc>

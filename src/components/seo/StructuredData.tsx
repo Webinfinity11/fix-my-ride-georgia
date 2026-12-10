@@ -16,32 +16,28 @@ interface OrganizationSchemaProps {
 export const OrganizationSchema = ({
   name = "ავტოხელოსანი",
   url = "https://fixup.ge",
-  logo = "https://fixup.ge/fixup-og-image.jpg",
+  logo = "https://fixup.ge/fixup-logo.jpg",
   description = "საქართველოს სანდო ავტოსერვისების პლატფორმა",
-  contactPoint = { contactType: "customer service" }
+  contactPoint = { contactType: "customer service", telephone: "+995574047994", email: "info@fixup.ge" }
 }: OrganizationSchemaProps) => {
   const schema = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name,
+    alternateName: "FixUp.ge",
     url,
     logo,
     description,
     contactPoint: {
       "@type": "ContactPoint",
       ...contactPoint,
+      areaServed: "GE",
       availableLanguage: "Georgian"
     },
     sameAs: [
       "https://apps.apple.com/ge/app/fixup-auto-services/id6757795136",
-      "https://www.facebook.com/fixup.ge",
-      "https://www.instagram.com/fixup.ge"
-    ],
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${url}/search?q={search_term_string}`,
-      "query-input": "required name=search_term_string"
-    }
+      "https://www.facebook.com/FixupGeorgia"
+    ]
   };
 
   return (

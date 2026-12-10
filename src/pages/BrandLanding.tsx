@@ -15,6 +15,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import ServiceCard from "@/components/services/ServiceCard";
+import FixupConciergeCard from "@/components/services/FixupConciergeCard";
 import { Card } from "@/components/ui/card";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import { BreadcrumbSchema, CollectionPageSchema } from "@/components/seo/StructuredData";
@@ -73,9 +74,11 @@ const BrandLanding = () => {
 
   const locative = districtInfo ? ` ${districtInfo.nameLocative}` : selectedCity ? ` ${selectedCity.locative}` : "";
   const canonical = `https://fixup.ge/brand/${brand.slug}${districtInfo ? `/${districtInfo.slug}` : ""}`;
-  // Index only when there is enough specialist signal — otherwise the page is
-  // near-duplicate of every other brand page (all showing the "all brands" set).
-  const indexable = loading || specialists.length >= BRAND_MIN_SPECIALISTS;
+  // Parent brand hubs (/brand/:slug) are always indexable because they combine
+  // brand-specific technical guidance, FAQs, generalist mechanics, and FixUp's
+  // official concierge hotline (+995 574 04 79 94). District subpages still
+  // require at least BRAND_MIN_SPECIALISTS focused services.
+  const indexable = !districtInfo || loading || specialists.length >= BRAND_MIN_SPECIALISTS;
   const providerCount = new Set(specialists.map(s => s.mechanic.id).filter(Boolean)).size;
 
   const breadcrumbItems = [
@@ -177,23 +180,32 @@ const BrandLanding = () => {
               ))}
             </div>
           ) : specialists.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {specialists.map((service) => (
-                <ServiceCard key={service.id} service={service} />
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {specialists.map((service) => (
+                  <ServiceCard key={service.id} service={service} />
+                ))}
+              </div>
+              {specialists.length <= 2 && (
+                <div className="mt-6">
+                  <FixupConciergeCard
+                    topic={`${brand.nameKaGen} სპეციალისტი ხელოსანი`}
+                    locationLocative={districtInfo?.nameLocative || selectedCity?.locative}
+                    cityName={selectedCity?.name || "თბილისი"}
+                    carLabel={brand.name}
+                    variant="assist"
+                  />
+                </div>
+              )}
+            </>
           ) : (
-            <Card className="p-8 text-center">
-              <h3 className="text-lg font-semibold mb-2">
-                {brand.nameKaGen} სპეციალისტი ხელოსანი ჯერ არ არის
-              </h3>
-              <p className="text-muted-foreground mb-4">
-                იხილეთ ყველა ხელოსანი, ვინც ამ მარკას ემსახურება, ქვემოთ — ან დაათვალიერეთ სხვა მარკები.
-              </p>
-              <Link to="/services" className="text-primary hover:underline">
-                ყველა სერვისის ნახვა
-              </Link>
-            </Card>
+            <FixupConciergeCard
+              topic={`${brand.nameKaGen} სპეციალისტი ხელოსანი`}
+              locationLocative={districtInfo?.nameLocative || selectedCity?.locative}
+              cityName={selectedCity?.name || "თბილისი"}
+              carLabel={brand.name}
+              variant="empty"
+            />
           )}
         </div>
 

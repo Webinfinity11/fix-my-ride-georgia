@@ -233,8 +233,7 @@ const ServiceDetail = () => {
     } catch (error) {
       if (request !== serviceRequest.current) return;
       console.error("Error fetching service:", error);
-      toast.error("სერვისის ჩატვირთვისას შეცდომა დაფიქსირდა");
-      navigate("/services");
+      setService(null);
     } finally {
       if (request === serviceRequest.current) setLoading(false);
     }
@@ -416,7 +415,7 @@ const ServiceDetail = () => {
     return (
       <Layout>
         <Helmet>
-          <title>იტვირთება... | AutoMechanico</title>
+          <title>იტვირთება... | FixUp</title>
           <meta name="description" content="ავტოსერვისის ინფორმაცია იტვირთება..." />
         </Helmet>
         <div className="container mx-auto px-4 py-8">
@@ -444,7 +443,7 @@ const ServiceDetail = () => {
     return (
       <Layout>
         <Helmet>
-          <title>სერვისი ვერ მოიძებნა | AutoMechanico</title>
+          <title>სერვისი ვერ მოიძებნა | FixUp</title>
           <meta name="description" content="მოთხოვნილი ავტოსერვისი ვერ მოიძებნა ან აღარ არსებობს." />
           <meta name="robots" content="noindex, nofollow" />
         </Helmet>
@@ -811,7 +810,7 @@ const ServiceDetail = () => {
           ? (service.car_brands.length >= 15 ? "ყველა ბრენდი" : service.car_brands.join(", "))
           : "ყველა ბრენდი";
         const hasProfile = isValidUUID(service.mechanic.id);
-        const goProfile = () => navigate(`/mechanic/${createMechanicSlug(service.mechanic.display_id || 0, service.mechanic.first_name, service.mechanic.last_name)}`);
+        const mechanicHref = `/mechanic/${createMechanicSlug(service.mechanic.display_id || 0, service.mechanic.first_name, service.mechanic.last_name)}`;
         const doCall = () => { window.location.href = `tel:${service.mechanic.phone}`; };
 
         return (
@@ -938,7 +937,7 @@ const ServiceDetail = () => {
                         <div className="mt-3 w-full h-11 rounded-btn bg-ink-100 text-ink-500 text-[12.5px] font-semibold inline-flex items-center justify-center">ნომერი მიუწვდომელია</div>
                       )}
                       {hasProfile ? (
-                        <button type="button" onClick={goProfile} className="mt-2 w-full text-[11.5px] text-ink-600 hover:text-ink-900 underline underline-offset-2 decoration-ink-200">სრული პროფილი</button>
+                        <Link to={mechanicHref} className="mt-2 block w-full text-center text-[11.5px] text-ink-600 hover:text-ink-900 underline underline-offset-2 decoration-ink-200">სრული პროფილი</Link>
                       ) : null}
                     </div>
                   </div>
@@ -1026,6 +1025,21 @@ const ServiceDetail = () => {
                 <div ref={reviewsAnchor} className="scroll-mt-28">
                 <NearViewport fallback={<div className="h-48 bg-muted rounded-2xl" />}><Suspense fallback={<div className="h-48 bg-muted rounded-2xl" />}><ServiceReviews serviceId={service.id} onReviewAdded={handleReviewAdded} /></Suspense></NearViewport>
                 </div>
+
+                {/* Visible FAQ matching FAQSchema JSON-LD */}
+                <details className="rounded-2xl bg-white border border-ink-200/60 p-6">
+                  <summary className="cursor-pointer text-[15px] font-bold text-ink-900">
+                    ხშირად დასმული კითხვები — {service.name}
+                  </summary>
+                  <dl className="mt-4 space-y-3 border-t border-ink-100 pt-4 text-[13.5px]">
+                    {serviceFAQs.map((faq) => (
+                      <div key={faq.question}>
+                        <dt className="font-semibold text-ink-900">{faq.question}</dt>
+                        <dd className="mt-0.5 text-ink-600">{faq.answer}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
               </div>
 
               {/* Aside — provider */}
@@ -1048,7 +1062,7 @@ const ServiceDetail = () => {
                       </div>
                     ) : null}
                     {hasProfile ? (
-                      <button type="button" onClick={goProfile} className="mt-4 w-full h-10 rounded-btn border border-ink-300 hover:border-ink-900 text-ink-900 text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5">სრული პროფილი<ArrowRight className="h-3.5 w-3.5" /></button>
+                      <Link to={mechanicHref} className="mt-4 w-full h-10 rounded-btn border border-ink-300 hover:border-ink-900 text-ink-900 text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5">სრული პროფილი<ArrowRight className="h-3.5 w-3.5" /></Link>
                     ) : (
                       <div className="mt-4 w-full text-center text-[11.5px] text-ink-500 py-2">პროფილი მიუწვდომელია</div>
                     )}

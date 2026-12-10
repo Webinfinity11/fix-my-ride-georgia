@@ -52,13 +52,13 @@ export const generateStructuredData = (type: string, data: any) => {
         contactPoint: {
           "@type": "ContactPoint",
           contactType: "customer service",
-          telephone: "+995577123456",
+          telephone: "+995574047994",
           email: "info@fixup.ge",
           availableLanguage: "Georgian"
         },
         sameAs: [
-          "https://www.facebook.com/fixup.ge",
-          "https://www.instagram.com/fixup.ge"
+          "https://www.facebook.com/FixupGeorgia",
+          "https://apps.apple.com/ge/app/fixup-auto-services/id6757795136"
         ]
       };
 
@@ -262,7 +262,7 @@ export const generateSEOTitle = (pageType: string, data: any, customTitle?: stri
     case 'insurance':
       return `ავტოდაზღვევა - დააზღვიეთ თქვენი მანქანა საუკეთესო პირობებით | ავტოხელოსანი`;
     case 'home':
-      return `ავტოხელოსანი — ავტოსერვისები და ხელოსნები საქართველოში`;
+      return `ავტოხელოსანი და ავტოსერვისები საქართველოში — ხელოსნები, საწვავის ფასები, EV რუკა | FixUp.ge`;
     default:
       return `${data.title || 'ავტოხელოსანი'} | საქართველოს ავტოსერვისების პლატფორმა`;
   }
@@ -363,7 +363,7 @@ export const generateSEODescription = (pageType: string, data: any, customDescri
     case 'insurance':
       return `ავტომობილის დაზღვევა საქართველოში. სრული და ნაწილობრივი დაზღვევა, ოპტიმალური ფასები, სწრაფი რეგისტრაცია. წამყვანი სადაზღვევო კომპანიები.`;
     case 'home':
-      return `საქართველოს ავტოსერვისების პლატფორმა. იპოვეთ საუკეთესო ხელოსანი თქვენს რაიონში — სწრაფი, საიმედო, ხარისხიანი მომსახურება.`;
+      return `იპოვეთ ვერიფიცირებული ავტოხელოსანი და ავტოსერვისი თბილისში, ბათუმში, ქუთაისსა და რუსთავში. ფასების შედარება, საწვავის ფასები დღეს, ელექტრო დამტენების რუკა და ნაწილების შეკვეთა FixUp.ge-ზე.`;
     default:
       return `ავტოხელოსანი - საქართველოს ავტოსერვისების პლატფორმა. იპოვეთ საუკეთესო ხელოსანი თქვენი მანქანისთვის.`;
   }

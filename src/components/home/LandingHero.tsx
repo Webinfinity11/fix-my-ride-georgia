@@ -42,15 +42,17 @@ const PulseDot = ({ color = "accent" }: { color?: "success" | "accent" | "info" 
 };
 
 const VERTICALS = [
-  { l: "ხელოსანი", v: "512 აქტიური", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/services" },
-  { l: "საწვავი", v: "550+ სადგური", i: IFuel, c: "bg-accent-50 text-accent-700", to: "/fuel-importers" },
-  { l: "EV დამტენი", v: "100+ ლოკაცია", i: IBolt, c: "bg-success-50 text-success-700", to: "/map/chargers" },
-  { l: "ნაწილი", v: "24სთ-ში", i: IPart, c: "bg-iris-50 text-iris-700", to: "/order-parts" },
-  { l: "სამრეცხაო", v: "72 ლოკაცია", i: ICar, c: "bg-info-50 text-info-700", to: "/map/laundries" },
-  { l: "დილერი", v: "48 ცენტრი", i: IDealer, c: "bg-brand-50 text-brand-700", to: "/dealers" },
-  { l: "დაზღვევა", v: "7 კომპანია", i: IShield, c: "bg-accent-50 text-accent-700", to: "/insurance" },
-  { l: "ლიზინგი", v: "9 პარტნიორი", i: ICard, c: "bg-ink-100 text-ink-800", to: "/leasing" },
-  { l: "ვაკანსიები", v: "128 ღია", i: IBriefcase, c: "bg-ink-100 text-ink-800", to: "/vacancies" },
+  { l: "ავტოსერვისები", v: "550+ სერვისი", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/services" },
+  { l: "საწვავის ფასები", v: "დღეს · Live", i: IFuel, c: "bg-accent-50 text-accent-700", to: "/fuel-importers" },
+  { l: "EV დამტენები", v: `${mapLayerCounts.chargers}+ ლოკაცია`, i: IBolt, c: "bg-success-50 text-success-700", to: "/map/chargers" },
+  { l: "სადგურების რუკა", v: `${mapLayerCounts.stations}+ სადგური`, i: IMap, c: "bg-accent-50 text-accent-700", to: "/map/stations" },
+  { l: "ხელოსნები", v: "კატალოგი", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/mechanic" },
+  { l: "ავტონაწილი", v: "შეკვეთა 24სთ", i: IPart, c: "bg-iris-50 text-iris-700", to: "/order-parts" },
+  { l: "სამრეცხაოები", v: "რუკა", i: ICar, c: "bg-info-50 text-info-700", to: "/laundries" },
+  { l: "დილერები", v: "ცენტრები", i: IDealer, c: "bg-brand-50 text-brand-700", to: "/dealers" },
+  { l: "დაზღვევა", v: "შედარება", i: IShield, c: "bg-accent-50 text-accent-700", to: "/insurance" },
+  { l: "ლიზინგი", v: "განაცხადი", i: ICard, c: "bg-ink-100 text-ink-800", to: "/leasing" },
+  { l: "ვაკანსიები", v: "ავტო სფერო", i: IBriefcase, c: "bg-ink-100 text-ink-800", to: "/vacancies" },
 ];
 
 // Fuel snapshot fallback (design sample) — used only until the real prices load.
@@ -143,7 +145,7 @@ const LandingHero = () => {
 
   return (
     <section
-      className="relative overflow-hidden bg-ink-50 flex flex-col lg:flex-1 lg:min-h-0"
+      className="relative overflow-hidden bg-ink-50 flex flex-col lg:flex-1 lg:min-h-0 pb-[44px] md:pb-[42px]"
       style={{
         backgroundImage:
           "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 0h60v1H0z' fill='%23334155' fill-opacity='0.05'/%3E%3Cpath d='M0 0v60h1V0z' fill='%23334155' fill-opacity='0.05'/%3E%3C/svg%3E\")",
@@ -167,31 +169,47 @@ const LandingHero = () => {
         <div className="hidden md:flex items-center justify-between mb-5 gap-4 flex-wrap">
           <div className="inline-flex items-center gap-3">
             <span className="inline-flex items-center gap-2 px-2.5 py-1 rounded-pill bg-ink-900 text-white text-[10px] font-bold uppercase tracking-[0.18em]">
-              <PulseDot color="accent" />fixup.live
+              <PulseDot color="accent" />fixup.ge
             </span>
-            <span className="text-[11.5px] text-ink-700"><span className="font-mono tabular-nums font-semibold text-ink-900">512</span> ხელოსანი სისტემაში</span>
+            <span className="text-[11.5px] text-ink-700">
+              {serviceCount > 0 ? (
+                <><span className="font-mono tabular-nums font-semibold text-ink-900">{serviceCount}</span> სერვისი რუკაზე</>
+              ) : (
+                <>ავტოსერვისები, საწვავის ფასები და EV დამტენები საქართველოში</>
+              )}
+            </span>
           </div>
-          <div className="hidden md:inline-flex items-center gap-2 text-[11.5px] text-ink-500 font-mono tabular-nums">
-            <span>USD/GEL</span><span className="text-ink-900 font-semibold">2.72</span>
+          <div className="hidden md:inline-flex items-center gap-3 text-[11.5px] text-ink-600">
+            <Link to="/request" className="hover:text-ink-900 font-semibold underline-offset-2 hover:underline">დატოვე განაცხადი</Link>
             <span className="text-ink-300">·</span>
-            <span>ბენზინი 95</span><span className="text-ink-900 font-semibold">3.05₾</span>
+            <Link to="/category" className="hover:text-ink-900">კატეგორიები</Link>
+            <span className="text-ink-300">·</span>
+            <Link to="/brand" className="hover:text-ink-900">მარკები</Link>
+            {realFuelRows.length > 0 && (
+              <>
+                <span className="text-ink-300">·</span>
+                <Link to="/fuel-importers" className="font-mono tabular-nums hover:text-ink-900">
+                  <span>პრემიუმი დღეს</span> <span className="text-ink-900 font-semibold">{realFuelRows[0].p}₾</span>
+                </Link>
+              </>
+            )}
           </div>
         </div>
 
-        {/* Verticals marquee */}
+        {/* Verticals marquee — crawlable anchor links */}
         <div className="hidden md:block overflow-hidden mb-5" onMouseEnter={() => (marqueePaused.current = true)} onMouseLeave={() => (marqueePaused.current = false)}>
           <div className="flex gap-2 w-max" style={{ animation: "ldMarquee 32s linear infinite" }}
             onMouseEnter={(e) => (e.currentTarget.style.animationPlayState = "paused")}
             onMouseLeave={(e) => (e.currentTarget.style.animationPlayState = "running")}>
             {[...VERTICALS, ...VERTICALS].map((v, i) => (
-              <button key={i} type="button" onClick={() => navigate(v.to)}
+              <Link key={i} to={v.to} tabIndex={i >= VERTICALS.length ? -1 : undefined} aria-hidden={i >= VERTICALS.length || undefined}
                 className="shrink-0 inline-flex items-center gap-2 px-3 py-2 rounded-btn bg-white border border-ink-200 hover:border-brand-400 hover:shadow-xs transition text-left">
                 <span className={`h-7 w-7 rounded-lg grid place-items-center shrink-0 ${v.c}`}><v.i className="h-3.5 w-3.5" /></span>
                 <span>
                   <span className="block text-[12.5px] font-semibold text-ink-900 leading-none">{v.l}</span>
                   <span className="block text-[10px] font-mono tabular-nums text-ink-400 mt-0.5">{v.v}</span>
                 </span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -255,7 +273,7 @@ const LandingHero = () => {
 
                   <div className="px-4 py-3 border-t border-ink-100 flex items-center justify-between gap-2">
                     <div className="text-[11.5px] text-ink-600"><span className="font-mono tabular-nums font-semibold text-ink-900">{mapCount}</span> შედეგი · 5კმ</div>
-                    <button type="button" onClick={() => navigate("/map")} className="h-8 px-3 rounded-btn bg-ink-900 hover:bg-ink-800 text-white text-[11.5px] font-semibold inline-flex items-center gap-1">სრული რუკა <IArrow className="h-3 w-3" /></button>
+                    <Link to={mapTab === "ev" ? "/map/chargers" : mapTab === "fuel" ? "/map/stations" : "/map"} className="h-8 px-3 rounded-btn bg-ink-900 hover:bg-ink-800 text-white text-[11.5px] font-semibold inline-flex items-center gap-1">სრული რუკა <IArrow className="h-3 w-3" /></Link>
                   </div>
                 </>
               ) : (
@@ -307,14 +325,14 @@ const LandingHero = () => {
       </div>
       </div>
 
-      {/* Fuel price ticker */}
-      <div className="relative z-10 bg-ink-900 text-white border-t border-ink-800 shrink-0">
-        <div className="max-w-[1280px] mx-auto px-4 lg:px-8 py-2 flex items-center gap-3">
+      {/* Fuel price ticker — pinned to the bottom on all viewports (above MobileBottomNav on mobile) */}
+      <div className="fixed inset-x-0 bottom-[46px] pb-[26px] md:bottom-0 md:pb-0 z-40 bg-ink-900 text-white border-t border-ink-800 shadow-[0_-4px_16px_rgba(15,23,42,0.18)]">
+        <div className="max-w-[1280px] mx-auto px-3 sm:px-4 lg:px-8 py-2 flex items-center gap-2 sm:gap-3">
           <div className="inline-flex items-center gap-2 shrink-0"><PulseDot color="accent" /><span className="text-[10.5px] uppercase tracking-[0.2em] font-bold text-accent-400 hidden sm:inline">საწვავი · ფასი</span></div>
           <span className="h-3 w-px bg-white/15 shrink-0" />
           <div className="flex items-center gap-1 shrink-0">
             {(["premium", "regular", "diesel"] as const).map((k) => (
-              <button key={k} type="button" onClick={() => setFuelKind(k)} className={`h-6 px-2.5 rounded-pill text-[10.5px] font-semibold transition ${fuelKind === k ? "bg-accent-500 text-white" : "bg-white/[0.08] hover:bg-white/[0.14] text-ink-400"}`}>{FUEL_LABELS[k]}</button>
+              <button key={k} type="button" onClick={() => setFuelKind(k)} className={`h-6 px-2 sm:px-2.5 rounded-pill text-[10.5px] font-semibold transition ${fuelKind === k ? "bg-accent-500 text-white" : "bg-white/[0.08] hover:bg-white/[0.14] text-ink-400"}`}>{FUEL_LABELS[k]}</button>
             ))}
           </div>
           <div className="flex-1 overflow-hidden min-w-0">

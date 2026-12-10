@@ -22,6 +22,11 @@
           if (!pre) return; // dev shell / unmarked → nothing to guard
           var norm = function (p) { return p.length > 1 && p.charAt(p.length - 1) === '/' ? p.slice(0, -1) : p; };
           if (norm(pre) === norm(location.pathname)) return; // correct page → keep prerendered content
+          // Non-prerendered route served via homepage SPA fallback: strip the
+          // homepage canonical/hreflang/og:url immediately so crawlers never see
+          // a mismatched homepage canonical before Helmet mounts.
+          var stale = document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:url"]');
+          for (var i = 0; i < stale.length; i++) stale[i].remove();
           var st = document.createElement('style');
           st.id = '__ssg_guard__';
           st.textContent = /^\/service\/[^/]+\/?$/.test(location.pathname)
@@ -200,22 +205,22 @@
       "@context": "https://schema.org",
       "@type": "Organization",
       "name": "ავტოხელოსანი",
+      "alternateName": "FixUp.ge",
       "url": "https://fixup.ge",
-      "logo": "https://fixup.ge/placeholder.svg",
-      "description": "პლატფორმა, რომელიც აკავშირებს ავტომობილის ხელოსნებს და მომხმარებლებს",
+      "logo": "https://fixup.ge/fixup-logo.jpg",
+      "description": "საქართველოს ავტოსერვისების და ავტოხელოსნების პლატფორმა",
       "contactPoint": {
         "@type": "ContactPoint",
+        "telephone": "+995574047994",
+        "email": "info@fixup.ge",
         "contactType": "customer service",
+        "areaServed": "GE",
         "availableLanguage": "Georgian"
       },
       "sameAs": [
-        "https://www.facebook.com/FixupGeorgia"
-      ],
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": "https://fixup.ge/search?q={search_term_string}",
-        "query-input": "required name=search_term_string"
-      }
+        "https://www.facebook.com/FixupGeorgia",
+        "https://apps.apple.com/ge/app/fixup-auto-services/id6757795136"
+      ]
     }
     </script>
     <script id="vite-plugin-pwa:register-sw" src="/registerSW.js?v=public-documents-20261013" defer></script>

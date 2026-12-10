@@ -46,20 +46,27 @@ const TopRibbon = () => {
           <Megaphone aria-hidden="true" className="h-3.5 w-3.5 text-accent-400" />რეკლამა
         </Link>
         <span className="h-3 w-px bg-white/15 shrink-0" />
+        <Link to="/evakuatori" className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-white shrink-0">
+          ევაკუატორი 24/7
+        </Link>
+        <Link to="/servisi" className="hidden sm:inline-flex items-center gap-1 font-medium hover:text-white shrink-0">
+          ხელოსანი გამოძახებით
+        </Link>
+        <span className="h-3 w-px bg-white/15 shrink-0" />
         {cheapest && (
-          <button type="button" onClick={() => navigate("/fuel-importers")} className="hidden md:inline-flex items-center gap-2 font-mono tabular-nums shrink-0 hover:text-white">
+          <Link to="/fuel-importers" className="hidden md:inline-flex items-center gap-2 font-mono tabular-nums shrink-0 hover:text-white">
             <PulseDot />
             <span className="text-ink-400">დღეს · იაფი</span>
             <span className="text-accent-400 font-semibold">{cheapest.name}</span>
             <span className="text-white font-semibold">{cheapest.price.toFixed(2)} ₾</span>
             {socar && (<><span className="text-ink-500">SOCAR</span><span className="text-white">{socar.price.toFixed(2)} ₾</span></>)}
             {wissol && (<><span className="text-ink-500">Wissol</span><span className="text-white">{wissol.price.toFixed(2)} ₾</span></>)}
-          </button>
+          </Link>
         )}
         <div className="ml-auto flex items-center gap-4 shrink-0">
           <a href="tel:+995574047994" className="hidden md:inline-flex items-center gap-1.5 font-mono tabular-nums hover:text-white"><IPhone className="h-3 w-3" />+995 574 04 79 94</a>
           <Link to="/add-listing" className="lg:hidden hover:text-white font-semibold">+ სერვისის დამატება</Link>
-          <button type="button" onClick={() => navigate("/login")} className="hidden lg:block hover:text-white font-semibold">შესვლა</button>
+          <Link to="/login" className="hidden lg:block hover:text-white font-semibold">შესვლა</Link>
         </div>
       </div>
     </div>

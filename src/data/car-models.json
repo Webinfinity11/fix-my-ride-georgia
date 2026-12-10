@@ -486,5 +486,115 @@
     "aliases": [
       "wrangler"
     ]
+  },
+  {
+    "brand": "BMW",
+    "model": "F30",
+    "aliases": [
+      "f30",
+      "ფ30"
+    ]
+  },
+  {
+    "brand": "BMW",
+    "model": "E60",
+    "aliases": [
+      "e60",
+      "ე60"
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "model": "W211",
+    "aliases": [
+      "w211",
+      "211"
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "model": "W212",
+    "aliases": [
+      "w212",
+      "212"
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "model": "W204",
+    "aliases": [
+      "w204",
+      "204"
+    ]
+  },
+  {
+    "brand": "Mercedes-Benz",
+    "model": "Sprinter",
+    "aliases": [
+      "sprinter",
+      "სპრინტერი"
+    ]
+  },
+  {
+    "brand": "Hyundai",
+    "model": "Ioniq",
+    "aliases": [
+      "ioniq",
+      "იონიკი"
+    ]
+  },
+  {
+    "brand": "Hyundai",
+    "model": "Kona",
+    "aliases": [
+      "kona",
+      "კონა"
+    ]
+  },
+  {
+    "brand": "Kia",
+    "model": "Niro",
+    "aliases": [
+      "niro",
+      "ნირო"
+    ]
+  },
+  {
+    "brand": "Opel",
+    "model": "Astra",
+    "aliases": [
+      "astra",
+      "ასტრა"
+    ]
+  },
+  {
+    "brand": "Audi",
+    "model": "A4",
+    "aliases": [
+      "a4"
+    ]
+  },
+  {
+    "brand": "Audi",
+    "model": "Q5",
+    "aliases": [
+      "q5"
+    ]
+  },
+  {
+    "brand": "Toyota",
+    "model": "Highlander",
+    "aliases": [
+      "highlander",
+      "ჰაილენდერი"
+    ]
+  },
+  {
+    "brand": "Porsche",
+    "model": "Cayenne",
+    "aliases": [
+      "cayenne",
+      "კაიენი"
+    ]
   }
 ]

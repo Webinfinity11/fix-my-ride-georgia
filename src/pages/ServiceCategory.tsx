@@ -16,6 +16,7 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SEOHead from "@/components/seo/SEOHead";
 import ServiceCard from "@/components/services/ServiceCard";
+import FixupConciergeCard from "@/components/services/FixupConciergeCard";
 import { supabase } from "@/integrations/supabase/client";
 import { CollectionPageSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { toast } from "sonner";
@@ -258,10 +259,14 @@ const ServiceCategory = () => {
         description={metaDescription}
         keywords={districtInfo
           ? `${category.name} ${districtInfo.name}, ${category.name} ${districtInfo.nameLocative}, ავტოსერვისი ${districtInfo.name}, ხელოსანი ${districtInfo.name}, ${category.name} თბილისი`
-          : `${category.name}, ავტოსერვისი, მექანიკოსი, ${category.name} ფასები, ${category.name} თბილისი, ${category.name} ბათუმი, ავტომობილის რემონტი`}
+          : (override?.seo_keywords || `${category.name}, ავტოსერვისი, მექანიკოსი, ${category.name} ფასები, ${category.name} თბილისი, ${category.name} ბათუმი, ავტომობილის რემონტი`)}
         url={canonicalUrl}
         canonical={canonicalUrl}
-        noindex={searchParams.has("brands") || (!servicesLoading && totalCount === 0)}
+        noindex={
+          searchParams.has("brands") ||
+          Boolean(filters.searchTerm) ||
+          Boolean(districtInfo && !servicesLoading && totalCount === 0)
+        }
       />
 
       {/* CollectionPage Schema for category */}
@@ -369,25 +374,40 @@ const ServiceCategory = () => {
               ))}
             </div>
           ) : services.length > 0 ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {services.map((service, index) => (
-                <Fragment key={service.id}>
-                  <ServiceCard service={service} priorityImage={index === 0} />
-                  {/* Banner after the first row (after 4th card, matches 4-col grid) */}
-                  {index === 3 && <ServicesGridBanner />}
-                </Fragment>
-              ))}
-            </div>
+            <>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                {services.map((service, index) => (
+                  <Fragment key={service.id}>
+                    <ServiceCard service={service} priorityImage={index === 0} />
+                    {/* Banner after the first row (after 4th card, matches 4-col grid) */}
+                    {index === 3 && <ServicesGridBanner />}
+                  </Fragment>
+                ))}
+              </div>
+              {services.length <= 3 && (
+                <div className="mt-6">
+                  <FixupConciergeCard
+                    topic={category.name}
+                    locationLocative={
+                      districtInfo?.nameLocative ||
+                      (filters.selectedCity ? getCityByName(filters.selectedCity)?.locative : undefined)
+                    }
+                    cityName={filters.selectedCity || "თბილისი"}
+                    variant="assist"
+                  />
+                </div>
+              )}
+            </>
           ) : (
-            <Card className="p-8 text-center">
-              <h3 className="text-lg font-semibold mb-2">სერვისები ვერ მოიძებნა</h3>
-              <p className="text-muted-foreground mb-4">
-                შეცვალეთ ფილტრები ან სცადეთ სხვა კატეგორია
-              </p>
-              <Link to="/services" className="text-primary hover:underline">
-                ყველა სერვისის ნახვა
-              </Link>
-            </Card>
+            <FixupConciergeCard
+              topic={category.name}
+              locationLocative={
+                districtInfo?.nameLocative ||
+                (filters.selectedCity ? getCityByName(filters.selectedCity)?.locative : undefined)
+              }
+              cityName={filters.selectedCity || "თბილისი"}
+              variant="empty"
+            />
           )}
         </div>
 

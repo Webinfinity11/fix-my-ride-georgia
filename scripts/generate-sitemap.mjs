@@ -208,12 +208,10 @@ function videoUrlEntry({ loc, lastmod, videos, thumbnail, title, description, pu
 }
 
 // Static pages — single landing pages with real, organic search intent.
-// EXCLUDED (Phase 2 #12 — sitemap cleanup):
-//   • /search               — query-based results page, no standalone intent
-//   • /map/{services,laundries,drives,chargers,stations} — utility map TABS
-//     (client-side tab switches of the same /map shell); the base /map ships
-//   • /laundries            — feature currently hidden in the UI
-// Keep in sync with validTabs in src/pages/Map.tsx.
+// EXCLUDED:
+//   • /search, /service-search — query-based results pages, no standalone intent
+//   • /map/services, /map/drives — /map/services duplicates /map; /map/chargers
+//     (#1 traffic page) and /map/stations (#19 traffic page) carry distinct intent
 const fuelLandingPages = JSON.parse(await readFile(new URL('../src/data/fuel-landings.json', import.meta.url), 'utf8'));
 const fuelCompanies = JSON.parse(await readFile(new URL('../src/data/fuel-companies.json', import.meta.url), 'utf8'));
 fuelLandingPages.push(...fuelCompanies.map(company => ({ slug: `company/${company.slug}` })));
@@ -224,12 +222,17 @@ const STATIC_PAGES = [
   '/about',
   '/contact',
   '/map',
+  '/map/chargers',
+  '/map/stations',
+  '/laundries',
   '/category',
   '/blog',
   '/vacancies',
   '/leasing',
   '/dealers',
   '/insurance',
+  '/order-parts',
+  '/vip',
   '/fuel-importers',
   ...fuelLandingPages.map(page => `/fuel-prices/${page.slug}`),
   '/fuel-brands',

@@ -81,7 +81,7 @@ const OrderParts = () => {
                 <div className="mx-auto p-4 bg-gradient-to-br from-orange-500 to-amber-600 rounded-full w-fit mb-4">
                   <Package className="h-8 w-8 text-white" />
                 </div>
-                <CardTitle className="text-2xl sm:text-3xl">ნაწილის შეკვეთა</CardTitle>
+                <h1 className="text-2xl sm:text-3xl font-semibold leading-none tracking-tight">ავტონაწილების შეკვეთა საქართველოში</h1>
                 <CardDescription className="text-base">
                   შეავსეთ ფორმა და ჩვენ დაგიკავშირდებით უმოკლეს დროში
                 </CardDescription>

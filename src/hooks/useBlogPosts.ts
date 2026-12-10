@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { getEditorialBlogPostBySlug, mergeEditorialBlogPosts } from '@/data/editorial-blog-posts';
 
 export interface BlogPost {
   id: string;
@@ -53,8 +54,11 @@ export const useBlogPosts = (status?: 'published' | 'draft', featured?: boolean)
 
       const { data, error } = await query;
 
-      if (error) throw error;
-      return data as BlogPost[];
+      if (error) {
+        if (status !== 'draft') return mergeEditorialBlogPosts([], status, featured);
+        throw error;
+      }
+      return mergeEditorialBlogPosts(data as BlogPost[], status, featured);
     },
   });
 };
@@ -74,10 +78,13 @@ export const useBlogPost = (slug: string) => {
           )
         `)
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
+      if (data) return data as BlogPost;
+      const editorial = getEditorialBlogPostBySlug(slug);
+      if (editorial) return editorial;
       if (error) throw error;
-      return data as BlogPost;
+      return null;
     },
     enabled: !!slug,
   });
@@ -158,11 +165,12 @@ export const useDeleteBlogPost = () => {
 export const useIncrementBlogView = () => {
   return useMutation({
     mutationFn: async (id: string) => {
+      if (!id || id.startsWith('editorial-')) return;
       const { data: post } = await supabase
         .from('blog_posts')
         .select('view_count')
         .eq('id', id)
-        .single();
+        .maybeSingle();
 
       if (post) {
         await supabase

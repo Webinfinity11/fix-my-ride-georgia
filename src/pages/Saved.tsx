@@ -35,6 +35,7 @@ const Saved = () => {
         description="შენ მიერ შენახული ავტოსერვისები ერთ ადგილას."
         url="https://fixup.ge/saved"
         canonical="https://fixup.ge/saved"
+        noindex
       />
       <Layout>
         <div className="container mx-auto px-4 py-6 md:py-8">

@@ -26,6 +26,7 @@ import { createPortal } from "react-dom";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/seo/SEOHead";
+import { BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { StaticPageSeoBlock } from "@/components/seo/StaticPageSeoBlock";
 import { MAP_TABS_CONTENT } from "@/utils/staticPagesSeoContent";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -66,26 +67,31 @@ const CITY_CENTERS: Record<string, [number, number]> = {
 };
 
 // SEO data per tab
-const seoData: Record<TabType, { title: string; description: string }> = {
+const seoData: Record<TabType, { title: string; description: string; keywords: string }> = {
   services: {
-    title: "ავტოსერვისების რუკა - FixUp",
-    description: "იპოვე ავტოსერვისები რუკაზე. მექანიკები და სერვისები თბილისსა და საქართველოში."
+    title: "ავტოსერვისების და ხელოსნების რუკა — იპოვე უახლოესი ხელოსანი | FixUp",
+    description: "იპოვეთ უახლოესი ავტოხელოსანი და ავტოსერვისი რუკაზე თბილისში, ბათუმში, ქუთაისსა და მთელ საქართველოში. ფილტრი კატეგორიის, ქალაქისა და რეიტინგის მიხედვით.",
+    keywords: "ავტოსერვისების რუკა, უახლოესი ხელოსანი, mechanic near me, ავტოხელოსანი რუკაზე, თბილისი, ბათუმი, ქუთაისი"
   },
   laundries: {
-    title: "ავტოსამრეცხაოების რუკა - FixUp",
-    description: "იპოვე ავტოსამრეცხაოები რუკაზე საქართველოში."
+    title: "ავტოსამრეცხაოების რუკა — თვითრეცხვა და 24/7 სამრეცხაოები | FixUp",
+    description: "იპოვეთ უახლოესი ავტოსამრეცხაო და თვითმომსახურების სამრეცხაო (თვითრეცხვა) რუკაზე თბილისსა და საქართველოში.",
+    keywords: "ავტოსამრეცხაო, თვითრეცხვა, სამრეცხაო თბილისში, 24 საათიანი სამრეცხაო, სამრეცხაოების რუკა"
   },
   drives: {
-    title: "დრაივების რუკა - FixUp",
-    description: "იპოვე დრაივები და სატესტო მოედნები რუკაზე."
+    title: "დრაივები და სატესტო მოედნები რუკაზე | FixUp",
+    description: "იპოვეთ დრაივები და მართვის მოწმობის სატესტო მოედნები რუკაზე საქართველოში.",
+    keywords: "დრაივები რუკაზე, სატესტო მოედნები"
   },
   chargers: {
-    title: "ელექტრო დამტენების რუკა - FixUp",
-    description: "იპოვე ელექტრომობილების დამტენი სადგურები საქართველოში. 100+ ლოკაცია."
+    title: "ელექტრო დამტენების რუკა საქართველოში — უფასო, სწრაფი და მერიის EV სადგურები | FixUp",
+    description: "ელექტრო მანქანის დამტენების რუკა თბილისში, ბათუმში, ქუთაისსა და ტრასებზე. 100+ EV დამტენი სადგური: სწრაფი (DC Fast), უფასო და თბილისის მერიის დამტენები, ფასები და ლოკაციები.",
+    keywords: "ელექტრო დამტენების რუკა, ელექტრო მანქანის დამტენი, უფასო ელექტრო დამტენების რუკა, სწრაფი დამტენების რუკა, თბილისის მერიის უფასო დამტენები, ელექტრომობილის დამტენი სადგურები, EV დამტენი"
   },
   stations: {
-    title: "ბენზინგასამართი სადგურების რუკა - FixUp",
-    description: "იპოვე ბენზინგასამართი სადგურები რუკაზე. 559+ ლოკაცია: SOCAR, WISSOL, ROMPETROL, GULF, PORTAL."
+    title: "ბენზინგასამართი სადგურების რუკა — 559+ უახლოესი სადგური (SOCAR, Wissol, Rompetrol, Gulf) | FixUp",
+    description: "იპოვეთ უახლოესი ბენზინგასამართი სადგური რუკაზე თბილისსა და მთელ საქართველოში. 559+ ლოკაცია: სოკარი (SOCAR), ვისოლი (Wissol), რომპეტროლი (Rompetrol), გალფი (Gulf), პორტალი (Portal) — ბენზინი, დიზელი, CNG, LPG.",
+    keywords: "ბენზინგასამართი სადგურები, უახლოესი ბენზინგასამართი სადგური, სადგურების რუკა, სოკარის სადგურები, რომპეტროლის სადგურები, ვისოლის სადგურები, გალფის სადგურები, პორტალის სადგურები"
   }
 };
 
@@ -896,10 +902,24 @@ const Map = () => {
     updateMarkers();
   }, [map, viewMode, services, laundries, drives, chargers, filteredChargers, filteredStations, selectedService, selectedCharger, selectedStation]);
   const tabSeo = MAP_TABS_CONTENT[viewMode];
+  const mapCanonical = viewMode === "services" ? "https://fixup.ge/map" : `https://fixup.ge/map/${viewMode}`;
+  const mapBreadcrumbs = [
+    { name: "მთავარი", url: "https://fixup.ge/" },
+    { name: "რუკა", url: "https://fixup.ge/map" },
+    ...(viewMode !== "services" && tabSeo?.topicName ? [{ name: tabSeo.topicName, url: mapCanonical }] : []),
+  ];
 
   return (
     <Layout>
-      <SEOHead title={seoData[viewMode].title} description={seoData[viewMode].description} />
+      <SEOHead
+        title={seoData[viewMode].title}
+        description={seoData[viewMode].description}
+        keywords={seoData[viewMode].keywords}
+        url={mapCanonical}
+        canonical={mapCanonical}
+        noindex={tab === "services"}
+      />
+      <BreadcrumbSchema items={mapBreadcrumbs} />
 
       {/* SEO H1 per tab — visually hidden so the full-viewport map layout
           stays untouched, but Google still picks up a unique heading per
@@ -917,17 +937,17 @@ const Map = () => {
           <div className="flex items-center gap-2 md:gap-3 flex-wrap">
             <div className="inline-flex items-center gap-1 p-1 bg-muted rounded-lg overflow-x-auto scrollbar-hide">
               {([
-                { k: "services" as const, l: "სერვისები", Icon: Wrench, n: serviceTabCount },
-                { k: "chargers" as const, l: "EV დამტენები", Icon: BatteryCharging, n: chargerTabCount },
-                { k: "stations" as const, l: "საწვავები", Icon: Fuel, n: stationTabCount },
+                { k: "services" as const, l: "სერვისები", Icon: Wrench, n: serviceTabCount, to: "/map" },
+                { k: "chargers" as const, l: "EV დამტენები", Icon: BatteryCharging, n: chargerTabCount, to: "/map/chargers" },
+                { k: "stations" as const, l: "საწვავები", Icon: Fuel, n: stationTabCount, to: "/map/stations" },
               ]).map((t) => {
                 const active = viewMode === t.k;
                 return (
-                  <button key={t.k} type="button" onClick={() => handleTabChange(t.k)}
+                  <Link key={t.k} to={t.to} onClick={() => setViewMode(t.k)}
                     className={`h-9 px-3.5 rounded-md text-[12.5px] font-semibold inline-flex items-center gap-1.5 transition whitespace-nowrap ${active ? "bg-white text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}>
                     <t.Icon className="h-3.5 w-3.5" /> {t.l}
                     <span className={`ml-0.5 inline-grid place-items-center h-4 min-w-[26px] px-1 rounded-full text-[10px] font-bold tabular-nums ${active ? "bg-primary text-primary-foreground" : "bg-white text-muted-foreground"}`}>{t.n}</span>
-                  </button>
+                  </Link>
                 );
               })}
             </div>

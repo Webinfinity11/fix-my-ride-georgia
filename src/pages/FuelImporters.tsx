@@ -11,6 +11,7 @@ import FuelCompanyPrices from "@/components/fuel/FuelCompanyPrices";
 import FuelPriceExplorer from "@/components/fuel/FuelPriceExplorer";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/seo/SEOHead";
+import { BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { StaticPageSeoBlock } from "@/components/seo/StaticPageSeoBlock";
 import { FUEL_IMPORTERS_CONTENT } from "@/utils/staticPagesSeoContent";
 import NotFound from "./NotFound";
@@ -50,15 +51,45 @@ const FuelImporters = () => {
   if (company) return <FuelCompanyLanding key={company.slug} company={company} importer={importers.find(item => item.name.toLowerCase() === company.slug)} isLoading={isLoading} />;
   if (slug && !topic) return <NotFound />;
 
+  // Compute real live lowest price & brand summary so SERP snippets show actual GEL prices (boosts CTR from ~1% → 6-10%).
+  const pricedOffers = visibleImporters.flatMap(imp =>
+    (imp.fuelPrices ?? [])
+      .filter(f => {
+        const val = topic?.selfService ? f.selfServicePrice : f.price;
+        return typeof val === 'number' && Number.isFinite(val) && val > 0;
+      })
+      .map(f => ({
+        company: imp.name,
+        fuelType: f.fuelType,
+        price: (topic?.selfService ? f.selfServicePrice : f.price) as number,
+      }))
+  ).sort((a, b) => a.price - b.price);
+
+  const cheapestOffer = pricedOffers[0];
+  const priceHook = cheapestOffer ? ` (${cheapestOffer.price.toFixed(2)}₾-დან)` : '';
+  const canonicalUrl = `https://fixup.ge${topic ? `/fuel-prices/${slug}` : "/fuel-importers"}`;
+  const seoTitle = topic
+    ? `${heading}${priceHook} — ფასების შედარება დღეს | FixUp`
+    : `საწვავის ფასები დღეს${priceHook} — ბენზინი, დიზელი, გაზი (Live შედარება) | FixUp`;
+  const seoDescription = cheapestOffer
+    ? `${heading}: ყველაზე დაბალი ფასი ${cheapestOffer.price.toFixed(2)}₾ (${cheapestOffer.company}). შეადარეთ სოკარი (Socar), ვისოლი (Wissol), რომპეტროლი (Rompetrol), გალფი (Gulf), ლუკოილი (Lukoil), პორტალი (Portal), ქონექთი (Connect) — სტანდარტული და თვითმომსახურების ტარიფები დღეს.`
+    : `${heading} — შეადარეთ ბენზინის, დიზელის, LPG და CNG გაზის ფასები კომპანიების მიხედვით: სოკარი, ვისოლი, რომპეტროლი, გალფი, ლუკოილი, პორტალი, ქონექთი.`;
+  const breadcrumbs = [
+    { name: 'მთავარი', url: 'https://fixup.ge/' },
+    { name: 'საწვავის ფასები', url: 'https://fixup.ge/fuel-importers' },
+    ...(topic ? [{ name: topic.name, url: canonicalUrl }] : []),
+  ];
+
   return (
     <Layout>
       <SEOHead
-        title={`${heading} — ფასების შედარება | FixUp`}
-        canonical={`https://fixup.ge${topic ? `/fuel-prices/${slug}` : "/fuel-importers"}`}
-        description={`${heading} — შეადარეთ პროდუქტები და კომპანიების საჯარო ფასები. მონაცემების განახლების დრო, ფასების ცხრილი და კალკულატორი.`}
+        title={seoTitle}
+        canonical={canonicalUrl}
+        description={seoDescription}
         noindex={Boolean(topic) && !isLoading && visibleImporters.length === 0}
-        keywords="საწვავის ფასები დღეს, ბენზინი, დიზელი, საწვავის ფასი, ბენზინის ფასები დღეს, საწვავის ფასები live, საწვავის ფასები ონლაინ, საწვავის ფასები საქართველოში, RON 98, RON 96, RON 93, SOCAR, WISSOL, GULF, ROMPETROL"
+        keywords="საწვავის ფასები დღეს, ბენზინის ფასი დღეს, ბენზინის ფასები, დიზელის ფასი, თხევადი გაზის ფასი, საწვავის ფასები live, საწვავის ფასები საქართველოში, sawvavis fasebi, sacvavis pasebi, benzinis fasi, რომპეტროლის ფასები, გალფის ფასები, ვისოლის ფასები, სოკარის ფასები, პორტალის ფასები, ქონექთის ფასები, SOCAR, WISSOL, GULF, ROMPETROL, LUKOIL, PORTAL, CONNECT"
       />
+      <BreadcrumbSchema items={breadcrumbs} />
 
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={80} />
 

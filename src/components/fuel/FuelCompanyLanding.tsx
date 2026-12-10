@@ -13,11 +13,27 @@ const FuelPriceHistory = lazy(() => import('./FuelPriceHistory'));
 
 export default function FuelCompanyLanding({ company, importer, isLoading }: { company: typeof companies[number]; importer?: FuelImporter; isLoading: boolean }) {
   const [historyOpen, setHistoryOpen] = useState(false);
-  const title = `${company.label} — საწვავის ფასები დღეს`;
+  const title = `${company.label} (${company.name}) — საწვავის ფასები დღეს`;
   const path = `/fuel-prices/company/${company.slug}`;
   const products = importer?.fuelPrices ?? [];
+  const validProducts = products.filter(p => typeof p.price === 'number' && Number.isFinite(p.price) && p.price > 0);
+  const minPrice = validProducts.length ? Math.min(...validProducts.map(p => p.price)) : null;
+  const priceSnippet = validProducts
+    .slice(0, 4)
+    .map(p => `${p.fuelType}: ${p.price.toFixed(2)}₾${typeof p.selfServicePrice === 'number' && p.selfServicePrice > 0 ? ` (თვითმომს. ${p.selfServicePrice.toFixed(2)}₾)` : ''}`)
+    .join(' · ');
+  const seoTitle = `${company.label} (${company.name}) საწვავის ფასები დღეს${minPrice ? ` — ${minPrice.toFixed(2)}₾-დან` : ''} | FixUp`;
+  const seoDescription = priceSnippet
+    ? `${company.label} (${company.name}) საწვავის ფასები დღეს: ${priceSnippet}. შეადარეთ ${company.label}-ს სტანდარტული და თვითმომსახურების ტარიფები და ფასების ისტორია FixUp-ზე.`
+    : `${company.label} (${company.name}) საწვავის ფასები დღეს — ბენზინის, დიზელისა და გაზის ტარიფები, თვითმომსახურების ფასები და ფასების ისტორია საქართველოში.`;
   return <Layout>
-    <SEOHead title={`${title} | FixUp`} description={`${company.label} (${company.name}) — ბენზინის, დიზელისა და სხვა ხელმისაწვდომი პროდუქტების ფასები, ტარიფები, მიღების დრო და ფასების ისტორია.`} canonical={`https://fixup.ge${path}`} noindex={!isLoading && !products.length} />
+    <SEOHead
+      title={seoTitle}
+      description={seoDescription}
+      keywords={`${company.label} ფასები, ${company.label}ს ფასები დღეს, ${company.name} ფასები, ${company.slug} fasebi, ${company.slug} prices, საწვავის ფასები ${company.label}, ბენზინის ფასი ${company.label}`}
+      canonical={`https://fixup.ge${path}`}
+      noindex={!isLoading && !products.length}
+    />
     <BreadcrumbSchema items={[{ name: 'მთავარი', url: 'https://fixup.ge/' }, { name: 'საწვავის ფასები', url: 'https://fixup.ge/fuel-importers' }, { name: company.label, url: `https://fixup.ge${path}` }]} />
     <div className="container mx-auto px-4 py-4 md:py-6">
       <Link to="/fuel-importers" className="text-xs text-primary underline">ყველა კომპანიის საწვავის ფასები</Link>

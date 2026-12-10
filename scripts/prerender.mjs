@@ -53,10 +53,59 @@ const ROUTES = [
   // root SPA-fallback index.html). Bakes the H1 + services + canonical into
   // raw HTML for fast LCP + reliable SEO.
   '/services',
+  '/mechanic',
+  '/category',
   '/fuel-importers',
   ...fuelLandingPages.map(page => `/fuel-prices/${page.slug}`),
+  '/fuel-brands',
+  '/map',
   '/map/chargers',
+  '/map/stations',
+  '/laundries',
+  '/blog',
+  '/vacancies',
+  '/dealers',
+  '/leasing',
+  '/insurance',
+  '/order-parts',
+  '/vip',
+  '/evakuatori',
+  '/servisi',
 ];
+
+function getSolutionRoutes() {
+  try {
+    const xmlPath = join(DIST, 'solutions-sitemap.xml');
+    if (!existsSync(xmlPath)) return [];
+    const xml = readFileSync(xmlPath, 'utf8');
+    const paths = [...new Set(
+      [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+        .map((m) => { try { return new URL(m[1]).pathname; } catch { return null; } })
+        .filter(Boolean)
+    )];
+    // Prioritize /servisi/:slug and /evakuatori/:city ahead of the 380+ model matrix
+    const highIntent = paths.filter((p) => p.startsWith('/servisi/') || p.startsWith('/evakuatori/'));
+    const remainder = paths.filter((p) => !p.startsWith('/servisi/') && !p.startsWith('/evakuatori/'));
+    return { highIntent, remainder };
+  } catch {
+    return { highIntent: [], remainder: [] };
+  }
+}
+
+function getBlogRoutes() {
+  try {
+    const xmlPath = join(DIST, 'blog-sitemap.xml');
+    if (!existsSync(xmlPath)) return [];
+    const xml = readFileSync(xmlPath, 'utf8');
+    return [...new Set(
+      [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+        .map((m) => { try { return new URL(m[1]).pathname; } catch { return null; } })
+        .filter((p) => p && /^\/blog\/[^/]+$/.test(p))
+    )];
+  } catch {
+    return [];
+  }
+}
 
 // Read category and district routes from the
 // already-generated category-sitemap.xml. Keeps the exact slugs the sitemap
@@ -203,15 +252,29 @@ async function main() {
   let ok = 0, fail = 0;
   const failedRoutes = [];
   const categoryRoutes = getCategoryRoutes();
+  const blogRoutes = getBlogRoutes();
   const brandRoutes = getBrandRoutes();
   const locationRoutes = JSON.parse(readFileSync(join(__dirname, 'location-render-routes.json'), 'utf8'));
   const mechanicRoutes = getMechanicRoutes();
   const serviceRoutes = getServiceRoutes(join(__dirname, '..'));
+  const solutionRoutes = getSolutionRoutes();
   if (!serviceRoutes.length) throw new Error('No public service routes generated');
   const requestedRoutes = process.env.PRERENDER_ROUTES?.split(',');
-  const allRoutes = [...ROUTES, ...categoryRoutes, ...locationRoutes, ...brandRoutes, ...serviceRoutes, ...mechanicRoutes]
-    .filter(route => !requestedRoutes || requestedRoutes.includes(route));
-  console.log(`[prerender] routes: ${ROUTES.length} static + ${categoryRoutes.length} categories + ${brandRoutes.length} brands + ${serviceRoutes.length} services + ${mechanicRoutes.length} mechanics = ${allRoutes.length}`);
+  // Keep static, solution hubs, blog, category and service pages ahead of large
+  // brand/location/model/mechanic tails so the hard PRERENDER_BUDGET_MS budget
+  // always captures core revenue and service pages first.
+  const allRoutes = [...new Set([
+    ...ROUTES,
+    ...solutionRoutes.highIntent,
+    ...blogRoutes,
+    ...categoryRoutes,
+    ...serviceRoutes,
+    ...locationRoutes,
+    ...brandRoutes,
+    ...solutionRoutes.remainder,
+    ...mechanicRoutes,
+  ])].filter(route => !requestedRoutes || requestedRoutes.includes(route));
+  console.log(`[prerender] routes: ${ROUTES.length} static + ${solutionRoutes.highIntent.length} emergency/solutions + ${blogRoutes.length} blog + ${categoryRoutes.length} categories + ${serviceRoutes.length} services + ${locationRoutes.length} locations + ${brandRoutes.length} brands + ${solutionRoutes.remainder.length} models + ${mechanicRoutes.length} mechanics = ${allRoutes.length}`);
 
   // Render a single route (own page). Extracted so we can run a concurrency
   // pool — sequential prerender of 140+ routes would take ~15 min.
@@ -498,7 +561,7 @@ async function main() {
   // Highest-value pages go first so a time-budget cut only drops long-tail pages.
   if (allRoutes.includes('/')) await renderRoute('/');
   const isService = route => route.startsWith('/service/');
-  const primary = allRoutes.filter(route => route !== '/' && !isService(route) && (ROUTES.includes(route) || categoryRoutes.includes(route)));
+  const primary = allRoutes.filter(route => route !== '/' && !isService(route) && (ROUTES.includes(route) || blogRoutes.includes(route) || categoryRoutes.includes(route)));
   const secondary = allRoutes.filter(route => route !== '/' && !isService(route) && !primary.includes(route));
   await runPool(primary, Math.min(CONCURRENCY, 2));
   await runPool(allRoutes.filter(isService), CONCURRENCY);
@@ -519,6 +582,14 @@ async function main() {
     await writeFile(join(DIST, 'index.html'), injectCategoryBootShells(rootHTML, categoryHeader, categoryBootShells));
   }
   console.log(`[prerender] category boot shells: ${Object.keys(categoryBootShells).length}`);
+
+  // Static 404.html lets Netlify / Cloudflare Pages return a true HTTP 404
+  // status code with noindex on unknown file paths.
+  await writeFile(
+    join(DIST, '404.html'),
+    '<!doctype html><html lang="ka"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex, nofollow"><title>404 - გვერდი ვერ მოიძებნა | FixUp</title></head><body style="font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:80vh;text-align:center;padding:24px"><div><h1 style="font-size:48px;margin:0 0 12px">404</h1><p style="font-size:18px;margin:0 0 20px">მოთხოვნილი გვერდი ვერ მოიძებნა.</p><a href="/" style="color:#154b7b;font-weight:600">მთავარ გვერდზე დაბრუნება</a> · <a href="/services" style="color:#154b7b;font-weight:600">სერვისების ძიება</a></div></body></html>\n',
+    'utf8',
+  );
 
   await browser.close();
   server.close();

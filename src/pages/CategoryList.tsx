@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { ArrowRight } from "lucide-react";
 import { getCategoryImage } from "@/utils/categoryImages";
 import { createCategorySlug } from "@/utils/slugUtils";
+import { SEO_SOLUTIONS } from "@/data/seo-solutions";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 
 type ServiceCategory = {
@@ -178,6 +179,38 @@ const CategoryList = () => {
               </p>
             </Card>
           )}
+
+          {/* 24/7 Emergency & High-Demand SEO Solutions Directory */}
+          <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-5 md:p-7 dark:border-border dark:bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div>
+                <h2 className="text-xl md:text-2xl font-bold">24/7 სასწრაფო და ყველაზე მოთხოვნადი სერვისები</h2>
+                <p className="text-sm text-muted-foreground mt-1">
+                  სწრაფი დახმარება გამოძახებით, სპეციალიზებული დიაგნოსტიკა და FixUp-ის ცხელი ხაზი: +995 574 04 79 94
+                </p>
+              </div>
+              <Link to="/servisi" className="text-sm font-semibold text-primary hover:underline">
+                ყველას ნახვა →
+              </Link>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Link
+                to="/evakuatori"
+                className="rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
+              >
+                ევაკუატორი 24/7
+              </Link>
+              {SEO_SOLUTIONS.map((s) => (
+                <Link
+                  key={s.slug}
+                  to={`/servisi/${s.slug}`}
+                  className="rounded-xl border px-3.5 py-2 text-xs font-medium transition hover:border-primary hover:text-primary"
+                >
+                  {s.shortTitle}
+                </Link>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
       

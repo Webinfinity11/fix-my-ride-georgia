@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import SEOHead from "@/components/seo/SEOHead";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -365,6 +366,13 @@ const ServiceSearch = () => {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <SEOHead
+        title="სერვისების ძიება — ავტოსერვისები საქართველოში | FixUp"
+        description="მოძებნეთ ავტოსერვისი და ხელოსანი კატეგორიის, ქალაქის, უბნის, მარკისა და რეიტინგის მიხედვით."
+        url="https://fixup.ge/service-search"
+        canonical="https://fixup.ge/services"
+        noindex
+      />
       <Header />
       <main className="flex-grow bg-muted/40 py-6 md:py-10">
         <div className="container mx-auto px-4 max-w-6xl">

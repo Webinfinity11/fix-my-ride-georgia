@@ -5,8 +5,13 @@ import { FooterTopCategories, FooterTopBrands, footerScrollListClass } from "@/c
 import { catalogueContainerClassName } from "@/components/services/catalogueLayout";
 
 const quickLinks = [
-  ["/mechanic", "ხელოსნების ძიება"], ["/services", "სერვისები"], ["/about", "ჩვენ შესახებ"],
-  ["/contact", "კონტაქტი"], ["/blog", "ბლოგი"], ["/map", "რუკა"], ["/fuel-importers", "საწვავის ფასები"],
+  ["/services", "ყველა ავტოსერვისი"], ["/evakuatori", "ევაკუატორი 24/7"], ["/servisi", "24/7 სასწრაფო სერვისები"],
+  ["/servisi/khelosani-gamodzakhebit", "ხელოსანი გამოძახებით"], ["/servisi/modzravi-vulkanizacia", "მოძრავი ვულკანიზაცია 24/7"],
+  ["/mechanic", "ხელოსნების ძიება"], ["/category", "სერვისის კატეგორიები"], ["/brand", "ავტომობილის მარკები"],
+  ["/fuel-importers", "საწვავის ფასები დღეს"], ["/map/chargers", "ელექტრო დამტენების რუკა"], ["/map/stations", "ბენზინგასამართი სადგურები"],
+  ["/order-parts", "ავტონაწილების შეკვეთა"], ["/vacancies", "ავტო ვაკანსიები"], ["/blog", "ბლოგი"],
+  ["/city/tbilisi", "ავტოსერვისები თბილისში"], ["/city/batumi", "ავტოსერვისები ბათუმში"], ["/city/kutaisi", "ავტოსერვისები ქუთაისში"], ["/city/rustavi", "ავტოსერვისები რუსთავში"],
+  ["/about", "ჩვენ შესახებ"], ["/contact", "კონტაქტი"],
 ];
 const accountLinks = [
   ["/register?type=mechanic", "ხელოსნის რეგისტრაცია"], ["/register?type=customer", "მომხმარებლის რეგისტრაცია"],

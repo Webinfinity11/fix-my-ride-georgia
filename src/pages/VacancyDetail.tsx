@@ -103,8 +103,7 @@ const VacancyDetail = () => {
         setMechanic(mechanicData);
       } catch (error) {
         console.error("Error fetching vacancy data:", error);
-        toast.error("ვაკანსიის მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
-        navigate("/vacancies");
+        setVacancy(null);
       } finally {
         setLoading(false);
       }
@@ -234,6 +233,12 @@ const VacancyDetail = () => {
   if (!vacancy || !mechanic) {
     return (
       <div className="min-h-screen flex flex-col">
+        <SEOHead
+          title="ვაკანსია ვერ მოიძებნა | FixUp"
+          description="მოთხოვნილი ვაკანსია არ არსებობს ან აღარ არის აქტიური."
+          canonical="https://fixup.ge/vacancies"
+          noindex
+        />
         <Header />
         <main className="flex-grow bg-muted flex items-center justify-center">
           <div className="bg-white p-8 rounded-lg shadow-sm text-center">
