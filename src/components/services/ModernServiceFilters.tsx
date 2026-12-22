@@ -12,6 +12,7 @@ import { getCityByName } from "@/utils/locationCatalogue";
 import HorizontalFilterChoices from "@/components/services/HorizontalFilterChoices";
 import CityFilter from "@/components/services/CityFilter";
 import CategoryNavigation from "@/components/services/CategoryNavigation";
+import { useLanguage } from "@/i18n/useLanguage";
 import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,6 +63,7 @@ const ModernServiceFilters = ({
   minRating, setMinRating,
   onSearch, onClearSearch, onResetFilters,
 }: ModernServiceFiltersProps) => {
+  const { lang, t, lPath, translateCity, translateDistrict } = useLanguage();
   const { categorySlug: routeCategorySlug, brandSlug } = useParams();
   const categoryName = categoryNavigationSnapshot.find(item => item.id === selectedCategory)?.name;
   const categorySlug = routeCategorySlug || (categoryName ? createCategorySlug(categoryName) : undefined);
@@ -78,14 +80,14 @@ const ModernServiceFilters = ({
   const cityLink = (name: string) => {
     const city = getCityByName(name);
     if (!city) return undefined;
-    return cataloguePath({ categorySlug, citySlug: selectedCity === name ? undefined : city.slug, brands: selectedBrands });
+    return lPath(cataloguePath({ categorySlug, citySlug: selectedCity === name ? undefined : city.slug, brands: selectedBrands }));
   };
   const brandLink = (name: string) => {
     // Extra brand filters are buttons so crawlers cannot enumerate combinations.
     if (categorySlug || selectedCity) return undefined;
     const brand = BRAND_PAGES.find(item => item.name === name);
     if (!brand) return undefined;
-    return brandSlug === brand.slug ? "/services" : `/brand/${brand.slug}`;
+    return lPath(brandSlug === brand.slug ? "/services" : `/brand/${brand.slug}`);
   };
   const [showFilters, setShowFilters] = useState(false);
   const [appliedSearch, setAppliedSearch] = useState(searchTerm);
@@ -148,15 +150,15 @@ const ModernServiceFilters = ({
 
   // Collect active filter chips
   const activeFilterChips: { label: string; onRemove: () => void }[] = [];
-  if (appliedSearch) activeFilterChips.push({ label: `ძიება: ${appliedSearch}`, onRemove: () => { setAppliedSearch(""); onClearSearch(); } });
+  if (appliedSearch) activeFilterChips.push({ label: `${lang === "en" ? "Search" : lang === "ru" ? "Поиск" : "ძიება"}: ${appliedSearch}`, onRemove: () => { setAppliedSearch(""); onClearSearch(); } });
   if (selectedCity) {
-    activeFilterChips.push({ label: selectedCity, onRemove: () => { setSelectedCity(null); setSelectedDistrict(null); } });
+    activeFilterChips.push({ label: translateCity(selectedCity), onRemove: () => { setSelectedCity(null); setSelectedDistrict(null); } });
   }
   if (selectedDistrict) {
-    activeFilterChips.push({ label: selectedDistrict, onRemove: () => setSelectedDistrict(null) });
+    activeFilterChips.push({ label: translateDistrict(selectedDistrict), onRemove: () => setSelectedDistrict(null) });
   }
   if (onSiteOnly) {
-    activeFilterChips.push({ label: "ადგილზე მისვლა", onRemove: () => setOnSiteOnly(false) });
+    activeFilterChips.push({ label: t.onSite, onRemove: () => setOnSiteOnly(false) });
   }
   if (minRating) {
     activeFilterChips.push({ label: `${minRating}+ ★`, onRemove: () => setMinRating(null) });
@@ -172,8 +174,8 @@ const ModernServiceFilters = ({
           <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             enterKeyHint="search"
-            aria-label="სერვისის ძიება"
-            placeholder="სახელი, ტელეფონი, №"
+            aria-label={lang === "en" ? "Search services" : lang === "ru" ? "Поиск сервисов" : "სერვისის ძიება"}
+            placeholder={lang === "en" ? "Service, brand, phone, #..." : lang === "ru" ? "Услуга, марка, телефон, №..." : "სახელი, ტელეფონი, №"}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="h-11 rounded-xl border-primary/20 pl-10 pr-24 text-base focus-visible:ring-primary md:text-sm"
@@ -182,13 +184,13 @@ const ModernServiceFilters = ({
             <button
               type="button"
               onClick={() => { setAppliedSearch(""); onClearSearch(); }}
-              aria-label="ძიების გასუფთავება"
+              aria-label={lang === "en" ? "Clear search" : lang === "ru" ? "Очистить поиск" : "ძიების გასუფთავება"}
               className="absolute inset-y-0 right-[4.75rem] my-auto flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
           )}
-          <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 h-8 -translate-y-1/2 rounded-lg px-3">ძებნა</Button>
+          <Button type="submit" size="sm" className="absolute right-1.5 top-1/2 h-8 -translate-y-1/2 rounded-lg px-3">{lang === "en" ? "Search" : lang === "ru" ? "Найти" : "ძებნა"}</Button>
         </form>
       )} />
       <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2 md:gap-6">

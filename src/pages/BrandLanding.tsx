@@ -26,6 +26,7 @@ import { getBrandBySlug, isSpecialist, BRAND_MIN_SPECIALISTS } from "@/utils/car
 import { getDistrictBySlug } from "@/utils/districts";
 import { getBrandIntro, getBrandFAQ } from "@/utils/brandContent";
 import { useServices } from "@/hooks/useServices";
+import { useLanguage } from "@/i18n/useLanguage";
 import NotFound from "@/pages/NotFound";
 
 const emptyFilters = {
@@ -39,6 +40,7 @@ const emptyFilters = {
 };
 
 const BrandLanding = () => {
+  const { lang, t, lPath } = useLanguage();
   const { brandSlug, district: districtSlug } = useParams<{ brandSlug: string; district?: string }>();
   const brand = getBrandBySlug(brandSlug);
   const districtInfo = getDistrictBySlug(districtSlug);
@@ -73,23 +75,33 @@ const BrandLanding = () => {
   if (districtSlug && !districtInfo) return <NotFound />;
 
   const locative = districtInfo ? ` ${districtInfo.nameLocative}` : selectedCity ? ` ${selectedCity.locative}` : "";
-  const canonical = `https://fixup.ge/brand/${brand.slug}${districtInfo ? `/${districtInfo.slug}` : ""}`;
-  // Parent brand hubs (/brand/:slug) are always indexable because they combine
-  // brand-specific technical guidance, FAQs, generalist mechanics, and FixUp's
-  // official concierge hotline (+995 574 04 79 94). District subpages still
-  // require at least BRAND_MIN_SPECIALISTS focused services.
+  const canonical = districtInfo
+    ? `https://fixup.ge/brand/${brand.slug}/${districtInfo.slug}`
+    : `https://fixup.ge${lPath(`/brand/${brand.slug}`)}`;
   const indexable = !districtInfo || loading || specialists.length >= BRAND_MIN_SPECIALISTS;
   const providerCount = new Set(specialists.map(s => s.mechanic.id).filter(Boolean)).size;
+  const brandLabel = lang === "ka" ? brand.nameKa : brand.name;
 
   const breadcrumbItems = [
-    { name: "მთავარი", url: "https://fixup.ge/" },
-    { name: "მარკები", url: "https://fixup.ge/brand" },
-    { name: brand.nameKa, url: `https://fixup.ge/brand/${brand.slug}` },
+    { name: t.home, url: `https://fixup.ge${lPath("/")}` },
+    { name: t.brands, url: `https://fixup.ge${lPath("/brand")}` },
+    { name: brandLabel, url: `https://fixup.ge${lPath(`/brand/${brand.slug}`)}` },
     ...(districtInfo ? [{ name: districtInfo.name, url: canonical }] : []),
   ];
 
-  const title = `${brand.nameKaGen} ავტოსერვისი${locative} — ხელოსნები${districtInfo ? "" : " საქართველოში"} | FixUp`;
-  const description = `${brand.nameKaGen} (${brand.name}) მანქანის შეკეთება${locative} — ${specialists.length} შესაბამისი მომსახურება, ${providerCount} მიმწოდებელი. ფასები, შეფასებები და ონლაინ ჯავშანი FixUp-ის პლატფორმაზე.`;
+  const title =
+    lang === "en"
+      ? `${brand.name} Auto Repair & Specialist Mechanics in Georgia | FixUp`
+      : lang === "ru"
+        ? `Автосервис и ремонт ${brand.name} в Тбилиси и Грузии — профильные мастера | FixUp`
+        : `${brand.nameKaGen} ავტოსერვისი${locative} — ხელოსნები${districtInfo ? "" : " საქართველოში"} | FixUp`;
+
+  const description =
+    lang === "en"
+      ? `Find verified ${brand.name} specialist mechanics & auto repair shops in Tbilisi, Batumi & Georgia (${specialists.length} dedicated listings, ${providerCount} providers). Transparent GEL pricing & concierge: +995 574 04 79 94.`
+      : lang === "ru"
+        ? `Профильный ремонт и обслуживание ${brand.name} в Тбилиси, Батуми и Грузии (${specialists.length} спецпредложений, ${providerCount} мастеров). Диагностика, цены и запись на FixUp: +995 574 04 79 94.`
+        : `${brand.nameKaGen} (${brand.name}) მანქანის შეკეთება${locative} — ${specialists.length} შესაბამისი მომსახურება, ${providerCount} მიმწოდებელი. ფასები, შეფასებები და ონლაინ ჯავშანი FixUp-ის პლატფორმაზე.`;
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -124,18 +136,18 @@ const BrandLanding = () => {
             <Breadcrumb>
               <BreadcrumbList className="text-xs">
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/">მთავარი</BreadcrumbLink>
+                  <BreadcrumbLink href={lPath("/")}>{t.home}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/brand">მარკები</BreadcrumbLink>
+                  <BreadcrumbLink href={lPath("/brand")}>{t.brands}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
                   {districtInfo ? (
-                    <BreadcrumbLink href={`/brand/${brand.slug}`}>{brand.nameKa}</BreadcrumbLink>
+                    <BreadcrumbLink href={lPath(`/brand/${brand.slug}`)}>{brandLabel}</BreadcrumbLink>
                   ) : (
-                    <BreadcrumbPage>{brand.nameKa}</BreadcrumbPage>
+                    <BreadcrumbPage>{brandLabel}</BreadcrumbPage>
                   )}
                 </BreadcrumbItem>
                 {districtInfo && (
@@ -152,26 +164,45 @@ const BrandLanding = () => {
         </div>
 
         <div className={catalogueContainerClassName}>
-          <ServiceCatalogueHeading title={`${brand.nameKaGen} ავტოსერვისი${locative}`} subtitle={`იპოვეთ ${brand.nameKa} (${brand.name}) მარკის ხელოსანი${locative} — შეადარეთ მომსახურებები, მითითებული ფასები და მისამართები.`} />
+          <ServiceCatalogueHeading
+            title={
+              lang === "en"
+                ? `${brand.name} Auto Service & Specialist Mechanics`
+                : lang === "ru"
+                  ? `Автосервис и профильные мастера ${brand.name}`
+                  : `${brand.nameKaGen} ავტოსერვისი${locative}`
+            }
+            subtitle={
+              lang === "en"
+                ? `Find verified ${brand.name} repair specialists across Tbilisi, Batumi, Kutaisi & Georgia — compare diagnostics, maintenance, prices, and locations.`
+                : lang === "ru"
+                  ? `Проверенные автомеханики и СТО по ремонту ${brand.name} в Тбилиси, Батуми, Кутаиси и по всей Грузии — цены, контакты и подбор мастера.`
+                  : `იპოვეთ ${brand.nameKa} (${brand.name}) მარკის ხელოსანი${locative} — შეადარეთ მომსახურებები, მითითებული ფასები და მისამართები.`
+            }
+          />
           <ModernServiceFilters selectedCategory="all" searchTerm={searchInput} setSearchTerm={setSearchInput}
             selectedCity={filters.selectedCity} setSelectedCity={selectedCity => setFilters(prev => ({ ...prev, selectedCity, selectedDistrict: selectedCity === 'თბილისი' ? prev.selectedDistrict : null }))}
             cities={CITIES.map(city => city.name)} selectedDistrict={districtInfo?.name ?? filters.selectedDistrict}
             setSelectedDistrict={selectedDistrict => {
               if (districtInfo) { const next=DISTRICTS.find(item=>item.name===selectedDistrict);window.location.assign(`/brand/${brand.slug}${next ? `/${next.slug}` : ''}`); }
               else setFilters(prev=>({...prev,selectedDistrict}));
-            }} districts={DISTRICTS.map(item=>item.name)} selectedBrands={[brand.name]} setSelectedBrands={brands => window.location.assign(cataloguePath({ citySlug: selectedCity?.slug, brands }))}
+            }} districts={DISTRICTS.map(item=>item.name)} selectedBrands={[brand.name]} setSelectedBrands={brands => window.location.assign(lPath(cataloguePath({ citySlug: selectedCity?.slug, brands })))}
             onSiteOnly={filters.onSiteOnly} setOnSiteOnly={onSiteOnly=>setFilters(prev=>({...prev,onSiteOnly}))}
             minRating={filters.minRating} setMinRating={minRating=>setFilters(prev=>({...prev,minRating}))}
             onSearch={()=>setFilters(prev=>({...prev,searchTerm:searchInput.trim()}))}
             onClearSearch={()=>{setSearchInput('');setFilters(prev=>({...prev,searchTerm:''}));}}
-            onResetFilters={()=>window.location.assign("/services")}
+            onResetFilters={()=>window.location.assign(lPath("/services"))}
           />
         </div>
 
         {/* Specialists — the unique, indexable listing */}
         <div className={`${catalogueContainerClassName} py-6`}>
           <h2 className="text-2xl md:text-3xl font-bold mb-6">
-            {brand.nameKaGen} სპეციალისტები{locative}
+            {lang === "en"
+              ? `Dedicated ${brand.name} Specialists`
+              : lang === "ru"
+                ? `Профильные мастера по ${brand.name}`
+                : `${brand.nameKaGen} სპეციალისტები${locative}`}
           </h2>
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -214,7 +245,11 @@ const BrandLanding = () => {
         {generalists.length > 0 && (
           <div className={`${catalogueContainerClassName} pb-12`}>
             <h2 className="text-xl md:text-2xl font-bold mb-6">
-              ასევე ემსახურება {brand.nameKa} მარკას
+              {lang === "en"
+                ? `Multi-Brand Workshops Also Servicing ${brand.name}`
+                : lang === "ru"
+                  ? `Мультибрендовые СТО, также обслуживающие ${brand.name}`
+                  : `ასევე ემსახურება ${brand.nameKa} მარკას`}
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {generalists.slice(0, 12).map((service) => (
@@ -230,29 +265,42 @@ const BrandLanding = () => {
         <div className={`${catalogueContainerClassName} my-8`}>
           <details className="rounded-2xl border bg-card [&_.container]:max-w-none [&_.container]:px-0 [&_.container]:py-5">
             <summary className="cursor-pointer px-5 py-4 text-base font-semibold text-foreground marker:text-primary md:px-6">
-              {brand.nameKaGen} მომსახურება — ინფორმაცია და ხშირად დასმული კითხვები
+              {lang === "en"
+                ? `${brand.name} Service in Georgia — Overview & FAQ`
+                : lang === "ru"
+                  ? `Обслуживание ${brand.name} в Грузии — информация и частые вопросы`
+                  : `${brand.nameKaGen} მომსახურება — ინფორმაცია და ხშირად დასმული კითხვები`}
             </summary>
-            <div className="border-t px-5 pb-2 md:px-6">
-            <div className="prose prose-lg max-w-none py-5">
-            {districtInfo && (
-              <p>
-                <strong>{brand.nameKaGen} ხელოსანი {districtInfo.nameLocative}.</strong>{" "}
-                იპოვე {brand.nameKa} მარკის სპეციალისტი {districtInfo.nameLocative} — შესაბამისი
-                ავტოხელოსანი შენს მახლობლად, ფასებითა და ონლაინ ჯავშნით.
-              </p>
-            )}
-            <div dangerouslySetInnerHTML={{ __html: getBrandIntro(brand, specialists.length) }} />
-            </div>
-
-        <CategoryFAQSection items={getBrandFAQ(brand)} categoryName={brand.nameKa} />
-
-        {/* Brand × district internal links — deeper landing pages from the hub,
-            siblings from a district page. */}
-        <ModelLinks brand={brand} />
-        <BrandDistrictsNav brand={brand} currentDistrictSlug={districtInfo?.slug} />
-
-        {/* Brand switcher — internal links to the other brand pages. */}
-        <BrandsNav currentSlug={brand.slug} heading="სხვა მარკები" />
+            <div className="border-t px-5 pb-4 md:px-6">
+              {lang === "ka" ? (
+                <>
+                  <div className="prose prose-lg max-w-none py-5">
+                    {districtInfo && (
+                      <p>
+                        <strong>{brand.nameKaGen} ხელოსანი {districtInfo.nameLocative}.</strong>{" "}
+                        იპოვე {brand.nameKa} მარკის სპეციალისტი {districtInfo.nameLocative} — შესაბამისი
+                        ავტოხელოსანი შენს მახლობლად, ფასებითა და ონლაინ ჯავშნით.
+                      </p>
+                    )}
+                    <div dangerouslySetInnerHTML={{ __html: getBrandIntro(brand, specialists.length) }} />
+                  </div>
+                  <CategoryFAQSection items={getBrandFAQ(brand)} categoryName={brand.nameKa} />
+                  <ModelLinks brand={brand} />
+                  <BrandDistrictsNav brand={brand} currentDistrictSlug={districtInfo?.slug} />
+                </>
+              ) : (
+                <div className="py-4 space-y-3 text-sm text-muted-foreground">
+                  <p>
+                    {lang === "en"
+                      ? `FixUp connects ${brand.name} owners across Tbilisi, Batumi, Kutaisi, and Rustavi with dedicated brand specialists equipped with OEM-level diagnostic scanners, genuine & tested used parts, and transparent GEL pricing. Need English assistance? Call +995 574 04 79 94.`
+                      : `Платформа FixUp помогает владельцам ${brand.name} в Тбилиси, Батуми, Кутаиси и Рустави найти профильных мастеров с дилерскими сканерами, опытом ремонта именно этой марки, доступом к новым и б/у запчастям и прозрачными ценами. Горячая линия: +995 574 04 79 94.`}
+                  </p>
+                </div>
+              )}
+              <BrandsNav
+                currentSlug={brand.slug}
+                heading={lang === "en" ? "Other Car Brands" : lang === "ru" ? "Другие марки авто" : "სხვა მარკები"}
+              />
             </div>
           </details>
         </div>

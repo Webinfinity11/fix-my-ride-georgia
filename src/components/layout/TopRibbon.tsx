@@ -1,8 +1,8 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { Megaphone } from "lucide-react";
 import { useFuelImporters } from "@/hooks/useFuelImporters";
-
-/* Top utility bar — sits ABOVE the header (Planflow "landing" design). */
+import { useLanguage } from "@/i18n/useLanguage";
+import type { SiteLang } from "@/i18n/translations";
 
 type IconProps = { className?: string };
 const IPhone = ({ className = "h-3 w-3" }: IconProps) => (
@@ -18,12 +18,14 @@ const PulseDot = () => (
 );
 
 const PREMIUM_MATCH = /პრემიუმ|premium|სუპერ|super/i;
+const LANG_OPTIONS: { code: SiteLang; label: string; title: string }[] = [
+  { code: "ka", label: "GE", title: "ქართული" },
+  { code: "en", label: "EN", title: "English" },
+  { code: "ru", label: "RU", title: "Русский" },
+];
 
 const TopRibbon = () => {
-  const navigate = useNavigate();
-
-  // Real "today's fuel prices" — cheapest premium per company (same source as
-  // the /fuel-importers page and the homepage bento).
+  const { lang, t, lPath, switchLangPath } = useLanguage();
   const { data: importers = [] } = useFuelImporters({ english: true });
   const premium = importers
     .map((imp) => {
@@ -41,33 +43,67 @@ const TopRibbon = () => {
 
   return (
     <div className="bg-ink-900 text-ink-100 text-[11.5px]">
-      <div className="max-w-[1280px] mx-auto px-4 lg:px-8 h-9 flex items-center gap-4 overflow-x-auto scrollbar-hide">
+      <div className="max-w-[1280px] mx-auto px-4 lg:px-8 h-9 flex items-center gap-3 md:gap-4 overflow-x-auto scrollbar-hide">
         <Link to="/vip" className="inline-flex items-center gap-1.5 font-semibold hover:text-white shrink-0">
-          <Megaphone aria-hidden="true" className="h-3.5 w-3.5 text-accent-400" />რეკლამა
+          <Megaphone aria-hidden="true" className="h-3.5 w-3.5 text-accent-400" />
+          {t.advertise}
         </Link>
         <span className="h-3 w-px bg-white/15 shrink-0" />
-        <Link to="/evakuatori" className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-white shrink-0">
-          ევაკუატორი 24/7
+        <Link to={lPath("/evakuatori")} className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-white shrink-0">
+          {t.evacuator247}
         </Link>
-        <Link to="/servisi" className="hidden sm:inline-flex items-center gap-1 font-medium hover:text-white shrink-0">
-          ხელოსანი გამოძახებით
+        <Link to={lPath("/servisi")} className="hidden sm:inline-flex items-center gap-1 font-medium hover:text-white shrink-0">
+          {t.mobileMechanic}
         </Link>
         <span className="h-3 w-px bg-white/15 shrink-0" />
         {cheapest && (
-          <Link to="/fuel-importers" className="hidden md:inline-flex items-center gap-2 font-mono tabular-nums shrink-0 hover:text-white">
+          <Link to={lPath("/fuel-importers")} className="hidden lg:inline-flex items-center gap-2 font-mono tabular-nums shrink-0 hover:text-white">
             <PulseDot />
-            <span className="text-ink-400">დღეს · იაფი</span>
+            <span className="text-ink-400">{t.todayCheapest}</span>
             <span className="text-accent-400 font-semibold">{cheapest.name}</span>
             <span className="text-white font-semibold">{cheapest.price.toFixed(2)} ₾</span>
-            {socar && (<><span className="text-ink-500">SOCAR</span><span className="text-white">{socar.price.toFixed(2)} ₾</span></>)}
-            {wissol && (<><span className="text-ink-500">Wissol</span><span className="text-white">{wissol.price.toFixed(2)} ₾</span></>)}
+            {socar && (
+              <>
+                <span className="text-ink-500">SOCAR</span>
+                <span className="text-white">{socar.price.toFixed(2)} ₾</span>
+              </>
+            )}
+            {wissol && (
+              <>
+                <span className="text-ink-500">Wissol</span>
+                <span className="text-white">{wissol.price.toFixed(2)} ₾</span>
+              </>
+            )}
           </Link>
         )}
-        <div className="ml-auto flex items-center gap-4 shrink-0">
-          <a href="tel:+995574047994" className="hidden md:inline-flex items-center gap-1.5 font-mono tabular-nums hover:text-white"><IPhone className="h-3 w-3" />+995 574 04 79 94</a>
-          <Link to="/en" className="inline-flex items-center rounded border border-white/20 px-1.5 py-0.5 text-[10px] font-bold hover:border-white hover:text-white" title="Car Mechanic in Georgia (English)">EN</Link>
-          <Link to="/add-listing" className="lg:hidden hover:text-white font-semibold">+ სერვისის დამატება</Link>
-          <Link to="/login" className="hidden lg:block hover:text-white font-semibold">შესვლა</Link>
+        <div className="ml-auto flex items-center gap-3 shrink-0">
+          <a href="tel:+995574047994" className="hidden md:inline-flex items-center gap-1.5 font-mono tabular-nums hover:text-white">
+            <IPhone className="h-3 w-3" />+995 574 04 79 94
+          </a>
+          <nav aria-label="Language switcher" className="inline-flex items-center rounded-md border border-white/15 bg-white/5 p-0.5">
+            {LANG_OPTIONS.map((opt) => {
+              const active = lang === opt.code;
+              return (
+                <Link
+                  key={opt.code}
+                  to={switchLangPath(opt.code)}
+                  title={opt.title}
+                  aria-current={active ? "true" : undefined}
+                  className={`rounded px-1.5 py-0.5 text-[10px] font-bold transition-colors ${
+                    active ? "bg-amber-400 text-slate-950" : "text-ink-200 hover:text-white"
+                  }`}
+                >
+                  {opt.label}
+                </Link>
+              );
+            })}
+          </nav>
+          <Link to="/add-listing" className="lg:hidden hover:text-white font-semibold">
+            {t.addService}
+          </Link>
+          <Link to="/login" className="hidden lg:block hover:text-white font-semibold">
+            {t.signIn}
+          </Link>
         </div>
       </div>
     </div>

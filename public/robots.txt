@@ -25,6 +25,9 @@ Allow: /evakuatori/*
 Allow: /servisi
 Allow: /servisi/*
 Allow: /en
+Allow: /en/*
+Allow: /ru
+Allow: /ru/*
 
 # Allow detail pages
 Allow: /service/*
@@ -52,6 +55,8 @@ Disallow: /category/*?brands=
 Disallow: /category/*&brands=
 Disallow: /city/*?brands=
 Disallow: /services*?brands=
+Disallow: /en/*?brands=
+Disallow: /ru/*?brands=
 Disallow: /*?brands=
 Disallow: /*&brands=
 

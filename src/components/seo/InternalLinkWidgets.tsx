@@ -15,6 +15,7 @@ import { BRAND_PAGES } from '@/utils/carBrands';
 import { formatDate } from '@/utils/blogHelpers';
 import type { BlogPost } from '@/hooks/useBlogPosts';
 import { mergeEditorialBlogPosts } from '@/data/editorial-blog-posts';
+import { useLanguage } from '@/i18n/useLanguage';
 
 /**
  * Reusable internal-linking widgets for SEO. Each widget self-fetches its data,
@@ -203,6 +204,7 @@ export const footerScrollListClass =
   "space-y-2.5 text-xs leading-6 text-slate-300 md:text-sm [&_a]:inline-flex [&_a]:max-w-full [&_a]:items-start [&_a]:transition-colors [&_a:hover]:text-amber-300 [&_a]:rounded-sm [&_a:focus-visible]:outline [&_a:focus-visible]:outline-2 [&_a:focus-visible]:outline-offset-4 [&_svg]:hidden [&_span]:line-clamp-none [&_span]:whitespace-normal";
 
 export function FooterTopCategories({ limit = 10 }: { limit?: number }) {
+  const { t, lPath, translateCategory } = useLanguage();
   const { data: categories, isLoading } = useQuery({
     queryKey: ['footer-top-categories', limit],
     queryFn: async () => {
@@ -231,16 +233,16 @@ export function FooterTopCategories({ limit = 10 }: { limit?: number }) {
   }
 
   return (
-    <FooterLinkSection title="პოპულარული კატეგორიები">
+    <FooterLinkSection title={t.topCategories}>
       <ul className={footerScrollListClass}>
         {categories.map((c) => (
           <li key={c.id}>
             <Link
-              to={`/category/${createSlug(c.name)}`}
+              to={lPath(`/category/${createSlug(c.name)}`)}
               className="hover:text-amber-300"
             >
               <ArrowRight className="h-4 w-4 mr-2 flex-shrink-0" />
-              <span className="line-clamp-1">{c.name}</span>
+              <span className="line-clamp-1">{translateCategory(c.name)}</span>
             </Link>
           </li>
         ))}
@@ -255,23 +257,24 @@ export function FooterTopCategories({ limit = 10 }: { limit?: number }) {
  * equity toward the /brand cluster on every page that renders the footer.
  */
 export function FooterTopBrands() {
+  const { lang, t, lPath } = useLanguage();
   return (
-    <FooterLinkSection title="მარკის მიხედვით">
+    <FooterLinkSection title={t.topBrands}>
       <ul className={footerScrollListClass}>
         <li>
-          <Link to="/brand" className="font-medium hover:text-amber-300">
+          <Link to={lPath("/brand")} className="font-medium hover:text-amber-300">
             <ArrowRight className="h-4 w-4 mr-2 flex-shrink-0" />
-            <span className="line-clamp-1">ყველა მარკა</span>
+            <span className="line-clamp-1">{lang === "en" ? "All Car Brands" : lang === "ru" ? "Все марки авто" : "ყველა მარკა"}</span>
           </Link>
         </li>
         {BRAND_PAGES.slice(0, 9).map((b) => (
           <li key={b.slug}>
             <Link
-              to={`/brand/${b.slug}`}
+              to={lPath(`/brand/${b.slug}`)}
               className="hover:text-amber-300"
             >
               <ArrowRight className="h-4 w-4 mr-2 flex-shrink-0" />
-              <span className="line-clamp-1">{b.nameKa}</span>
+              <span className="line-clamp-1">{lang === "ka" ? b.nameKa : b.name}</span>
             </Link>
           </li>
         ))}

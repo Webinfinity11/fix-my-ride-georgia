@@ -112,7 +112,33 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                   <Route path="/evakuatori/:citySlug" element={<EvacuatorLanding />} />
                   <Route path="/servisi" element={<SeoSolutionLanding />} />
                   <Route path="/servisi/:topicSlug" element={<SeoSolutionLanding />} />
+
+                  {/* Multilingual English (/en/*) & Russian (/ru/*) SEO Hubs & Catalogues */}
                   <Route path="/en" element={<EnglishServiceLanding />} />
+                  <Route path="/ru" element={<EnglishServiceLanding />} />
+                  {["/en", "/ru"].flatMap((prefix) => [
+                    <Route key={`${prefix}/services`} path={`${prefix}/services`} element={<ServicesDetail />} />,
+                    <Route key={`${prefix}/city`} path={`${prefix}/city/:citySlug`} element={<LocationLanding />} />,
+                    <Route key={`${prefix}/cat-city`} path={`${prefix}/category/:categorySlug/city/:citySlug`} element={<LocationLanding />} />,
+                    <Route key={`${prefix}/category`} path={`${prefix}/category`} element={<CategoryList />} />,
+                    <Route key={`${prefix}/category-slug`} path={`${prefix}/category/:categorySlug`} element={<ServiceCategory />} />,
+                    <Route key={`${prefix}/brand`} path={`${prefix}/brand`} element={<BrandIndex />} />,
+                    <Route key={`${prefix}/brand-slug`} path={`${prefix}/brand/:brandSlug`} element={<BrandLanding />} />,
+                    <Route key={`${prefix}/evakuatori`} path={`${prefix}/evakuatori`} element={<EvacuatorLanding />} />,
+                    <Route key={`${prefix}/evakuatori-city`} path={`${prefix}/evakuatori/:citySlug`} element={<EvacuatorLanding />} />,
+                    <Route key={`${prefix}/servisi`} path={`${prefix}/servisi`} element={<SeoSolutionLanding />} />,
+                    <Route key={`${prefix}/servisi-slug`} path={`${prefix}/servisi/:topicSlug`} element={<SeoSolutionLanding />} />,
+                    <Route key={`${prefix}/fuel`} path={`${prefix}/fuel-importers`} element={<FuelPage />} />,
+                    <Route key={`${prefix}/fuel-co`} path={`${prefix}/fuel-prices/company/:company`} element={<FuelPage />} />,
+                    <Route key={`${prefix}/fuel-ss`} path={`${prefix}/fuel-prices/self-service/:fuelType`} element={<FuelPage />} />,
+                    <Route key={`${prefix}/fuel-type`} path={`${prefix}/fuel-prices/:fuelType`} element={<FuelPage />} />,
+                    <Route key={`${prefix}/map`} path={`${prefix}/map`} element={<MapPage />} />,
+                    <Route key={`${prefix}/map-tab`} path={`${prefix}/map/:tab`} element={<MapPage />} />,
+                    <Route key={`${prefix}/request`} path={`${prefix}/request`} element={<DriverRequest />} />,
+                    <Route key={`${prefix}/about`} path={`${prefix}/about`} element={<About />} />,
+                    <Route key={`${prefix}/contact`} path={`${prefix}/contact`} element={<Contact />} />,
+                    <Route key={`${prefix}/*`} path={`${prefix}/*`} element={<NotFound />} />,
+                  ])}
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/vip" element={<Vip />} />
                   <Route path="/s/:code" element={<SmsLink />} />

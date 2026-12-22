@@ -41,6 +41,9 @@ import { DISTRICTS, getDistrictBySlug } from "@/utils/districts";
 import { CategoryIntroSection, CategoryFAQSection, RelatedCategories } from "@/components/seo/CategorySeoSections";
 import { DistrictsNav } from "@/components/seo/DistrictsNav";
 import { RelatedBlogPosts } from "@/components/seo/InternalLinkWidgets";
+import { FAQSchema } from "@/components/seo/StructuredData";
+import { useLanguage } from "@/i18n/useLanguage";
+import { getCategoryLocalizedDescription } from "@/i18n/translations";
 
 type CategoryType = {
   id: number;
@@ -54,6 +57,7 @@ type CategoryType = {
 };
 
 const ServiceCategory = () => {
+  const { lang, t, lPath, translateCategory } = useLanguage();
   const { categoryId, categorySlug, district: districtSlug } = useParams<{
     categoryId?: string;
     categorySlug?: string;
@@ -195,17 +199,21 @@ const ServiceCategory = () => {
 
   const legacyCity = getCityByName(searchParams.get('city'));
   if (legacyCity && !districtSlug && [...searchParams.keys()].every(key => key === 'city')) {
-    return <Navigate replace to={locationPath(legacyCity.slug, createCategorySlug(category.name))} />;
+    return <Navigate replace to={lPath(locationPath(legacyCity.slug, createCategorySlug(category.name)))} />;
   }
+
+  const catSlug = createCategorySlug(category.name);
+  const catDisplay = translateCategory(category.name);
+  const catLocalizedDesc = getCategoryLocalizedDescription(catSlug, lang, category.description);
 
   // Breadcrumb data — district pages extend the parent crumb chain.
   const breadcrumbItems = [
-    { name: 'მთავარი', url: 'https://fixup.ge/' },
-    { name: 'კატეგორიები', url: 'https://fixup.ge/category' },
-    { name: category.name, url: `https://fixup.ge/category/${createCategorySlug(category.name)}` },
+    { name: t.home, url: `https://fixup.ge${lPath('/')}` },
+    { name: t.categories, url: `https://fixup.ge${lPath('/category')}` },
+    { name: catDisplay, url: `https://fixup.ge${lPath(`/category/${catSlug}`)}` },
     ...(districtInfo ? [{
       name: districtInfo.name,
-      url: `https://fixup.ge/category/${createCategorySlug(category.name)}/${districtInfo.slug}`,
+      url: `https://fixup.ge/category/${catSlug}/${districtInfo.slug}`,
     }] : []),
   ];
 
@@ -240,17 +248,54 @@ const ServiceCategory = () => {
   const tips = getCategoryTips(seoStats);
   const faqItems = getCategoryFAQ(seoStats, category.seo_faq ?? override?.seo_faq);
 
-  // District-aware SEO: rewrite title/meta/H1/URL when a district slug is present.
-  // The district name uses the locative case ("გლდანში") so the sentence reads
-  // naturally rather than appearing as a slapped-on suffix.
-  const categoryUrl = `https://fixup.ge/category/${createCategorySlug(category.name)}`;
-  const canonicalUrl = districtInfo ? `${categoryUrl}/${districtInfo.slug}` : categoryUrl;
-  const metaTitle = districtInfo
-    ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება | FixUp`
-    : baseMetaTitle;
-  const metaDescription = districtInfo
-    ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება. ფასები, შეფასებები, ჯავშანი ონლაინ. FixUp-ის პლატფორმაზე.`
-    : baseMetaDescription;
+  // District-aware & language-aware SEO
+  const categoryUrl = `https://fixup.ge${lPath(`/category/${catSlug}`)}`;
+  const canonicalUrl = districtInfo ? `https://fixup.ge/category/${catSlug}/${districtInfo.slug}` : categoryUrl;
+  const metaTitle =
+    lang === "en"
+      ? `${catDisplay} in Tbilisi & Georgia — ${totalCount} Verified Mechanics | FixUp`
+      : lang === "ru"
+        ? `${catDisplay} в Тбилиси и Грузии — ${totalCount} автосервисов | FixUp`
+        : districtInfo
+          ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება | FixUp`
+          : baseMetaTitle;
+  const metaDescription =
+    lang === "en"
+      ? `${catDisplay} across Tbilisi, Batumi, Kutaisi & Georgia (${totalCount} active listings${priceMin ? `, from ${priceMin} GEL` : ""}). ${catLocalizedDesc} English hotline: +995 574 04 79 94.`
+      : lang === "ru"
+        ? `${catDisplay} в Тбилиси, Батуми, Кутаиси и по всей Грузии (${totalCount} предложений${priceMin ? `, от ${priceMin} ₾` : ""}). ${catLocalizedDesc} Тел.: +995 574 04 79 94.`
+        : districtInfo
+          ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება. ფასები, შეფასებები, ჯავშანი ონლაინ. FixUp-ის პლატფორმაზე.`
+          : baseMetaDescription;
+
+  const localizedCategoryFaqs: Array<{ question: string; answer: string }> =
+    lang === "en"
+      ? [
+          {
+            question: `How much does ${catDisplay} cost in Tbilisi & Georgia?`,
+            answer: priceMin
+              ? `Listed prices for ${catDisplay} on FixUp start from ${priceMin} GEL${priceMax ? ` up to ${priceMax} GEL` : ""} depending on vehicle make and repair complexity.`
+              : `Pricing depends on your car model and diagnostic check. Call FixUp's English concierge at +995 574 04 79 94 for an upfront quote.`,
+          },
+          {
+            question: `How can I book ${catDisplay} if I don't speak Georgian?`,
+            answer: `Browse the ${totalCount} verified listings above or call +995 574 04 79 94 — our team translates your issue and books the right specialist near you in Tbilisi, Batumi, Kutaisi, or Rustavi.`,
+          },
+        ]
+      : lang === "ru"
+        ? [
+            {
+              question: `Сколько стоит «${catDisplay}» в Тбилиси и Грузии?`,
+              answer: priceMin
+                ? `Стоимость услуг в категории «${catDisplay}» на FixUp начинается от ${priceMin} ₾${priceMax ? ` до ${priceMax} ₾` : ""} и зависит от марки авто и объёма работ.`
+                : `Точная стоимость определяется после осмотра автомобиля. Позвоните на горячую линию FixUp +995 574 04 79 94 для бесплатного подбора мастера и расчёта цены.`,
+            },
+            {
+              question: `Как записаться в автосервис без знания грузинского языка?`,
+              answer: `Выберите подходящего мастера из ${totalCount} объявлений выше или позвоните по номеру +995 574 04 79 94 — оператор поможет объяснить задачу и запишет вас в проверенный сервис.`,
+            },
+          ]
+        : [];
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -283,6 +328,7 @@ const ServiceCategory = () => {
       />
 
       <BreadcrumbSchema items={breadcrumbItems} />
+      {localizedCategoryFaqs.length > 0 && <FAQSchema faqs={localizedCategoryFaqs} />}
       
       <Header />
       
@@ -293,15 +339,15 @@ const ServiceCategory = () => {
             <Breadcrumb>
               <BreadcrumbList className="text-xs">
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/">მთავარი</BreadcrumbLink>
+                  <BreadcrumbLink href={lPath("/")}>{t.home}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/category">კატეგორიები</BreadcrumbLink>
+                  <BreadcrumbLink href={lPath("/category")}>{t.categories}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  {districtInfo ? <BreadcrumbLink href={`/category/${createCategorySlug(category.name)}`}>{category.name}</BreadcrumbLink> : <BreadcrumbPage>{category.name}</BreadcrumbPage>}
+                  {districtInfo ? <BreadcrumbLink href={lPath(`/category/${catSlug}`)}>{catDisplay}</BreadcrumbLink> : <BreadcrumbPage>{catDisplay}</BreadcrumbPage>}
                 </BreadcrumbItem>
                 {districtInfo && <><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>{districtInfo.name}</BreadcrumbPage></BreadcrumbItem></>}
               </BreadcrumbList>
@@ -311,7 +357,16 @@ const ServiceCategory = () => {
 
         <div data-category-shell="hero" className={catalogueContainerClassName}>
           <div className="min-w-0">
-            <ServiceCatalogueHeading title={`${category.name} ${districtInfo ? districtInfo.nameLocative : 'საქართველოში'}`} subtitle={getCategorySubtitle(category, districtInfo)} />
+            <ServiceCatalogueHeading
+              title={
+                lang === "en"
+                  ? `${catDisplay} in Georgia`
+                  : lang === "ru"
+                    ? `${catDisplay} в Грузии`
+                    : `${category.name} ${districtInfo ? districtInfo.nameLocative : 'საქართველოში'}`
+              }
+              subtitle={lang === "ka" ? getCategorySubtitle(category, districtInfo) : catLocalizedDesc}
+            />
           </div>
         </div>
 
@@ -365,7 +420,7 @@ const ServiceCategory = () => {
         {/* Services Grid */}
         <div className={`${catalogueContainerClassName} pb-12`}>
           <p data-service-count className="mb-3 text-sm text-muted-foreground md:mb-6" aria-live="polite">
-            {servicesLoading ? "იტვირთება..." : `ნაპოვნია ${totalCount} სერვისი`}
+            {servicesLoading ? t.loading : t.foundServices(totalCount)}
           </p>
           {servicesLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -413,36 +468,46 @@ const ServiceCategory = () => {
 
         <div className={`${catalogueContainerClassName} mb-8`}>
           <details className="group rounded-2xl border bg-card [&_.container]:max-w-none [&_.container]:px-0 [&_.container]:py-5">
-            <summary className="cursor-pointer px-5 py-4 text-base font-semibold text-foreground marker:text-primary md:px-6">{category.name} — ინფორმაცია და ხშირად დასმული კითხვები</summary>
-            <div className="border-t px-5 pb-2 md:px-6">
-        {!districtInfo && <CategoryDecisionGuide slug={createCategorySlug(category.name)} name={category.name} services={services} />}
-
-        {/* Districts internal-link grid — Tbilisi-only, hides empty districts.
-            On the parent /category/:slug page it offers 9 deeper landing pages;
-            on a /category/:slug/:district page it offers the other 8 siblings. */}
-        <DistrictsNav
-          categoryId={category.id}
-          categorySlug={createCategorySlug(category.name)}
-          categoryName={category.name}
-          currentDistrictSlug={districtInfo?.slug}
-        />
-
-        {/* SEO content sections — long-form copy + FAQ + internal links.
-            Order: intro → FAQ → related categories → related blog posts.
-            Sections render only when meaningful content exists. */}
-        {districtInfo ? <CategoryDistrictGuide categoryId={category.id} categorySlug={createCategorySlug(category.name)} categoryName={category.name} district={districtInfo} /> : <>
-        <CategoryIntroSection
-          stats={seoStats}
-          introHtml={introHtml}
-          highlights={highlights}
-          tips={tips}
-        />
-
-        <CategoryFAQSection items={faqItems} categoryName={category.name} />
-        </>}
-
-        <RelatedCategories currentId={category.id} limit={6} />
-
+            <summary className="cursor-pointer px-5 py-4 text-base font-semibold text-foreground marker:text-primary md:px-6">
+              {lang === "en"
+                ? `${catDisplay} — Guide, Pricing & Frequently Asked Questions`
+                : lang === "ru"
+                  ? `${catDisplay} — цены, описание и частые вопросы`
+                  : `${category.name} — ინფორმაცია და ხშირად დასმული კითხვები`}
+            </summary>
+            <div className="border-t px-5 pb-4 md:px-6">
+              {lang === "ka" ? (
+                <>
+                  {!districtInfo && <CategoryDecisionGuide slug={catSlug} name={category.name} services={services} />}
+                  <DistrictsNav
+                    categoryId={category.id}
+                    categorySlug={catSlug}
+                    categoryName={category.name}
+                    currentDistrictSlug={districtInfo?.slug}
+                  />
+                  {districtInfo ? (
+                    <CategoryDistrictGuide categoryId={category.id} categorySlug={catSlug} categoryName={category.name} district={districtInfo} />
+                  ) : (
+                    <>
+                      <CategoryIntroSection stats={seoStats} introHtml={introHtml} highlights={highlights} tips={tips} />
+                      <CategoryFAQSection items={faqItems} categoryName={category.name} />
+                    </>
+                  )}
+                  <RelatedCategories currentId={category.id} limit={6} />
+                </>
+              ) : (
+                <div className="space-y-4 pt-4">
+                  <p className="text-sm leading-relaxed text-muted-foreground">{catLocalizedDesc}</p>
+                  <div className="space-y-2.5">
+                    {localizedCategoryFaqs.map((faq) => (
+                      <div key={faq.question} className="rounded-xl border bg-background p-4">
+                        <h3 className="text-sm font-semibold text-foreground">{faq.question}</h3>
+                        <p className="mt-1.5 text-sm text-muted-foreground">{faq.answer}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </details>
         </div>

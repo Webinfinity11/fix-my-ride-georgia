@@ -22,6 +22,7 @@ import SEOHead from "@/components/seo/SEOHead";
 import { CollectionPageSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { createSlug, createCategorySlug } from "@/utils/slugUtils";
 import { trackSearch } from "@/utils/tracking";
+import { useLanguage } from "@/i18n/useLanguage";
 
 // საქართველოს მთავარი ქალაქები
 const georgianCities = [
@@ -62,12 +63,14 @@ const tbilisiDistricts = [
 ];
 type SortOption = "rotation" | "newest" | "oldest" | "price_low" | "price_high" | "rating" | "popular";
 const ServicesDetail = () => {
+  const { lang, t, lPath } = useLanguage();
   const resumeCatalogue = useCatalogueResume();
   const [searchParams, setSearchParams] = useSearchParams();
   const legacyCity = getCityByName(searchParams.get('city'));
   const legacyCategory = categoryNavigationSnapshot.find(item => item.id === Number(searchParams.get('category')));
-  const redirectToCatalogue = (legacyCity || legacyCategory) && [...searchParams.keys()].every(key => ['city', 'category', 'brands'].includes(key)) && (!searchParams.has('city') || legacyCity) && (!searchParams.has('category') || legacyCategory)
+  const rawRedirect = (legacyCity || legacyCategory) && [...searchParams.keys()].every(key => ['city', 'category', 'brands'].includes(key)) && (!searchParams.has('city') || legacyCity) && (!searchParams.has('category') || legacyCategory)
     ? cataloguePath({ citySlug: legacyCity?.slug, categorySlug: legacyCategory ? createCategorySlug(legacyCategory.name) : undefined, brands: readBrandQuery(searchParams) }) : null;
+  const redirectToCatalogue = rawRedirect ? lPath(rawRedirect) : null;
   const [page, setPage] = useCatalogueState(0, "page");
   const searchRequest = useRef(0);
   const [sortBy, setSortBy] = useCatalogueState<SortOption>("rotation", "sortBy");
@@ -265,19 +268,44 @@ const ServicesDetail = () => {
   const availableCities = cities.length > 0 ? cities : georgianCities;
   const availableDistricts = selectedCity === "თბილისი" ? (districts.length > 0 ? districts : tbilisiDistricts) : [];
   if (redirectToCatalogue) return <Navigate replace to={redirectToCatalogue} />;
+  const canonicalUrl = `https://fixup.ge${lPath("/services")}`;
+  const seoTitle =
+    lang === "en"
+      ? "Auto Repair Shops & Car Mechanics in Georgia — Search 550+ Services | FixUp"
+      : lang === "ru"
+        ? "Автосервисы и автомеханики в Грузии — поиск из 550+ СТО | FixUp"
+        : "ავტოსერვისები — დეტალური ძიება";
+  const seoDesc =
+    lang === "en"
+      ? "Search and filter 550+ verified auto repair shops and mechanics across Tbilisi, Batumi, Kutaisi & Georgia by category, city, car brand, price, and rating."
+      : lang === "ru"
+        ? "Поиск и фильтрация 550+ проверенных автосервисов и мастеров в Тбилиси, Батуми, Кутаиси и по всей Грузии по категории, городу, марке авто, цене и рейтингу."
+        : "დაათვალიერე ავტოსერვისები ფილტრებით: კატეგორია, ქალაქი, ფასი, რეიტინგი. იპოვე საუკეთესო ხელოსანი ერთ ადგილას.";
+  const pageHeading =
+    lang === "en"
+      ? "Auto Repair Shops & Mechanics in Georgia"
+      : lang === "ru"
+        ? "Автосервисы и автомеханики в Грузии"
+        : "ავტოსერვისები საქართველოში";
   return (
     <>
     <SEOHead
-      title="ავტოსერვისები — დეტალური ძიება"
-      description="დაათვალიერე ავტოსერვისები ფილტრებით: კატეგორია, ქალაქი, ფასი, რეიტინგი. იპოვე საუკეთესო ხელოსანი ერთ ადგილას."
-      keywords="ავტოსერვისი, სერვისების ძიება, ფილტრი, ხელოსანი, საქართველო"
-      url="https://fixup.ge/services"
-      canonical="https://fixup.ge/services"
+      title={seoTitle}
+      description={seoDesc}
+      keywords={
+        lang === "en"
+          ? "auto repair georgia, car mechanic tbilisi, car service batumi, mechanic search, fixup"
+          : lang === "ru"
+            ? "автосервисы грузии, сто тбилиси, автомеханик батуми, ремонт авто грузия"
+            : "ავტოსერვისი, სერვისების ძიება, ფილტრი, ხელოსანი, საქართველო"
+      }
+      url={canonicalUrl}
+      canonical={canonicalUrl}
       noindex={selectedBrands.length > 0}
     />
     <CollectionPageSchema
-      name="ავტოსერვისები საქართველოში"
-      description="დაათვალიერე ავტოსერვისები ფილტრებით: კატეგორია, ქალაქი, ფასი, რეიტინგი."
+      name={pageHeading}
+      description={seoDesc}
       numberOfItems={totalCount}
       itemList={services.slice(0, 20).map((s) => ({
         name: s.name,
@@ -287,16 +315,16 @@ const ServicesDetail = () => {
       }))}
     />
     <BreadcrumbSchema items={[
-      { name: "მთავარი", url: "https://fixup.ge/" },
-      { name: "სერვისები", url: "https://fixup.ge/services" },
+      { name: t.home, url: `https://fixup.ge${lPath("/")}` },
+      { name: t.services, url: canonicalUrl },
     ]} />
     <Layout>
       <div className="py-4 md:py-8">
         <div className={catalogueContainerClassName}>
           <div className="min-w-0">
             {/* Header Section */}
-            <Breadcrumb className="mb-3"><BreadcrumbList className="text-xs"><BreadcrumbItem><BreadcrumbLink href="/">მთავარი</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>სერვისები</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
-            <ServiceCatalogueHeading title="ავტოსერვისები საქართველოში" />
+            <Breadcrumb className="mb-3"><BreadcrumbList className="text-xs"><BreadcrumbItem><BreadcrumbLink href={lPath("/")}>{t.home}</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>{t.services}</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>
+            <ServiceCatalogueHeading title={pageHeading} />
 
             {/* Filters Section */}
             <div className="mb-3 md:mb-8">
@@ -329,8 +357,16 @@ const ServicesDetail = () => {
             >
               <div className="flex flex-row items-center justify-between gap-3 md:gap-4">
                 <div className="min-w-0">
-                  <h3 className="text-base md:text-xl font-bold text-foreground mb-0.5 md:mb-2">🔧 მირჩიე ხელოსანი</h3>
-                  <p className="text-xs md:text-base text-muted-foreground hidden md:block">დაგვირეკეთ და ჩვენ შეგირჩევთ შესაფერის ხელოსანს</p>
+                  <h3 className="text-base md:text-xl font-bold text-foreground mb-0.5 md:mb-2">
+                    {lang === "en" ? "🔧 Need Help Finding a Mechanic?" : lang === "ru" ? "🔧 Помочь подобрать мастера?" : "🔧 მირჩიე ხელოსანი"}
+                  </h3>
+                  <p className="text-xs md:text-base text-muted-foreground hidden md:block">
+                    {lang === "en"
+                      ? "Call our English-friendly concierge and we will match you with the right specialist"
+                      : lang === "ru"
+                        ? "Позвоните нам — мы бесплатно подберём проверенного профильного автомеханика"
+                        : "დაგვირეკეთ და ჩვენ შეგირჩევთ შესაფერის ხელოსანს"}
+                  </p>
                   <p className="text-sm md:text-lg font-semibold text-primary mt-0.5 md:mt-1">+995 574 04 79 94</p>
                 </div>
                 <button
@@ -340,7 +376,7 @@ const ServicesDetail = () => {
                   }}
                   className="bg-primary text-primary-foreground px-4 py-2 md:px-6 md:py-3 rounded-lg text-sm md:text-base font-semibold hover:bg-primary/90 transition-colors duration-200 flex items-center gap-2 shrink-0"
                 >
-                  📞 <span className="hidden md:inline">დარეკვა</span>
+                  📞 <span className="hidden md:inline">{t.call}</span>
                 </button>
               </div>
             </div>
@@ -358,11 +394,11 @@ const ServicesDetail = () => {
                 <div className="flex items-center justify-between mb-3 md:mb-6">
                   <div className="flex items-center gap-3">
                     <p className="text-muted-foreground">
-                      ნაპოვნია <span className="font-semibold text-primary">{totalCount}</span> სერვისი
+                      {t.foundServices(totalCount)}
                     </p>
                     {hasActiveFilters && (
                       <Badge variant="outline" className="bg-primary/10 text-primary">
-                        ფილტრებით
+                        {lang === "en" ? "Filtered" : lang === "ru" ? "С фильтрами" : "ფილტრებით"}
                       </Badge>
                     )}
                   </div>
@@ -371,13 +407,13 @@ const ServicesDetail = () => {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="rotation">მონაცვლეობით</SelectItem>
-                      <SelectItem value="newest">ახალი → ძველი</SelectItem>
-                      <SelectItem value="oldest">ძველი → ახალი</SelectItem>
-                      <SelectItem value="rating">რეიტინგით</SelectItem>
-                      <SelectItem value="popular">პოპულარობით</SelectItem>
-                      <SelectItem value="price_low">ფასი: დაბალი → მაღალი</SelectItem>
-                      <SelectItem value="price_high">ფასი: მაღალი → დაბალი</SelectItem>
+                      <SelectItem value="rotation">{lang === "en" ? "Recommended" : lang === "ru" ? "Рекомендуемые" : "მონაცვლეობით"}</SelectItem>
+                      <SelectItem value="newest">{lang === "en" ? "Newest first" : lang === "ru" ? "Сначала новые" : "ახალი → ძველი"}</SelectItem>
+                      <SelectItem value="oldest">{lang === "en" ? "Oldest first" : lang === "ru" ? "Сначала старые" : "ძველი → ახალი"}</SelectItem>
+                      <SelectItem value="rating">{lang === "en" ? "Top rated" : lang === "ru" ? "По рейтингу" : "რეიტინგით"}</SelectItem>
+                      <SelectItem value="popular">{lang === "en" ? "Most popular" : lang === "ru" ? "По популярности" : "პოპულარობით"}</SelectItem>
+                      <SelectItem value="price_low">{lang === "en" ? "Price: Low → High" : lang === "ru" ? "Цена: по возрастанию" : "ფასი: დაბალი → მაღალი"}</SelectItem>
+                      <SelectItem value="price_high">{lang === "en" ? "Price: High → Low" : lang === "ru" ? "Цена: по убыванию" : "ფასი: მაღალი → დაბალი"}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -403,7 +439,7 @@ const ServicesDetail = () => {
                       size="lg"
                       className="px-8 py-3 rounded-xl border-2 border-primary text-primary hover:bg-primary hover:text-white transition-colors bg-white/80 backdrop-blur-sm"
                     >
-                      {loadingMore ? "იტვირთება..." : `მეტის ჩვენება (${totalCount - services.length} დარჩენილი)`}
+                      {loadingMore ? t.loading : `${t.showMore} (${totalCount - services.length})`}
                     </Button>
                   </div>
                 )}

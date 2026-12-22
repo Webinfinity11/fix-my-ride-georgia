@@ -12,12 +12,18 @@ import { SaveServiceButton } from "./SaveServiceButton";
 import { getOptimizedImageUrl } from "@/utils/imageCompression";
 import { VIPBadge } from "./VIPBadge";
 import { VIPPlanType } from "@/hooks/useVIPRequests";
+import { useLanguage } from "@/i18n/useLanguage";
+import { useServiceTranslation } from "@/i18n/serviceTranslations";
 
 interface ServiceType {
   id: number;
   name: string;
+  name_en?: string | null;
+  name_ru?: string | null;
   slug?: string | null;
   description: string | null;
+  description_en?: string | null;
+  description_ru?: string | null;
   estimated_hours: number | null;
   city: string | null;
   district: string | null;
@@ -55,6 +61,22 @@ interface ServiceCardProps {
 const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCardProps) => {
   const navigate = useNavigate();
   const [phoneOpen, setPhoneOpen] = useState(false);
+  const { lang, t, translateCategory, translateCity, translateDistrict } = useLanguage();
+  const aiTrans = useServiceTranslation(service.id, lang);
+
+  const localizedCategory = service.category ? translateCategory(service.category.name) : "";
+  const localizedName =
+    lang === "en"
+      ? service.name_en || aiTrans?.name_en || (localizedCategory ? `${localizedCategory} — ${service.mechanic.first_name || "FixUp"}` : service.name)
+      : lang === "ru"
+      ? service.name_ru || aiTrans?.name_ru || (localizedCategory ? `${localizedCategory} — ${service.mechanic.first_name || "FixUp"}` : service.name)
+      : service.name;
+  const localizedDescription =
+    lang === "en"
+      ? service.description_en || aiTrans?.description_en || null
+      : lang === "ru"
+      ? service.description_ru || aiTrans?.description_ru || null
+      : service.description;
 
   const handleViewDetails = useCallback(() => {
     const slug = createServiceSlug(service.id, service.name);
@@ -81,14 +103,16 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
   };
 
   const formatLocation = () => {
-    if (service.address) {
+    const cName = translateCity(service.city);
+    const dName = translateDistrict(service.district);
+    if (lang === "ka" && service.address) {
       return service.address;
-    } else if (service.city && service.district) {
-      return `${service.city}, ${service.district}`;
-    } else if (service.city) {
-      return service.city;
+    } else if (cName && dName) {
+      return `${cName}, ${dName}`;
+    } else if (cName) {
+      return cName;
     }
-    return "მდებარეობა მითითებული არ არის";
+    return t.locationNotSet;
   };
 
   const formatPhoneNumber = (phone: string) => {
@@ -168,7 +192,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
               style={{ maskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)" }}
             >
               <h3 className="font-semibold text-lg text-gray-900 group-hover:text-primary transition-colors whitespace-nowrap">
-                {service.name}
+                {localizedName}
               </h3>
             </div>
             {service.category && (
@@ -177,12 +201,12 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
                 style={{ maskImage: "linear-gradient(to right, black 0%, black 92%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 0%, black 92%, transparent 100%)" }}
               >
                 <Badge variant="outline" className="text-xs bg-primary/5 text-primary border-primary/20 whitespace-nowrap">
-                  {service.category.name}
+                  {localizedCategory}
                 </Badge>
               </div>
             )}
 
-            {service.description && <p className="text-sm text-gray-600 line-clamp-2">{service.description}</p>}
+            {localizedDescription && <p className="text-sm text-gray-600 line-clamp-2">{localizedDescription}</p>}
           </div>
 
           {/* Mechanic Info */}
@@ -202,7 +226,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
             </div>
             <Button variant="ghost" size="sm" onClick={handleViewMechanic} className="text-primary hover:bg-primary/5">
               <ExternalLink className="w-3 h-3 mr-1" />
-              პროფილი
+              {t.profile}
             </Button>
           </div>
 
@@ -213,7 +237,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
               <div>
                 <Badge variant="secondary" className="text-xs bg-blue-100 text-blue-800">
                   <Car className="w-3 h-3 mr-1" />
-                  ადგილზე მისვლა
+                  {t.onSite}
                 </Badge>
               </div>
             )}
@@ -236,13 +260,13 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
                 className="flex-1 border-green-500 text-green-600 hover:bg-green-50 hover:text-green-700 hover:border-green-600 transition-colors"
               >
                 <Phone className="w-4 h-4 mr-2" />
-                დარეკვა
+                {t.call}
               </Button>
             )}
 
             {/* Details Button */}
             <Button asChild className="flex-1 bg-primary hover:bg-primary-light transition-colors">
-              <Link onClick={e => e.stopPropagation()} to={`/service/${createServiceSlug(service.id, service.name)}`}>ვრცლად</Link>
+              <Link onClick={e => e.stopPropagation()} to={`/service/${createServiceSlug(service.id, service.name)}`}>{t.details}</Link>
             </Button>
           </div>
         </div>

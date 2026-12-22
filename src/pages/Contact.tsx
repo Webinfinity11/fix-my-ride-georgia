@@ -31,6 +31,7 @@ import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/context/AuthContext";
+import { useLanguage } from "@/i18n/useLanguage";
 
 // Define form schema with validation
 const formSchema = z.object({
@@ -94,6 +95,7 @@ const faqItems = [
 ];
 
 const Contact = () => {
+  const { lang, lPath } = useLanguage();
   const { user } = useAuth();
   const [formSubmitting, setFormSubmitting] = useState(false);
   const [expandedFaq, setExpandedFaq] = useState<number | null>(null);
@@ -142,14 +144,27 @@ const Contact = () => {
     }
   };
 
+  const canonicalUrl = `https://fixup.ge${lPath("/contact")}`;
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
-        title="კონტაქტი"
-        description="დაგვიკავშირდით ავტოხელოსნისთან. ჩვენი კონტაქტური ინფორმაცია, მისამართი და კომუნიკაციის არხები."
-        keywords="კონტაქტი, ავტოხელოსანი, ტელეფონი, მისამართი, დახმარება, მხარდაჭერა"
-        url="https://fixup.ge/contact"
-        canonical="https://fixup.ge/contact"
+        title={
+          lang === "en"
+            ? "Contact FixUp.ge — 24/7 Hotline & Support in Georgia"
+            : lang === "ru"
+              ? "Контакты FixUp.ge — горячая линия и поддержка в Грузии"
+              : "კონტაქტი"
+        }
+        description={
+          lang === "en"
+            ? "Contact FixUp.ge in Tbilisi & Batumi. 24/7 mechanic matching & roadside hotline: +995 574 04 79 94."
+            : lang === "ru"
+              ? "Свяжитесь с командой FixUp.ge в Тбилиси и Батуми. Горячая линия подбора автосервиса и эвакуатора: +995 574 04 79 94."
+              : "დაგვიკავშირდით ავტოხელოსნისთან. ჩვენი კონტაქტური ინფორმაცია, მისამართი და კომუნიკაციის არხები."
+        }
+        keywords="contact fixup, auto repair hotline georgia, კონტაქტი, ავტოხელოსანი, ტელეფონი"
+        url={canonicalUrl}
+        canonical={canonicalUrl}
       />
       {officeLocations.map((o) => (
         <LocalBusinessSchema
@@ -157,7 +172,7 @@ const Contact = () => {
           name={`FixUp — ${o.city}`}
           address={{ streetAddress: o.address, addressLocality: o.city, addressCountry: "GE" }}
           telephone={o.phone}
-          url="https://fixup.ge/contact"
+          url={canonicalUrl}
           openingHours={["Mo-Fr 10:00-18:00"]}
         />
       ))}
@@ -167,10 +182,15 @@ const Contact = () => {
         <div className="container mx-auto px-4">
           {/* Hero Section */}
           <div className="text-center mb-12">
-            <h1 className="text-4xl font-bold mb-4">დაგვიკავშირდით</h1>
+            <h1 className="text-4xl font-bold mb-4">
+              {lang === "en" ? "Contact Us" : lang === "ru" ? "Свяжитесь с нами" : "დაგვიკავშირდით"}
+            </h1>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              გაქვთ შეკითხვები ან გჭირდებათ დახმარება? ჩვენი გუნდი მზადაა დაგეხმაროთ. 
-              გამოგვიგზავნეთ შეტყობინება და უმოკლეს ვადაში გიპასუხებთ.
+              {lang === "en"
+                ? "Need help finding a car mechanic, ordering a 24/7 tow truck, or partnering with FixUp? Call +995 574 04 79 94 or send us a message below."
+                : lang === "ru"
+                  ? "Нужна помощь с подбором автосервиса, вызовом эвакуатора 24/7 или сотрудничеством? Позвоните по номеру +995 574 04 79 94 или напишите нам."
+                  : "გაქვთ შეკითხვები ან გჭირდებათ დახმარება? ჩვენი გუნდი მზადაა დაგეხმაროთ. გამოგვიგზავნეთ შეტყობინება და უმოკლეს ვადაში გიპასუხებთ."}
             </p>
           </div>
 

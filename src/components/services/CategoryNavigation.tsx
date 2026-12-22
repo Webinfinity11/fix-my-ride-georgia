@@ -10,8 +10,10 @@ import { categoryNavigationSnapshot, sortCategoriesByDemand } from "@/lib/catego
 import { createCategorySlug } from "@/utils/slugUtils";
 import { getCategoryImage } from "@/utils/categoryImages";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/i18n/useLanguage";
 
 export default function CategoryNavigation({ selectedCategory = "all", selectedCity, selectedBrands = [], twoRows = false, search }: { selectedCategory?: number | "all"; selectedCity?: string | null; selectedBrands?: string[]; /** Phones show two rows of cards, so more categories are visible at once. */ twoRows?: boolean; /** A search field shown above the cards. */ search?: ReactNode }) {
+  const { lang, t, lPath, translateCategory } = useLanguage();
   const { citySlug: routeCitySlug } = useParams();
   const citySlug = routeCitySlug || getCityByName(selectedCity)?.slug;
   const { data } = useQuery({ queryKey: [...publicCategoriesKey, "navigation"], queryFn: getPublicServiceCategories, staleTime: 60_000 });
@@ -31,7 +33,6 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
       setCanPrevious(element.scrollLeft > 2);
       setCanNext(element.scrollLeft + element.clientWidth < element.scrollWidth - 2);
     };
-    // Keep the current category visible without moving the page vertically.
     const revealActive = () => { if (active.current) element.scrollLeft = Math.max(0, active.current.offsetLeft - 4); };
     revealActive();
     update();
@@ -51,21 +52,20 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
   const arrowClass = `absolute ${twoRows ? "top-1/3" : "top-[34%]"} z-10 h-9 w-9 -translate-y-1/2 rounded-full border-border bg-background/95 shadow-md hover:bg-background`;
 
   return (
-    <section aria-label="სერვისის კატეგორიები" className="min-w-0">
+    <section aria-label={t.categories} className="min-w-0">
       {search && <div className="mb-3">{search}</div>}
-      <nav aria-label="კატეგორიების არჩევა" className="relative">
-        {/* The arrows sit on the edges of the cards, centred on the pictures. */}
-        {canPrevious && <Button type="button" variant="outline" size="icon" className={`${arrowClass} left-1`} aria-label="წინა კატეგორიები" onClick={() => scroll(-1)}><ChevronLeft className="h-4 w-4" /></Button>}
-        {canNext && <Button type="button" variant="outline" size="icon" className={`${arrowClass} right-1`} aria-label="შემდეგი კატეგორიები" onClick={() => scroll(1)}><ChevronRight className="h-4 w-4" /></Button>}
+      <nav aria-label={t.categories} className="relative">
+        {canPrevious && <Button type="button" variant="outline" size="icon" className={`${arrowClass} left-1`} aria-label={lang === "en" ? "Previous categories" : lang === "ru" ? "Предыдущие категории" : "წინა კატეგორიები"} onClick={() => scroll(-1)}><ChevronLeft className="h-4 w-4" /></Button>}
+        {canNext && <Button type="button" variant="outline" size="icon" className={`${arrowClass} right-1`} aria-label={lang === "en" ? "Next categories" : lang === "ru" ? "Следующие категории" : "შემდეგი კატეგორიები"} onClick={() => scroll(1)}><ChevronRight className="h-4 w-4" /></Button>}
         <div ref={track} className={`relative flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 pt-1 sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden${twoRows ? " max-sm:grid max-sm:grid-flow-col max-sm:grid-rows-2 max-sm:auto-cols-[31%]" : ""}`}>
-          <a href={cataloguePath({ citySlug, brands: selectedBrands })} rel={citySlug && selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === "all" ? active : undefined} aria-current={selectedCategory === "all" ? "page" : undefined} className={cardClass(selectedCategory === "all")}>
+          <a href={lPath(cataloguePath({ citySlug, brands: selectedBrands }))} rel={citySlug && selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === "all" ? active : undefined} aria-current={selectedCategory === "all" ? "page" : undefined} className={cardClass(selectedCategory === "all")}>
             <span className="flex aspect-[4/3] items-center justify-center bg-primary/5"><LayoutGrid aria-hidden="true" className="h-8 w-8 text-primary" /></span>
-            <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight">ყველა სერვისი</span>
+            <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight">{lang === "ka" ? "ყველა სერვისი" : t.allServices}</span>
           </a>
           {categories.map(category => (
-            <a key={category.id} href={cataloguePath({ citySlug, categorySlug: createCategorySlug(category.name), brands: selectedBrands })} rel={selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === category.id ? active : undefined} aria-current={selectedCategory === category.id ? "page" : undefined} className={cardClass(selectedCategory === category.id)}>
+            <a key={category.id} href={lPath(cataloguePath({ citySlug, categorySlug: createCategorySlug(category.name), brands: selectedBrands }))} rel={selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === category.id ? active : undefined} aria-current={selectedCategory === category.id ? "page" : undefined} className={cardClass(selectedCategory === category.id)}>
               <img src={getCategoryImage(category.id)} alt="" width={112} height={84} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
-              <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight">{category.name.trim()}</span>
+              <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight line-clamp-2">{translateCategory(category.name.trim())}</span>
             </a>
           ))}
         </div>

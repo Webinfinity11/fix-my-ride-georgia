@@ -1,5 +1,5 @@
-
 import { Helmet } from 'react-helmet-async';
+import { detectLangFromPathname, getHreflangAlternates } from '@/i18n/translations';
 
 interface SEOHeadProps {
   title: string;
@@ -10,12 +10,6 @@ interface SEOHeadProps {
   type?: 'website' | 'article' | 'profile';
   structuredData?: object;
   canonical?: string;
-  /**
-   * Block indexing for low-value / thin pages: search results with query
-   * params, filtered list views, internal tools, thin service/mechanic
-   * profiles. Emits `noindex, follow` (crawlable, not indexed) so link equity
-   * still flows. Defaults to false (index, follow).
-   */
   noindex?: boolean;
 }
 
@@ -32,76 +26,76 @@ const SEOHead = ({
 }: SEOHeadProps) => {
   const baseUrl = 'https://fixup.ge';
   const defaultImage = `${baseUrl}/fixup-og-image.jpg`;
-  // Avoid double "| ავტოხელოსანი" suffix when title already contains brand
-  const fullTitle = /ავტოხელოსან|fixup/i.test(title)
-    ? title
-    : `${title} | ავტოხელოსანი`;
-  const imageUrl = image || defaultImage;
-  
-  // Generate clean canonical URL without query params or fragments
+
   const getCanonicalUrl = () => {
     if (canonical) return canonical;
     if (url) return url.startsWith('http') ? url : `${baseUrl}${url}`;
-    
     if (typeof window !== 'undefined') {
-      const cleanPath = window.location.pathname;
-      return `${baseUrl}${cleanPath}`;
+      return `${baseUrl}${window.location.pathname}`;
     }
     return baseUrl;
   };
-  
+
   const canonicalUrl = getCanonicalUrl();
   const pageUrl = url || canonicalUrl;
 
+  let pathname = '/';
+  try {
+    pathname = new URL(canonicalUrl).pathname;
+  } catch {
+    pathname = '/';
+  }
+  const lang = detectLangFromPathname(pathname);
+  const ogLocale = lang === 'en' ? 'en_US' : lang === 'ru' ? 'ru_RU' : 'ka_GE';
+  const siteSuffix = lang === 'ka' ? 'ავტოხელოსანი' : 'FixUp.ge';
+  const fullTitle = /ავტოხელოსან|fixup/i.test(title) ? title : `${title} | ${siteSuffix}`;
+  const imageUrl = image || defaultImage;
+  const alts = getHreflangAlternates(canonicalUrl);
+
   return (
-    <Helmet>
-      {/* Basic Meta Tags */}
+    <Helmet htmlAttributes={{ lang }}>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
       {keywords && <meta name="keywords" content={keywords} />}
       <meta
         name="robots"
-        content={noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'}
+        content={
+          noindex
+            ? 'noindex, follow'
+            : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
+        }
       />
-      <meta name="author" content="ავტოხელოსანი" />
-      <meta name="language" content="ka" />
+      <meta name="author" content={siteSuffix} />
+      <meta name="language" content={lang} />
 
-      {/* Canonical URL */}
       <link rel="canonical" href={canonicalUrl} />
 
-      {/* hreflang — site is Georgian-only today; structure ready for an English
-          locale later without breaking Google's locale signal. */}
-      <link rel="alternate" hrefLang="ka-ge" href={canonicalUrl} />
-      <link rel="alternate" hrefLang="x-default" href={canonicalUrl} />
-      
-      {/* Open Graph Meta Tags */}
+      {/* Bidirectional hreflang for ka-ge, en, ru and x-default */}
+      <link rel="alternate" hrefLang="ka-ge" href={alts.ka} />
+      {alts.en && <link rel="alternate" hrefLang="en" href={alts.en} />}
+      {alts.ru && <link rel="alternate" hrefLang="ru" href={alts.ru} />}
+      <link rel="alternate" hrefLang="x-default" href={alts.ka} />
+
       <meta property="og:title" content={title} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
       <meta property="og:url" content={pageUrl} />
       <meta property="og:image" content={imageUrl} />
       <meta property="og:image:alt" content={title} />
-      <meta property="og:site_name" content="ავტოხელოსანი" />
-      <meta property="og:locale" content="ka_GE" />
-      
-      {/* Twitter Card Meta Tags */}
+      <meta property="og:site_name" content={siteSuffix} />
+      <meta property="og:locale" content={ogLocale} />
+
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={title} />
       <meta name="twitter:description" content={description} />
       <meta name="twitter:image" content={imageUrl} />
       <meta name="twitter:image:alt" content={title} />
-      
-      {/* Additional Meta Tags */}
+
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <meta name="theme-color" content="#000000" />
       <meta httpEquiv="Content-Type" content="text/html; charset=utf-8" />
-      
-      {/* Structured Data */}
-      {structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
-        </script>
-      )}
+
+      {structuredData && <script type="application/ld+json">{JSON.stringify(structuredData)}</script>}
     </Helmet>
   );
 };

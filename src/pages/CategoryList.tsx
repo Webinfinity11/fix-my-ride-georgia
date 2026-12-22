@@ -11,6 +11,9 @@ import { getCategoryImage } from "@/utils/categoryImages";
 import { createCategorySlug } from "@/utils/slugUtils";
 import { SEO_SOLUTIONS } from "@/data/seo-solutions";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
+import { useLanguage } from "@/i18n/useLanguage";
+import { getCategoryLocalizedDescription } from "@/i18n/translations";
+import { getLocalizedSolution } from "@/i18n/solutionTranslations";
 
 type ServiceCategory = {
   id: number;
@@ -20,6 +23,7 @@ type ServiceCategory = {
 };
 
 const CategoryList = () => {
+  const { lang, t, lPath, translateCategory } = useLanguage();
   const [categories, setCategories] = useState<ServiceCategory[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -46,31 +50,48 @@ const CategoryList = () => {
       }));
     } catch (error: unknown) {
       console.error("Error fetching categories:", error);
-      toast.error("კატეგორიების ჩატვირთვისას შეცდომა დაფიქსირდა");
+      toast.error(lang === "en" ? "Failed to load categories" : lang === "ru" ? "Ошибка загрузки категорий" : "კატეგორიების ჩატვირთვისას შეცდომა დაფიქსირდა");
     } finally {
       setLoading(false);
     }
   };
 
+  const canonicalUrl = `https://fixup.ge${lPath("/category")}`;
+  const seoTitle =
+    lang === "en"
+      ? "Auto Repair Categories in Georgia — All 40 Car Service Types | FixUp.ge"
+      : lang === "ru"
+        ? "Категории автосервисов в Грузии — все 40 видов ремонта авто | FixUp.ge"
+        : "სერვისის კატეგორიები - FixUp.ge";
+  const seoDesc =
+    lang === "en"
+      ? "Browse all 40 car repair and maintenance categories in Tbilisi, Batumi, Kutaisi & Georgia. Compare verified mechanics, prices, and 24/7 emergency services."
+      : lang === "ru"
+        ? "Все 40 категорий ремонта и обслуживания автомобилей в Тбилиси, Батуми, Кутаиси и по всей Грузии. Проверенные мастера, цены и автопомощь 24/7."
+        : "ყველა ავტოსერვისის კატეგორია ერთ ადგილას. აირჩიეთ სასურველი სერვისი და იპოვეთ საუკეთესო მექანიკოსები.";
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    name: "სერვისის კატეგორიები - FixUp.ge",
-    description: "ყველა ავტოსერვისის კატეგორია ერთ ადგილას. აირჩიეთ სასურველი სერვისი და იპოვეთ საუკეთესო მექანიკოსები.",
-    url: "https://fixup.ge/category",
+    name: seoTitle,
+    description: seoDesc,
+    url: canonicalUrl,
     mainEntity: {
       "@type": "ItemList",
-      itemListElement: categories.map((category, index) => ({
-        "@type": "ListItem",
-        position: index + 1,
-        item: {
-          "@type": "Service",
-          name: category.name,
-          description: category.description,
-          url: `https://fixup.ge/category/${createCategorySlug(category.name)}`
-        }
-      }))
-    }
+      itemListElement: categories.map((category, index) => {
+        const slug = createCategorySlug(category.name);
+        return {
+          "@type": "ListItem",
+          position: index + 1,
+          item: {
+            "@type": "Service",
+            name: translateCategory(category.name),
+            description: getCategoryLocalizedDescription(slug, lang, category.description),
+            url: `https://fixup.ge${lPath(`/category/${slug}`)}`,
+          },
+        };
+      }),
+    },
   };
 
   if (loading) {
@@ -96,10 +117,17 @@ const CategoryList = () => {
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
-        title="სერვისის კატეგორიები - FixUp.ge"
-        description="ყველა ავტოსერვისის კატეგორია ერთ ადგილას. აირჩიეთ სასურველი სერვისი და იპოვეთ საუკეთესო მექანიკოსები."
-        keywords="ავტოსერვისი, კატეგორიები, მექანიკოსი, ავტომობილის რემონტი, სერვისი, საქართველო"
-        url="https://fixup.ge/category"
+        title={seoTitle}
+        description={seoDesc}
+        keywords={
+          lang === "en"
+            ? "auto repair categories georgia, car service tbilisi, mechanic categories, fixup"
+            : lang === "ru"
+              ? "категории автосервисов грузия, ремонт авто тбилиси, виды ремонта автомобиля"
+              : "ავტოსერვისი, კატეგორიები, მექანიკოსი, ავტომობილის რემონტი, სერვისი, საქართველო"
+        }
+        url={canonicalUrl}
+        canonical={canonicalUrl}
         structuredData={structuredData}
       />
       
@@ -112,11 +140,11 @@ const CategoryList = () => {
             <Breadcrumb>
               <BreadcrumbList>
                 <BreadcrumbItem>
-                  <BreadcrumbLink href="/">მთავარი</BreadcrumbLink>
+                  <BreadcrumbLink href={lPath("/")}>{t.home}</BreadcrumbLink>
                 </BreadcrumbItem>
                 <BreadcrumbSeparator />
                 <BreadcrumbItem>
-                  <BreadcrumbPage>კატეგორიები</BreadcrumbPage>
+                  <BreadcrumbPage>{t.categories}</BreadcrumbPage>
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
@@ -127,12 +155,30 @@ const CategoryList = () => {
         <div className="pt-10 md:pt-14 pb-2">
           <div className="container max-w-[1120px] mx-auto px-4">
             <div className="max-w-3xl">
-              <h1 className="text-3xl md:text-4xl font-bold mb-4">რა გჭირდება?<span className="sr-only"> — ავტოსერვისის კატეგორიები საქართველოში</span></h1>
+              <h1 className="text-3xl md:text-4xl font-bold mb-4">
+                {lang === "en" ? (
+                  "What Does Your Car Need? — Auto Repair Categories in Georgia"
+                ) : lang === "ru" ? (
+                  "Какой ремонт нужен вашему авто? — Категории автосервисов Грузии"
+                ) : (
+                  <>
+                    რა გჭირდება?<span className="sr-only"> — ავტოსერვისის კატეგორიები საქართველოში</span>
+                  </>
+                )}
+              </h1>
               <p className="text-lg text-muted-foreground mb-6">
-                აირჩიეთ სასურველი სერვისი და იპოვეთ ავტოხელოსანი თქვენს უბანში.
+                {lang === "en"
+                  ? "Choose a service category below to find verified car mechanics and workshops near you."
+                  : lang === "ru"
+                    ? "Выберите нужную категорию обслуживания и найдите проверенного мастера в вашем районе."
+                    : "აირჩიეთ სასურველი სერვისი და იპოვეთ ავტოხელოსანი თქვენს უბანში."}
               </p>
               <div className="text-sm text-muted-foreground">
-                სულ {categories.length} კატეგორია
+                {lang === "en"
+                  ? `${categories.length} categories available`
+                  : lang === "ru"
+                    ? `Всего категорий: ${categories.length}`
+                    : `სულ ${categories.length} კატეგორია`}
               </div>
             </div>
           </div>
@@ -142,41 +188,46 @@ const CategoryList = () => {
         <div className="container max-w-[1120px] mx-auto px-4 pt-6 pb-12">
           {categories.length > 0 ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
-              {categories.map((category) => (
-                <Link
-                  key={category.id}
-                  to={`/category/${createCategorySlug(category.name)}`}
-                  className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 dark:border-border dark:bg-card dark:text-card-foreground"
-                >
-                  <div className="aspect-[4/3] overflow-hidden bg-[#e1e9f1]">
-                    <img
-                      src={getCategoryImage(category.id)}
-                      alt={category.name}
-                      width={640}
-                      height={480}
-                      loading="lazy"
-                      decoding="async"
-                      className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
-                    />
-                  </div>
-                  <div className="flex items-end gap-2 p-3 md:p-4">
-                    <div className="min-w-0 flex-1">
-                      <h2 className="text-sm md:text-base font-bold leading-snug">{category.name}</h2>
-                      <p className="mt-1 text-xs text-muted-foreground line-clamp-2">
-                        {category.description || "ხელოსნების ნახვა"}
-                      </p>
+              {categories.map((category) => {
+                const slug = createCategorySlug(category.name);
+                const displayName = translateCategory(category.name);
+                const displayDesc =
+                  lang === "ka"
+                    ? category.description || "ხელოსნების ნახვა"
+                    : getCategoryLocalizedDescription(slug, lang, category.description);
+                return (
+                  <Link
+                    key={category.id}
+                    to={lPath(`/category/${slug}`)}
+                    className="group overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-950 transition-shadow hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-4 dark:border-border dark:bg-card dark:text-card-foreground"
+                  >
+                    <div className="aspect-[4/3] overflow-hidden bg-[#e1e9f1]">
+                      <img
+                        src={getCategoryImage(category.id)}
+                        alt={displayName}
+                        width={640}
+                        height={480}
+                        loading="lazy"
+                        decoding="async"
+                        className="h-full w-full object-cover transition-transform duration-300 motion-safe:group-hover:scale-105"
+                      />
                     </div>
-                    <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-primary transition-transform motion-safe:group-hover:translate-x-1" />
-                  </div>
-                </Link>
-              ))}
+                    <div className="flex items-end gap-2 p-3 md:p-4">
+                      <div className="min-w-0 flex-1">
+                        <h2 className="text-sm md:text-base font-bold leading-snug">{displayName}</h2>
+                        <p className="mt-1 text-xs text-muted-foreground line-clamp-2">{displayDesc}</p>
+                      </div>
+                      <ArrowRight aria-hidden="true" className="h-5 w-5 shrink-0 text-primary transition-transform motion-safe:group-hover:translate-x-1" />
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           ) : (
             <Card className="p-8 text-center">
-              <h3 className="text-lg font-semibold mb-2">კატეგორიები ვერ მოიძებნა</h3>
-              <p className="text-muted-foreground">
-                კატეგორიების ჩატვირთვისას შეცდომა დაფიქსირდა. სცადეთ ხელახლა.
-              </p>
+              <h3 className="text-lg font-semibold mb-2">
+                {lang === "en" ? "No categories found" : lang === "ru" ? "Категории не найдены" : "კატეგორიები ვერ მოიძებნა"}
+              </h3>
             </Card>
           )}
 
@@ -184,29 +235,39 @@ const CategoryList = () => {
           <section className="mt-12 rounded-2xl border border-slate-200 bg-white p-5 md:p-7 dark:border-border dark:bg-card">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
-                <h2 className="text-xl md:text-2xl font-bold">24/7 სასწრაფო და ყველაზე მოთხოვნადი სერვისები</h2>
+                <h2 className="text-xl md:text-2xl font-bold">
+                  {lang === "en"
+                    ? "24/7 Emergency & High-Demand Specialized Services"
+                    : lang === "ru"
+                      ? "Срочная автопомощь 24/7 и востребованные спецсервисы"
+                      : "24/7 სასწრაფო და ყველაზე მოთხოვნადი სერვისები"}
+                </h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  სწრაფი დახმარება გამოძახებით, სპეციალიზებული დიაგნოსტიკა და FixUp-ის ცხელი ხაზი: +995 574 04 79 94
+                  {lang === "en"
+                    ? "On-site mobile technicians, specialized diagnostics & FixUp concierge hotline: +995 574 04 79 94"
+                    : lang === "ru"
+                      ? "Выездные мастера, профильная диагностика и горячая линия FixUp: +995 574 04 79 94"
+                      : "სწრაფი დახმარება გამოძახებით, სპეციალიზებული დიაგნოსტიკა და FixUp-ის ცხელი ხაზი: +995 574 04 79 94"}
                 </p>
               </div>
-              <Link to="/servisi" className="text-sm font-semibold text-primary hover:underline">
-                ყველას ნახვა →
+              <Link to={lPath("/servisi")} className="text-sm font-semibold text-primary hover:underline">
+                {lang === "en" ? "View all →" : lang === "ru" ? "Смотреть все →" : "ყველას ნახვა →"}
               </Link>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link
-                to="/evakuatori"
+                to={lPath("/evakuatori")}
                 className="rounded-xl border border-primary/30 bg-primary/10 px-3.5 py-2 text-xs font-bold text-primary transition hover:bg-primary hover:text-primary-foreground"
               >
-                ევაკუატორი 24/7
+                {t.evacuator247}
               </Link>
               {SEO_SOLUTIONS.map((s) => (
                 <Link
                   key={s.slug}
-                  to={`/servisi/${s.slug}`}
+                  to={lPath(`/servisi/${s.slug}`)}
                   className="rounded-xl border px-3.5 py-2 text-xs font-medium transition hover:border-primary hover:text-primary"
                 >
-                  {s.shortTitle}
+                  {getLocalizedSolution(s, lang).shortTitle}
                 </Link>
               ))}
             </div>

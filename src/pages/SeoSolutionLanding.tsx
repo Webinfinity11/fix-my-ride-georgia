@@ -12,85 +12,158 @@ import { SEO_SOLUTIONS, getSeoSolutionBySlug } from "@/data/seo-solutions";
 import { getPublicServiceCategories } from "@/lib/serviceMetadata";
 import { useServices } from "@/hooks/useServices";
 import { createCategorySlug, createServiceSlug } from "@/utils/slugUtils";
+import { useLanguage } from "@/i18n/useLanguage";
+import { getLocalizedSolution } from "@/i18n/solutionTranslations";
 import NotFound from "@/pages/NotFound";
 
 function SolutionsIndexHub() {
+  const { lang, t, lPath } = useLanguage();
   const emergency = SEO_SOLUTIONS.filter((s) => s.group === "emergency");
   const specialized = SEO_SOLUTIONS.filter((s) => s.group === "specialized");
-  const canonical = "https://fixup.ge/servisi";
+  const canonical = `https://fixup.ge${lPath("/servisi")}`;
+
+  const hubTitle =
+    lang === "en"
+      ? "24/7 Emergency Roadside Help, Mobile Mechanics & Specialized Auto Services | FixUp"
+      : lang === "ru"
+        ? "Срочная автопомощь 24/7, мастер с выездом и профильные автосервисы Грузии | FixUp"
+        : "24/7 სასწრაფო ავტოდახმარება, ხელოსანი გამოძახებით და მოთხოვნადი სერვისები | FixUp";
+
+  const hubDesc =
+    lang === "en"
+      ? "24/7 tow truck, mobile tire repair, mobile auto electrician, battery jump start, 3D wheel alignment, CO inspection prep, CVT/gearbox & hybrid service on FixUp. Hotline: +995 574 04 79 94."
+      : lang === "ru"
+        ? "Эвакуатор 24/7, выездной шиномонтаж, автоэлектрик с выездом, прикурить авто, 3D развал-схождение, настройка CO для техосмотра, ремонт вариаторов и гибридов. Тел.: +995 574 04 79 94."
+        : "ევაკუატორი 24/7, მოძრავი ვულკანიზაცია, ავტოელექტრიკი გამოძახებით, მანქანის დაქოქვა, რაზვალის გასწორება, CO-ს შემოწმება, კარობკა და დიაგნოსტიკა FixUp-ზე. ტელ: +995 574 04 79 94.";
+
+  const hubCrumb =
+    lang === "en"
+      ? "24/7 & Specialized Services"
+      : lang === "ru"
+        ? "24/7 и популярные автосервисы"
+        : "24/7 და პოპულარული სერვისები";
 
   const breadcrumbs = [
-    { name: "მთავარი", url: "https://fixup.ge/" },
-    { name: "24/7 და პოპულარული სერვისები", url: canonical },
+    { name: t.home, url: `https://fixup.ge${lPath("/")}` },
+    { name: hubCrumb, url: canonical },
   ];
 
   return (
     <Layout>
-      <SEOHead
-        title="24/7 სასწრაფო ავტოდახმარება, ხელოსანი გამოძახებით და მოთხოვნადი სერვისები | FixUp"
-        description="ევაკუატორი 24/7, მოძრავი ვულკანიზაცია, ავტოელექტრიკი გამოძახებით, მანქანის დაქოქვა, რაზვალის გასწორება, CO-ს შემოწმება, კარობკა და დიაგნოსტიკა FixUp-ზე. ტელ: +995 574 04 79 94."
-        canonical={canonical}
-        url={canonical}
-      />
+      <SEOHead title={hubTitle} description={hubDesc} canonical={canonical} url={canonical} />
       <BreadcrumbSchema items={breadcrumbs} />
 
       <div className={`${catalogueContainerClassName} py-6 md:py-10 space-y-8`}>
-        <nav aria-label="გვერდის მდებარეობა" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Link to="/" className="hover:text-primary">მთავარი</Link>
+        <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to={lPath("/")} className="hover:text-primary">
+            {t.home}
+          </Link>
           <span>›</span>
-          <span className="font-medium text-foreground">24/7 და პოპულარული სერვისები</span>
+          <span className="font-medium text-foreground">{hubCrumb}</span>
         </nav>
 
         <div className="space-y-2">
           <h1 className="text-2xl font-extrabold md:text-4xl">
-            24/7 სასწრაფო ავტოდახმარება და ყველაზე მოთხოვნადი სერვისები
+            {lang === "en"
+              ? "24/7 Roadside Assistance & Most Requested Auto Repair Services"
+              : lang === "ru"
+                ? "Срочная автопомощь 24/7 и самые востребованные автосервисы в Грузии"
+                : "24/7 სასწრაფო ავტოდახმარება და ყველაზე მოთხოვნადი სერვისები"}
           </h1>
           <p className="text-sm text-muted-foreground md:text-base">
-            აირჩიეთ თქვენთვის საჭირო მომსახურება ან დაგვირეკეთ FixUp-ის ცხელ ხაზზე{" "}
-            <a href="tel:+995574047994" className="font-bold text-primary hover:underline">
-              +995 574 04 79 94
-            </a>{" "}
-            და ჩვენი გუნდი თავად შეგირჩევთ შესაბამის ხელოსანს.
+            {lang === "en" ? (
+              <>
+                Choose the automotive service you need or call FixUp&apos;s concierge hotline{" "}
+                <a href="tel:+995574047994" className="font-bold text-primary hover:underline">
+                  +995 574 04 79 94
+                </a>{" "}
+                and our team will match you with a verified specialist.
+              </>
+            ) : lang === "ru" ? (
+              <>
+                Выберите нужную услугу из каталога или позвоните на горячую линию FixUp{" "}
+                <a href="tel:+995574047994" className="font-bold text-primary hover:underline">
+                  +995 574 04 79 94
+                </a>{" "}
+                — наша команда бесплатно подберёт проверенного мастера.
+              </>
+            ) : (
+              <>
+                აირჩიეთ თქვენთვის საჭირო მომსახურება ან დაგვირეკეთ FixUp-ის ცხელ ხაზზე{" "}
+                <a href="tel:+995574047994" className="font-bold text-primary hover:underline">
+                  +995 574 04 79 94
+                </a>{" "}
+                და ჩვენი გუნდი თავად შეგირჩევთ შესაბამის ხელოსანს.
+              </>
+            )}
           </p>
         </div>
 
-        <FixupConciergeCard topic="ავტოხელოსნის ან ევაკუატორის შერჩევა" variant="assist" />
+        <FixupConciergeCard
+          topic={
+            lang === "en"
+              ? "Mechanic or Tow Truck Matching"
+              : lang === "ru"
+                ? "Подбор автомеханика или эвакуатора"
+                : "ავტოხელოსნის ან ევაკუატორის შერჩევა"
+          }
+          variant="assist"
+        />
 
         {/* Group 1: Emergency & On-site */}
         <section className="space-y-4">
           <h2 className="text-xl font-bold md:text-2xl flex items-center gap-2">
             <Truck className="h-5 w-5 text-primary" />
-            24/7 სასწრაფო დახმარება და ხელოსანი გამოძახებით
+            {lang === "en"
+              ? "24/7 Emergency Roadside Help & Mobile Technicians"
+              : lang === "ru"
+                ? "Срочная помощь 24/7 и мастера с выездом на место"
+                : "24/7 სასწრაფო დახმარება და ხელოსანი გამოძახებით"}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Link
-              to="/evakuatori"
+              to={lPath("/evakuatori")}
               className="rounded-2xl border-2 border-primary/30 bg-primary/[0.04] p-5 transition hover:border-primary hover:shadow-sm"
             >
               <span className="inline-block rounded-full bg-primary px-2.5 py-0.5 text-xs font-bold text-primary-foreground">
-                24/7 ევაკუატორი • 50 ₾-დან
+                {lang === "en"
+                  ? "24/7 Tow Truck • From 50 GEL"
+                  : lang === "ru"
+                    ? "Эвакуатор 24/7 • от 50 ₾"
+                    : "24/7 ევაკუატორი • 50 ₾-დან"}
               </span>
               <h3 className="mt-2 text-base font-bold text-foreground">
-                ევაკუატორი 24/7 თბილისში და მთელ საქართველოში
+                {lang === "en"
+                  ? "24/7 Tow Truck in Tbilisi & Across Georgia"
+                  : lang === "ru"
+                    ? "Эвакуатор 24/7 в Тбилиси и по всей Грузии"
+                    : "ევაკუატორი 24/7 თბილისში და მთელ საქართველოში"}
               </h3>
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                სტანდარტული, დაბალპლატფორმიანი და ობობა ევაკუატორის გამოძახება 20–35 წუთში + სახელოსნოს შერჩევა.
+                {lang === "en"
+                  ? "Standard flatbed, low-clearance, and crane ('spider') tow truck dispatch in 20–35 minutes + workshop matching."
+                  : lang === "ru"
+                    ? "Подача стандартного эвакуатора, низкорамной платформы или манипулятора «паук» за 20–35 минут + подбор СТО."
+                    : "სტანდარტული, დაბალპლატფორმიანი და ობობა ევაკუატორის გამოძახება 20–35 წუთში + სახელოსნოს შერჩევა."}
               </p>
             </Link>
 
-            {emergency.map((item) => (
-              <Link
-                key={item.slug}
-                to={`/servisi/${item.slug}`}
-                className="rounded-2xl border bg-card p-5 transition hover:border-primary hover:shadow-sm"
-              >
-                <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
-                  {item.badge} • {item.priceHint}
-                </span>
-                <h3 className="mt-2 text-base font-bold text-foreground">{item.shortTitle}</h3>
-                <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{item.introKa}</p>
-              </Link>
-            ))}
+            {emergency.map((item) => {
+              const loc = getLocalizedSolution(item, lang);
+              return (
+                <Link
+                  key={item.slug}
+                  to={lPath(`/servisi/${item.slug}`)}
+                  className="rounded-2xl border bg-card p-5 transition hover:border-primary hover:shadow-sm"
+                >
+                  <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary">
+                    {loc.badge} • {loc.priceHint}
+                  </span>
+                  <h3 className="mt-2 text-base font-bold text-foreground">{loc.shortTitle}</h3>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{loc.intro}</p>
+                </Link>
+              );
+            })}
           </div>
         </section>
 
@@ -98,22 +171,29 @@ function SolutionsIndexHub() {
         <section className="space-y-4">
           <h2 className="text-xl font-bold md:text-2xl flex items-center gap-2">
             <Wrench className="h-5 w-5 text-primary" />
-            პოპულარული სპეციალიზებული ავტოსერვისები
+            {lang === "en"
+              ? "Popular Specialized Auto Repair & Parts Hubs"
+              : lang === "ru"
+                ? "Популярные специализированные автосервисы и разборки"
+                : "პოპულარული სპეციალიზებული ავტოსერვისები"}
           </h2>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {specialized.map((item) => (
-              <Link
-                key={item.slug}
-                to={`/servisi/${item.slug}`}
-                className="rounded-2xl border bg-card p-5 transition hover:border-primary hover:shadow-sm"
-              >
-                <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
-                  {item.badge} • {item.priceHint}
-                </span>
-                <h3 className="mt-2 text-base font-bold text-foreground">{item.shortTitle}</h3>
-                <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{item.introKa}</p>
-              </Link>
-            ))}
+            {specialized.map((item) => {
+              const loc = getLocalizedSolution(item, lang);
+              return (
+                <Link
+                  key={item.slug}
+                  to={lPath(`/servisi/${item.slug}`)}
+                  className="rounded-2xl border bg-card p-5 transition hover:border-primary hover:shadow-sm"
+                >
+                  <span className="inline-block rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-foreground">
+                    {loc.badge} • {loc.priceHint}
+                  </span>
+                  <h3 className="mt-2 text-base font-bold text-foreground">{loc.shortTitle}</h3>
+                  <p className="mt-1.5 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{loc.intro}</p>
+                </Link>
+              );
+            })}
           </div>
         </section>
       </div>
@@ -124,6 +204,7 @@ function SolutionsIndexHub() {
 export default function SeoSolutionLanding() {
   const { topicSlug } = useParams<{ topicSlug?: string }>();
   const topic = topicSlug ? getSeoSolutionBySlug(topicSlug) : null;
+  const { lang, t, lPath, translateCategory } = useLanguage();
   const { data: categories } = useQuery({
     queryKey: ["solution-categories"],
     queryFn: getPublicServiceCategories,
@@ -172,13 +253,13 @@ export default function SeoSolutionLanding() {
 
   const rankedServices = useMemo(() => {
     if (!topic) return [];
-    const terms = topic.searchTerms.map((t) => t.toLowerCase());
+    const terms = topic.searchTerms.map((term) => term.toLowerCase());
     return [...services]
       .sort((a, b) => {
         const aText = `${a.name} ${a.description || ""}`.toLowerCase();
         const bText = `${b.name} ${b.description || ""}`.toLowerCase();
-        const aHit = terms.some((t) => aText.includes(t)) ? 2 : 0;
-        const bHit = terms.some((t) => bText.includes(t)) ? 2 : 0;
+        const aHit = terms.some((term) => aText.includes(term)) ? 2 : 0;
+        const bHit = terms.some((term) => bText.includes(term)) ? 2 : 0;
         const aOnSite = topic.onSitePreferred && a.on_site_service ? 3 : 0;
         const bOnSite = topic.onSitePreferred && b.on_site_service ? 3 : 0;
         return bOnSite + bHit - (aOnSite + aHit);
@@ -189,11 +270,14 @@ export default function SeoSolutionLanding() {
   if (!topicSlug) return <SolutionsIndexHub />;
   if (!topic) return <NotFound />;
 
-  const canonical = `https://fixup.ge/servisi/${topic.slug}`;
+  const loc = getLocalizedSolution(topic, lang);
+  const canonical = `https://fixup.ge${lPath(`/servisi/${topic.slug}`)}`;
+  const hubCrumb =
+    lang === "en" ? "24/7 & Services" : lang === "ru" ? "24/7 и сервисы" : "24/7 და სერვისები";
   const breadcrumbs = [
-    { name: "მთავარი", url: "https://fixup.ge/" },
-    { name: "24/7 და სერვისები", url: "https://fixup.ge/servisi" },
-    { name: topic.shortTitle, url: canonical },
+    { name: t.home, url: `https://fixup.ge${lPath("/")}` },
+    { name: hubCrumb, url: `https://fixup.ge${lPath("/servisi")}` },
+    { name: loc.shortTitle, url: canonical },
   ];
 
   const siblings = SEO_SOLUTIONS.filter((s) => s.slug !== topic.slug).slice(0, 9);
@@ -201,18 +285,18 @@ export default function SeoSolutionLanding() {
   return (
     <Layout>
       <SEOHead
-        title={topic.metaTitle}
-        description={topic.metaDescription}
+        title={loc.metaTitle}
+        description={loc.metaDescription}
         canonical={canonical}
         url={canonical}
-        keywords={topic.keywords}
+        keywords={loc.keywords}
       />
       <BreadcrumbSchema items={breadcrumbs} />
-      <FAQSchema faqs={topic.faqs} />
+      <FAQSchema faqs={loc.faqs} />
       {rankedServices.length > 0 && (
         <CollectionPageSchema
-          name={topic.title}
-          description={topic.metaDescription}
+          name={loc.title}
+          description={loc.metaDescription}
           numberOfItems={rankedServices.length}
           itemList={rankedServices.slice(0, 16).map((s) => ({
             name: s.name,
@@ -225,39 +309,49 @@ export default function SeoSolutionLanding() {
 
       <div className={`${catalogueContainerClassName} py-6 md:py-10 space-y-8`}>
         {/* Compact Breadcrumb */}
-        <nav aria-label="გვერდის მდებარეობა" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <Link to="/" className="hover:text-primary">მთავარი</Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <Link to={lPath("/")} className="hover:text-primary">
+            {t.home}
+          </Link>
           <span>›</span>
-          <Link to="/servisi" className="hover:text-primary">24/7 და სერვისები</Link>
+          <Link to={lPath("/servisi")} className="hover:text-primary">
+            {hubCrumb}
+          </Link>
           <span>›</span>
-          <span className="font-medium text-foreground">{topic.shortTitle}</span>
+          <span className="font-medium text-foreground">{loc.shortTitle}</span>
         </nav>
 
         {/* Hero Heading */}
         <header className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
-              {topic.badge}
-            </span>
+            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">{loc.badge}</span>
             <span className="rounded-full border bg-card px-3 py-1 text-xs font-semibold text-foreground">
-              სავარაუდო ფასი: {topic.priceHint}
+              {lang === "en"
+                ? `Est. price: ${loc.priceHint}`
+                : lang === "ru"
+                  ? `Ориентир: ${loc.priceHint}`
+                  : `სავარაუდო ფასი: ${loc.priceHint}`}
             </span>
             <a
               href="tel:+995574047994"
               className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white hover:bg-emerald-700"
             >
               <PhoneCall className="h-3 w-3" />
-              ცხელი ხაზი: +995 574 04 79 94
+              {lang === "en"
+                ? "Hotline: +995 574 04 79 94"
+                : lang === "ru"
+                  ? "Горячая линия: +995 574 04 79 94"
+                  : "ცხელი ხაზი: +995 574 04 79 94"}
             </a>
           </div>
-          <h1 className="text-2xl font-extrabold leading-tight md:text-4xl">{topic.title}</h1>
-          <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground md:text-base">{topic.introKa}</p>
+          <h1 className="text-2xl font-extrabold leading-tight md:text-4xl">{loc.title}</h1>
+          <p className="max-w-4xl text-sm leading-relaxed text-muted-foreground md:text-base">{loc.intro}</p>
         </header>
 
         {/* Concierge card always visible right upfront when emergency or <=3 listings */}
         {(topic.group === "emergency" || (!loading && rankedServices.length <= 3)) && (
           <FixupConciergeCard
-            topic={topic.shortTitle}
+            topic={loc.shortTitle}
             variant={rankedServices.length === 0 ? "empty" : "assist"}
           />
         )}
@@ -267,14 +361,22 @@ export default function SeoSolutionLanding() {
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-xl font-bold">
-                {topic.shortTitle} — ხელოსნები და სერვისცენტრები ({loading ? "..." : rankedServices.length})
+                {lang === "en"
+                  ? `${loc.shortTitle} — Mechanics & Workshops (${loading ? "..." : rankedServices.length})`
+                  : lang === "ru"
+                    ? `${loc.shortTitle} — мастера и автосервисы (${loading ? "..." : rankedServices.length})`
+                    : `${loc.shortTitle} — ხელოსნები და სერვისცენტრები (${loading ? "..." : rankedServices.length})`}
               </h2>
               {matchedCategory && (
                 <Link
-                  to={`/category/${topic.categorySlug}`}
+                  to={lPath(`/category/${topic.categorySlug}`)}
                   className="text-sm font-medium text-primary hover:underline"
                 >
-                  ყველა განცხადება კატეგორიაში „{matchedCategory.name}“ →
+                  {lang === "en"
+                    ? `All listings in "${translateCategory(matchedCategory.name)}" →`
+                    : lang === "ru"
+                      ? `Все объявления в категории «${translateCategory(matchedCategory.name)}» →`
+                      : `ყველა განცხადება კატეგორიაში „${matchedCategory.name}“ →`}
                 </Link>
               )}
             </div>
@@ -297,14 +399,20 @@ export default function SeoSolutionLanding() {
 
         {/* Concierge card below grid for specialized topics with >3 listings */}
         {topic.group !== "emergency" && !loading && rankedServices.length > 3 && (
-          <FixupConciergeCard topic={topic.shortTitle} variant="assist" />
+          <FixupConciergeCard topic={loc.shortTitle} variant="assist" />
         )}
 
         {/* What's Included Checklist */}
         <section className="rounded-2xl border bg-card p-5 md:p-6 space-y-4">
-          <h2 className="text-lg font-bold md:text-xl">რას მოიცავს {topic.shortTitle}?</h2>
+          <h2 className="text-lg font-bold md:text-xl">
+            {lang === "en"
+              ? `What Does ${loc.shortTitle} Include?`
+              : lang === "ru"
+                ? `Что включает «${loc.shortTitle}»?`
+                : `რას მოიცავს ${loc.shortTitle}?`}
+          </h2>
           <ul className="grid gap-3 sm:grid-cols-2">
-            {topic.checklistKa.map((point) => (
+            {loc.checklist.map((point) => (
               <li key={point} className="flex items-start gap-2.5 text-sm text-foreground">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
                 <span>{point}</span>
@@ -315,9 +423,15 @@ export default function SeoSolutionLanding() {
 
         {/* Visible FAQs matching FAQSchema */}
         <section className="rounded-2xl border bg-card p-5 md:p-6 space-y-4">
-          <h2 className="text-lg font-bold md:text-xl">ხშირად დასმული კითხვები — {topic.shortTitle}</h2>
+          <h2 className="text-lg font-bold md:text-xl">
+            {lang === "en"
+              ? `Frequently Asked Questions — ${loc.shortTitle}`
+              : lang === "ru"
+                ? `Частые вопросы — ${loc.shortTitle}`
+                : `ხშირად დასმული კითხვები — ${loc.shortTitle}`}
+          </h2>
           <div className="space-y-2.5">
-            {topic.faqs.map((faq) => (
+            {loc.faqs.map((faq) => (
               <details key={faq.question} className="rounded-xl border bg-background px-4 py-3">
                 <summary className="cursor-pointer text-sm font-semibold text-foreground">{faq.question}</summary>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{faq.answer}</p>
@@ -329,25 +443,35 @@ export default function SeoSolutionLanding() {
         {/* Related Solution Links */}
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold">სხვა მოთხოვნადი ავტოსერვისები</h2>
-            <Link to="/servisi" className="text-sm font-medium text-primary hover:underline">
-              ყველა სერვისის გზამკვლევი →
+            <h2 className="text-lg font-bold">
+              {lang === "en"
+                ? "Other High-Demand Auto Services"
+                : lang === "ru"
+                  ? "Другие востребованные автоуслуги"
+                  : "სხვა მოთხოვნადი ავტოსერვისები"}
+            </h2>
+            <Link to={lPath("/servisi")} className="text-sm font-medium text-primary hover:underline">
+              {lang === "en"
+                ? "All services directory →"
+                : lang === "ru"
+                  ? "Все услуги →"
+                  : "ყველა სერვისის გზამკვლევი →"}
             </Link>
           </div>
           <div className="flex flex-wrap gap-2">
             <Link
-              to="/evakuatori"
+              to={lPath("/evakuatori")}
               className="rounded-lg border bg-card px-3 py-2 text-xs font-semibold text-primary transition hover:border-primary"
             >
-              ევაკუატორი 24/7
+              {t.evacuator247}
             </Link>
             {siblings.map((s) => (
               <Link
                 key={s.slug}
-                to={`/servisi/${s.slug}`}
+                to={lPath(`/servisi/${s.slug}`)}
                 className="rounded-lg border bg-card px-3 py-2 text-xs font-medium text-foreground transition hover:border-primary hover:text-primary"
               >
-                {s.shortTitle}
+                {getLocalizedSolution(s, lang).shortTitle}
               </Link>
             ))}
           </div>

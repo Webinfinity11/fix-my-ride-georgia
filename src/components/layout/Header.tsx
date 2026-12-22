@@ -15,11 +15,13 @@ import { LogOut, User, Settings, Plus, Map, Package, Bookmark } from "lucide-rea
 import { toast } from "sonner";
 import { useSavedServices } from "@/hooks/useSavedServices";
 import TopRibbon from "@/components/layout/TopRibbon";
+import { useLanguage } from "@/i18n/useLanguage";
 
 const Header = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { count: savedCount } = useSavedServices();
+  const { t, lPath } = useLanguage();
 
   const handleSignOut = async () => {
     try {
@@ -35,7 +37,7 @@ const Header = () => {
   const savedLink = (visibility: string) => (
     <Link
       to="/saved"
-      aria-label="შენახული სერვისები"
+      aria-label={t.savedServices}
       className={`relative h-10 w-10 rounded-full place-items-center text-gray-700 hover:bg-primary/5 hover:text-primary transition-colors ${visibility}`}
     >
       <Bookmark className="h-5 w-5" />
@@ -55,7 +57,7 @@ const Header = () => {
       <div className="relative max-w-[1280px] mx-auto w-full px-4 lg:px-8 flex items-center">
         {/* Left zone. On phones: saved list here, logo centred, "add" is in the ribbon. */}
         <div className="flex items-center gap-3 flex-1">
-          <Link to="/" className="absolute inset-y-0 left-0 right-0 mx-auto flex w-fit items-center md:static md:mx-0">
+          <Link to={lPath("/")} className="absolute inset-y-0 left-0 right-0 mx-auto flex w-fit items-center md:static md:mx-0">
             <img
               src="/assets/fixup-logo-6c6398d629fe8a15.webp"
               alt="FixUp Auto Service"
@@ -70,17 +72,17 @@ const Header = () => {
 
         {/* Center zone: navigation (Planflow layout — centered, rounded-hover) */}
         <nav className="hidden md:flex items-center gap-1 text-[13px] font-medium text-gray-700">
-          <Link to="/services" className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center">
-            სერვისები
+          <Link to={lPath("/services")} className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center">
+            {t.services}
           </Link>
-          <Link to="/map" className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center gap-1.5">
-            <Map className="h-4 w-4" />რუკა
+          <Link to={lPath("/map")} className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center gap-1.5">
+            <Map className="h-4 w-4" />{t.map}
           </Link>
-          <Link to="/fuel-importers" className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center">
-            საწვავის ფასები
+          <Link to={lPath("/fuel-importers")} className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center">
+            {t.fuelPrices}
           </Link>
           <Link to="/blog" className="h-9 px-3 rounded-lg hover:bg-muted transition-colors inline-flex items-center">
-            ბლოგი
+            {t.blog}
           </Link>
         </nav>
 
@@ -137,7 +139,7 @@ const Header = () => {
               {/* Phones: an icon, so that nothing runs under the centred logo */}
               <Link
                 to="/login"
-                aria-label="შესვლა"
+                aria-label={t.signIn}
                 className="md:hidden h-10 w-10 rounded-full grid place-items-center bg-primary/10 text-primary"
               >
                 <User className="h-5 w-5" />
@@ -145,10 +147,10 @@ const Header = () => {
               {/* Desktop authentication actions */}
               <div className="hidden md:flex items-center gap-2">
                 <Button asChild variant="outline" size="sm" className="border-primary/20 text-primary hover:bg-primary/5">
-                  <Link to="/login">შესვლა</Link>
+                  <Link to="/login">{t.signIn}</Link>
                 </Button>
                 <Button asChild size="sm">
-                  <Link to="/register">რეგისტრაცია</Link>
+                  <Link to="/register">{t.signUp}</Link>
                 </Button>
               </div>
             </>

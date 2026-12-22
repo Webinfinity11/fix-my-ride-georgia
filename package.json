@@ -5,15 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "prebuild": "node scripts/generate-sitemap.mjs && node scripts/update-catalogue-sitemaps.mjs && node scripts/update-brand-sitemap.mjs && node scripts/update-model-sitemap.mjs && node scripts/update-location-sitemap.mjs && node scripts/update-blog-sitemap.mjs && node scripts/update-solutions-sitemap.mjs && node scripts/sync-sitemap-index.mjs && node scripts/update-service-boot-data.mjs",
+    "prebuild": "node scripts/generate-sitemap.mjs && node scripts/update-catalogue-sitemaps.mjs && node scripts/update-brand-sitemap.mjs && node scripts/update-model-sitemap.mjs && node scripts/update-location-sitemap.mjs && node scripts/update-blog-sitemap.mjs && node scripts/update-solutions-sitemap.mjs && node scripts/update-i18n-sitemap.mjs && node scripts/sync-sitemap-index.mjs && node scripts/update-service-boot-data.mjs",
     "build": "vite build",
-    "postbuild": "node scripts/prerender.mjs && node scripts/write-catalogue-aliases.mjs",
+    "postbuild": "node scripts/prerender.mjs && node scripts/write-i18n-seo-shells.mjs && node scripts/write-catalogue-aliases.mjs",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
     "preview": "vite preview",
     "sitemap:generate": "node scripts/generate-sitemap.mjs",
     "prerender": "node scripts/prerender.mjs",
-    "preview:static": "node scripts/preview-static.mjs"
+    "preview:static": "node scripts/preview-static.mjs",
+    "i18n:translate-services": "node scripts/translate-services-ai.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

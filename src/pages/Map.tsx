@@ -34,6 +34,7 @@ import { createServiceSlug } from "@/utils/slugUtils";
 import { escapeHtml as esc, safeUrl } from "@/lib/sanitize";
 import { getChargerColor, getChargerTypeLabel, ChargerLocation } from "@/types/charger";
 import { FuelStation, FuelBrand, getFuelStationColor, getFuelStationLogo, fuelTypeLabels } from "@/types/fuelStation";
+import { useLanguage } from "@/i18n/useLanguage";
 import "leaflet/dist/leaflet.css";
 
 // Valid tab types for URL routing
@@ -258,6 +259,7 @@ const getIconSVG = (categoryName: string | null) => {
   return '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91-6.91a6 6 0 0 1 7.94-7.94l3.77 3.77z"/>';
 };
 const Map = () => {
+  const { lang, t: ui, lPath, translateCategory, translateCity } = useLanguage();
   const navigate = useNavigate();
   const { tab } = useParams<{ tab?: string }>();
   
@@ -281,7 +283,7 @@ const Map = () => {
   const handleTabChange = (newTab: string) => {
     const validTab = newTab as TabType;
     setViewMode(validTab);
-    navigate(`/map/${validTab}`, { replace: true });
+    navigate(lPath(`/map/${validTab}`), { replace: true });
   };
 
   const detectMyLocation = () => {
@@ -305,9 +307,9 @@ const Map = () => {
   // Redirect invalid tabs to default
   useEffect(() => {
     if (tab && !validTabs.includes(tab as TabType)) {
-      navigate('/map/services', { replace: true });
+      navigate(lPath('/map/services'), { replace: true });
     }
-  }, [tab, navigate]);
+  }, [tab, navigate, lPath]);
 
   // Filter states
   const [selectedCategory, setSelectedCategory] = useState<number | "all">("all");
@@ -902,33 +904,116 @@ const Map = () => {
     updateMarkers();
   }, [map, viewMode, services, laundries, drives, chargers, filteredChargers, filteredStations, selectedService, selectedCharger, selectedStation]);
   const tabSeo = MAP_TABS_CONTENT[viewMode];
-  const mapCanonical = viewMode === "services" ? "https://fixup.ge/map" : `https://fixup.ge/map/${viewMode}`;
+  const mapBasePath = viewMode === "services" ? "/map" : `/map/${viewMode}`;
+  const mapCanonical = `https://fixup.ge${lPath(mapBasePath)}`;
+  const localizedMapSeo: Record<TabType, { title: string; description: string; keywords: string; h1: string; crumb: string }> =
+    lang === "en"
+      ? {
+          services: {
+            title: "Auto Repair Shops & Mechanics Map in Georgia — Find Nearby Workshops | FixUp",
+            description: "Interactive map of verified car mechanics and auto repair shops in Tbilisi, Batumi, Kutaisi & across Georgia.",
+            keywords: "auto repair map georgia, mechanic near me tbilisi, car workshops map batumi",
+            h1: "Auto Repair Shops & Car Mechanics Map in Georgia",
+            crumb: "Auto Services Map",
+          },
+          laundries: {
+            title: "Car Wash & Self-Service Wash Map in Tbilisi & Georgia | FixUp",
+            description: "Find nearby 24/7 self-service and full-service car washes on the map across Georgia.",
+            keywords: "car wash map tbilisi, self service car wash georgia",
+            h1: "Car Wash Locations Map in Georgia",
+            crumb: "Car Washes",
+          },
+          drives: {
+            title: "Driving Practice Grounds Map in Georgia | FixUp",
+            description: "Find driving license practice grounds on the map in Georgia.",
+            keywords: "driving practice map georgia",
+            h1: "Driving Practice Grounds Map",
+            crumb: "Driving Grounds",
+          },
+          chargers: {
+            title: "EV Charging Stations Map in Georgia — DC Fast & Free Chargers | FixUp",
+            description: "Interactive EV chargers map in Tbilisi, Batumi, Kutaisi & Georgian highways: 100+ DC Fast (CCS2, CHAdeMO, GB/T) and free municipal Type 2 stations.",
+            keywords: "ev chargers map georgia, electric car charging tbilisi, fast chargers georgia, free ev chargers tbilisi",
+            h1: "EV Charging Stations Map in Georgia (DC Fast & Free Municipal Chargers)",
+            crumb: "EV Chargers Map",
+          },
+          stations: {
+            title: "Gas Stations Map in Georgia — 559+ SOCAR, Wissol, Rompetrol, Gulf & Portal Locations | FixUp",
+            description: "Find the nearest petrol, diesel, LPG, and CNG gas station on the map across Tbilisi, Batumi, Kutaisi & Georgian highways.",
+            keywords: "gas stations map georgia, petrol station near me tbilisi, lpg stations georgia, cng stations georgia",
+            h1: "Gas Stations Map Across Georgia (Petrol, Diesel, LPG & CNG)",
+            crumb: "Gas Stations Map",
+          },
+        }
+      : lang === "ru"
+        ? {
+            services: {
+              title: "Карта автосервисов и СТО Грузии — найдите ближайшего мастера | FixUp",
+              description: "Интерактивная карта проверенных автосервисов и автомехаников в Тбилиси, Батуми, Кутаиси и по всей Грузии.",
+              keywords: "карта автосервисов тбилиси, сто рядом со мной грузия, автомеханики на карте батуми",
+              h1: "Карта автосервисов и автомехаников в Грузии",
+              crumb: "Карта автосервисов",
+            },
+            laundries: {
+              title: "Карта автомоек и моек самообслуживания 24/7 в Тбилиси и Грузии | FixUp",
+              description: "Найдите ближайшую автомойку или мойку самообслуживания на карте Грузии.",
+              keywords: "автомойки на карте тбилиси, мойка самообслуживания грузия",
+              h1: "Карта автомоек в Грузии",
+              crumb: "Автомойки",
+            },
+            drives: {
+              title: "Автодромы и площадки для вождения на карте Грузии | FixUp",
+              description: "Площадки для практики вождения на карте Грузии.",
+              keywords: "автодромы тбилиси карта",
+              h1: "Автодромы на карте Грузии",
+              crumb: "Автодромы",
+            },
+            chargers: {
+              title: "Карта зарядок электромобилей в Грузии — быстрые DC и бесплатные станции | FixUp",
+              description: "Интерактивная карта электрозарядок в Тбилиси, Батуми, Кутаиси и на трассах Грузии: 100+ быстрых DC (CCS2, CHAdeMO, GB/T) и бесплатных городских зарядок.",
+              keywords: "карта зарядок электромобилей грузия, электрозаправки тбилиси, бесплатные зарядки мэрии тбилиси, ev зарядки батуми",
+              h1: "Карта зарядок электромобилей в Грузии (быстрые DC и бесплатные станции)",
+              crumb: "Карта электрозарядок",
+            },
+            stations: {
+              title: "Карта АЗС Грузии — 559+ заправок SOCAR, Wissol, Rompetrol, Gulf и Portal | FixUp",
+              description: "Найдите ближайшую автозаправку (бензин, дизель, газ пропан LPG и метан CNG) на интерактивной карте Тбилиси, Батуми и трасс Грузии.",
+              keywords: "карта азс грузии, заправки тбилиси на карте, газовые заправки lpg грузия, cng заправки грузия",
+              h1: "Карта АЗС и газовых заправок по всей Грузии",
+              crumb: "Карта АЗС",
+            },
+          }
+        : {
+            services: { ...seoData.services, h1: `${tabSeo?.h1 || "ავტოსერვისების რუკა"}`, crumb: tabSeo?.topicName || "სერვისები" },
+            laundries: { ...seoData.laundries, h1: `${tabSeo?.h1 || "ავტოსამრეცხაოების რუკა"}`, crumb: tabSeo?.topicName || "სამრეცხაოები" },
+            drives: { ...seoData.drives, h1: `${tabSeo?.h1 || "დრაივების რუკა"}`, crumb: tabSeo?.topicName || "დრაივები" },
+            chargers: { ...seoData.chargers, h1: `${tabSeo?.h1 || "ელექტრო დამტენების რუკა"}`, crumb: tabSeo?.topicName || "EV დამტენები" },
+            stations: { ...seoData.stations, h1: `${tabSeo?.h1 || "ბენზინგასამართი სადგურების რუკა"}`, crumb: tabSeo?.topicName || "სადგურები" },
+          };
+  const activeSeo = localizedMapSeo[viewMode];
   const mapBreadcrumbs = [
-    { name: "მთავარი", url: "https://fixup.ge/" },
-    { name: "რუკა", url: "https://fixup.ge/map" },
-    ...(viewMode !== "services" && tabSeo?.topicName ? [{ name: tabSeo.topicName, url: mapCanonical }] : []),
+    { name: ui.home, url: `https://fixup.ge${lPath("/")}` },
+    { name: ui.map, url: `https://fixup.ge${lPath("/map")}` },
+    ...(viewMode !== "services" ? [{ name: activeSeo.crumb, url: mapCanonical }] : []),
   ];
 
   return (
     <Layout>
       <SEOHead
-        title={seoData[viewMode].title}
-        description={seoData[viewMode].description}
-        keywords={seoData[viewMode].keywords}
+        title={activeSeo.title}
+        description={activeSeo.description}
+        keywords={activeSeo.keywords}
         url={mapCanonical}
         canonical={mapCanonical}
         noindex={tab === "services"}
       />
       <BreadcrumbSchema items={mapBreadcrumbs} />
 
-      {/* SEO H1 per tab — visually hidden so the full-viewport map layout
-          stays untouched, but Google still picks up a unique heading per
-          /map/{tab} URL. */}
-      {tabSeo?.h1 && (
-        <h1 className="sr-only">
-          {tabSeo.h1}{tabSeo.h1Subtitle ? ` — ${tabSeo.h1Subtitle}` : ''}
-        </h1>
-      )}
+      <h1 className="sr-only">
+        {lang === "ka" && tabSeo?.h1
+          ? `${tabSeo.h1}${tabSeo.h1Subtitle ? ` — ${tabSeo.h1Subtitle}` : ""}`
+          : activeSeo.h1}
+      </h1>
 
       {/* ═════ Hero (Planflow "map" design) — title + segmented tabs + filters ═════ */}
       <section className="bg-white border-b border-border/70">
@@ -937,9 +1022,9 @@ const Map = () => {
           <div className="flex items-center gap-2 md:gap-3 flex-wrap">
             <div className="inline-flex items-center gap-1 p-1 bg-muted rounded-lg overflow-x-auto scrollbar-hide">
               {([
-                { k: "services" as const, l: "სერვისები", Icon: Wrench, n: serviceTabCount, to: "/map" },
-                { k: "chargers" as const, l: "EV დამტენები", Icon: BatteryCharging, n: chargerTabCount, to: "/map/chargers" },
-                { k: "stations" as const, l: "საწვავები", Icon: Fuel, n: stationTabCount, to: "/map/stations" },
+                { k: "services" as const, l: ui.services, Icon: Wrench, n: serviceTabCount, to: lPath("/map") },
+                { k: "chargers" as const, l: lang === "en" ? "EV Chargers" : lang === "ru" ? "EV Зарядки" : "EV დამტენები", Icon: BatteryCharging, n: chargerTabCount, to: lPath("/map/chargers") },
+                { k: "stations" as const, l: lang === "en" ? "Gas Stations" : lang === "ru" ? "АЗС" : "საწვავები", Icon: Fuel, n: stationTabCount, to: lPath("/map/stations") },
               ]).map((t) => {
                 const active = viewMode === t.k;
                 return (
@@ -957,13 +1042,13 @@ const Map = () => {
               {viewMode === "services" && (
                 <button type="button" onClick={() => setCatOpen(true)}
                   className={`flex-1 md:flex-none h-10 px-3.5 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 border transition ${selectedCategoryName ? "bg-brand-50 border-brand-200 text-brand-800" : "bg-white border-border hover:border-foreground text-foreground"}`}>
-                  <LayoutGrid className="h-4 w-4 shrink-0" /> <span className="truncate">{selectedCategoryName ?? "ყველა კატეგორია"}</span>
+                  <LayoutGrid className="h-4 w-4 shrink-0" /> <span className="truncate">{selectedCategoryName ? translateCategory(selectedCategoryName) : (lang === "en" ? "All Categories" : lang === "ru" ? "Все категории" : "ყველა კატეგორია")}</span>
                   <ChevronDown className="h-3.5 w-3.5 opacity-60 ml-auto md:ml-0 shrink-0" />
                 </button>
               )}
               <button type="button" onClick={() => setCityOpen(true)}
                 className={`flex-1 md:flex-none h-10 px-3.5 rounded-lg text-[12.5px] font-semibold inline-flex items-center gap-1.5 border transition ${selectedCity ? "bg-brand-50 border-brand-200 text-brand-800" : "bg-white border-border hover:border-foreground text-foreground"}`}>
-                <MapPin className="h-4 w-4 shrink-0" /> <span className="truncate">{selectedCity ?? "ყველა ქალაქი"}</span>
+                <MapPin className="h-4 w-4 shrink-0" /> <span className="truncate">{selectedCity ? translateCity(selectedCity) : (lang === "en" ? "All Cities" : lang === "ru" ? "Все города" : "ყველა ქალაქი")}</span>
                 <ChevronDown className="h-3.5 w-3.5 opacity-60 ml-auto md:ml-0 shrink-0" />
               </button>
               {viewMode === "chargers" && (

@@ -10,10 +10,11 @@ interface Props {
   previousLabel: string;
   nextLabel: string;
   renderItem?: (item: string) => ReactNode;
+  formatLabel?: (item: string) => string;
   getHref?: (item: string) => string | undefined;
 }
 
-export default function HorizontalFilterChoices({ items, selected, onToggle, label, previousLabel, nextLabel, getHref, renderItem }: Props) {
+export default function HorizontalFilterChoices({ items, selected, onToggle, label, previousLabel, nextLabel, getHref, renderItem, formatLabel }: Props) {
   const track = useRef<HTMLDivElement>(null);
   const active = useRef<HTMLElement | null>(null);
   const [canPrevious, setCanPrevious] = useState(false);
@@ -50,9 +51,10 @@ export default function HorizontalFilterChoices({ items, selected, onToggle, lab
           const href = getHref?.(item);
           const selectedItem = selected.includes(item);
           const className = `inline-flex h-10 shrink-0 items-center justify-center whitespace-nowrap rounded-full border text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${renderItem ? "w-16 px-1 " : "px-4 "}${selectedItem ? (renderItem ? "border-primary bg-primary/10 ring-1 ring-primary" : "border-primary bg-primary text-primary-foreground") : "border-input bg-background hover:bg-accent hover:text-accent-foreground"}`;
+          const displayText = formatLabel ? formatLabel(item) : item;
           const ref = (node: HTMLElement | null) => { if (selected[selected.length - 1] === item) active.current = node; };
-          return href ? <a key={item} ref={ref} href={href} rel={href.includes("?") ? "nofollow" : undefined} aria-current={selectedItem ? "true" : undefined} aria-label={item} title={item} className={className}>{renderItem ? renderItem(item) : item}</a>
-            : <button key={item} ref={ref} type="button" aria-pressed={selectedItem} onClick={() => onToggle(item)} aria-label={item} title={item} className={className}>{renderItem ? renderItem(item) : item}</button>;
+          return href ? <a key={item} ref={ref} href={href} rel={href.includes("?") ? "nofollow" : undefined} aria-current={selectedItem ? "true" : undefined} aria-label={displayText} title={displayText} className={className}>{renderItem ? renderItem(item) : displayText}</a>
+            : <button key={item} ref={ref} type="button" aria-pressed={selectedItem} onClick={() => onToggle(item)} aria-label={displayText} title={displayText} className={className}>{renderItem ? renderItem(item) : displayText}</button>;
         })}
       </div>
       {canPrevious && <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center bg-gradient-to-r from-background via-background/95 to-transparent pr-5"><Button type="button" variant="outline" size="icon" aria-label={previousLabel} onClick={() => scroll(-1)} className="pointer-events-auto h-8 w-8 rounded-full shadow-sm"><ChevronLeft className="h-4 w-4" /></Button></div>}

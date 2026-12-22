@@ -1,14 +1,15 @@
 import React, { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
-import { Home, Search, Plus, MessageCircle, User, Car, Grid3x3, Map, Menu, X, Fuel } from "lucide-react";
+import { Home, Grid3x3, Map, Menu, X, Fuel } from "lucide-react";
 import { MobileDrawerMenu } from "./MobileDrawerMenu";
+import { useLanguage } from "@/i18n/useLanguage";
 
 const MobileBottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const { t, lPath } = useLanguage();
 
   const isActive = (path: string) => {
     if (path === "/") {
@@ -18,38 +19,38 @@ const MobileBottomNav = () => {
   };
 
   const handleAddClick = () => {
-    navigate("/services");
+    navigate(lPath("/services"));
   };
 
   const navItems = [
     {
       icon: Home,
-      label: "Home",
-      path: "/",
-      onClick: () => navigate("/"),
+      label: t.home,
+      path: lPath("/"),
+      onClick: () => navigate(lPath("/")),
     },
     {
       icon: Map,
-      label: "Map",
-      path: "/map",
-      onClick: () => navigate("/map"),
+      label: t.map,
+      path: lPath("/map"),
+      onClick: () => navigate(lPath("/map")),
     },
     {
       icon: Grid3x3,
-      label: "სერვისები",
+      label: t.services,
       path: "",
       onClick: handleAddClick,
       isCenter: true,
     },
     {
       icon: Fuel,
-      label: "საწვავი",
-      path: "/fuel-importers",
-      onClick: () => navigate("/fuel-importers"),
+      label: t.fuelShort,
+      path: lPath("/fuel-importers"),
+      onClick: () => navigate(lPath("/fuel-importers")),
     },
     {
       icon: drawerOpen ? X : Menu,
-      label: drawerOpen ? "დახურვა" : "მენიუ",
+      label: drawerOpen ? t.close : t.menu,
       path: "",
       onClick: () => setDrawerOpen(!drawerOpen),
       isMenu: true,

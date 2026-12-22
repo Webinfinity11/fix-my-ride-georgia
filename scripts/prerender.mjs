@@ -71,6 +71,18 @@ const ROUTES = [
   '/vip',
   '/evakuatori',
   '/servisi',
+  '/en',
+  '/ru',
+  '/en/services',
+  '/ru/services',
+  '/en/evakuatori',
+  '/ru/evakuatori',
+  '/en/fuel-importers',
+  '/ru/fuel-importers',
+  '/en/map/chargers',
+  '/ru/map/chargers',
+  '/en/servisi',
+  '/ru/servisi',
 ];
 
 function getSolutionRoutes() {
@@ -89,14 +101,12 @@ function getSolutionRoutes() {
       (p) =>
         p.startsWith('/servisi/') ||
         p.startsWith('/evakuatori/') ||
-        p === '/en' ||
         /^\/brand\/[^/]+\/model\/[^/]+$/.test(p),
     );
     const remainder = paths.filter(
       (p) =>
         !p.startsWith('/servisi/') &&
         !p.startsWith('/evakuatori/') &&
-        p !== '/en' &&
         !/^\/brand\/[^/]+\/model\/[^/]+$/.test(p),
     );
     return { highIntent, remainder };
