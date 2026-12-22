@@ -65,6 +65,7 @@ const TopRibbon = () => {
         )}
         <div className="ml-auto flex items-center gap-4 shrink-0">
           <a href="tel:+995574047994" className="hidden md:inline-flex items-center gap-1.5 font-mono tabular-nums hover:text-white"><IPhone className="h-3 w-3" />+995 574 04 79 94</a>
+          <Link to="/en" className="inline-flex items-center rounded border border-white/20 px-1.5 py-0.5 text-[10px] font-bold hover:border-white hover:text-white" title="Car Mechanic in Georgia (English)">EN</Link>
           <Link to="/add-listing" className="lg:hidden hover:text-white font-semibold">+ სერვისის დამატება</Link>
           <Link to="/login" className="hidden lg:block hover:text-white font-semibold">შესვლა</Link>
         </div>

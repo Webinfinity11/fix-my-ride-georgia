@@ -54,6 +54,7 @@ export async function computeSolutionUrls() {
   }
 
   const candidatePaths = [
+    '/en',
     '/evakuatori',
     ...cities.map((c) => `/evakuatori/${c.slug}`),
     '/servisi',

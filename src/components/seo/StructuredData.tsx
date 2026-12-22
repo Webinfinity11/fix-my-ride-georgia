@@ -91,14 +91,23 @@ export const VideoSchema = ({
 }) => {
   const list = (videos || []).filter((v) => typeof v === "string" && v.startsWith("http"));
   if (list.length === 0) return null;
+  const parsedDate = uploadDate ? new Date(uploadDate) : null;
+  const isoUploadDate =
+    parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? parsedDate.toISOString()
+      : "2026-01-01T00:00:00.000Z";
+  const resolvedThumb =
+    thumbnailUrl && thumbnailUrl.startsWith("http")
+      ? thumbnailUrl
+      : "https://fixup.ge/fixup-logo.jpg";
   const objects = list.map((v, i) => ({
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: list.length > 1 ? `${name} — ვიდეო ${i + 1}` : name,
-    description: description || name,
-    ...(thumbnailUrl ? { thumbnailUrl } : {}),
+    description: (description && description.trim()) || name,
+    thumbnailUrl: [resolvedThumb],
     contentUrl: v,
-    ...(uploadDate ? { uploadDate } : {}),
+    uploadDate: isoUploadDate,
   }));
   return (
     <Helmet>
@@ -309,7 +318,6 @@ export const ProductSchema = ({
       "@type": "Brand",
       name: brand
     },
-    ...(category && { category }),
     ...(hasValidPrice && {
       offers: {
         "@type": "Offer",

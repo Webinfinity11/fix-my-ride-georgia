@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { CheckCircle2 } from 'lucide-react';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import SEOHead from '@/components/seo/SEOHead';
@@ -14,7 +15,11 @@ import { getDistrictBySlug } from '@/utils/districts';
 import { getPublicServiceCategories } from '@/lib/serviceMetadata';
 import { createCategorySlug, createServiceSlug } from '@/utils/slugUtils';
 import { modelPath, modelsForBrand, modelSlug as toModelSlug } from '@/utils/serviceModels';
-import { getPopularModelSeo, MODEL_SERVICE_LABELS } from '@/data/popular-models-seo';
+import {
+  buildModelServiceSeoContent,
+  getPopularModelSeo,
+  MODEL_SERVICE_LABELS,
+} from '@/data/popular-models-seo';
 import { ModelLinks } from '@/components/seo/ModelLinks';
 import { catalogueContainerClassName } from '@/components/services/catalogueLayout';
 
@@ -84,8 +89,16 @@ export default function ModelLanding() {
     modelSlug!;
 
   const modelKaLabel = popularModel?.modelKa || `${brand.nameKa} ${model}`;
-  const serviceName = category?.name || 'ხელოსანი, სერვისი და ნაწილები';
-  const heading = `${modelKaLabel} (${brand.name} ${model}) — ${serviceName}${districtInfo ? ` ${districtInfo.nameLocative}` : ''}`;
+  const seoContent = buildModelServiceSeoContent({
+    brandName: brand.name,
+    brandKa: brand.nameKa,
+    model,
+    popularModel,
+    categorySlug,
+    categoryName: category?.name,
+    districtLocative: districtInfo?.nameLocative,
+  });
+
   const path = modelPath(brand.slug, modelSlug!, categorySlug, district);
   const canonical = `https://fixup.ge${path}`;
   const metadataError = Boolean(categorySlug && isError);
@@ -94,15 +107,12 @@ export default function ModelLanding() {
   const displayedServices = exactServices.length > 0 ? exactServices : relatedBrandSpecialists;
   const providers = new Set(displayedServices.map((s) => s.mechanic.id).filter(Boolean)).size;
 
-  // Recognized popular/catalog model hubs and model+service pages are indexable
-  // even when exact vehicle_models tags are 0, because they serve brand specialists,
-  // model-specific technical guidance, FAQs, and FixUp's concierge hotline.
   const isKnownModelPage = !district && Boolean(popularModel || catalogModel);
   const shouldNoindex = isError || (!pending && exactServices.length === 0 && !isKnownModelPage);
 
   const description = displayedServices.length > 0
-    ? `${heading}. ${displayedServices.length} შესაბამისი ავტოსერვისი და სპეციალისტი FixUp-ზე. ფასები, შეფასებები და უფასო კონსულტაცია: +995 574 04 79 94.`
-    : `${heading} თბილისსა და საქართველოში. დაუკავშირდით FixUp-ის ცხელ ხაზს (+995 574 04 79 94) ან დატოვეთ ნომერი და შეგირჩევთ ${modelKaLabel}-ის გამოცდილ ხელოსანს.`;
+    ? `${seoContent.h1}: ${displayedServices.length} შესაბამისი სერვისი FixUp-ზე. ${seoContent.leadKa.slice(0, 110)} ტელ: +995 574 04 79 94.`
+    : `${seoContent.leadKa.slice(0, 135)} დაგვირეკეთ FixUp-ის ცხელ ხაზზე: +995 574 04 79 94.`;
 
   const breadcrumbs = [
     { name: 'მთავარი', url: 'https://fixup.ge/' },
@@ -114,23 +124,6 @@ export default function ModelLanding() {
           { name: category.name, url: canonical },
         ]
       : [{ name: `${brand.name} ${model}`, url: canonical }]),
-  ];
-
-  const faqItems = [
-    {
-      question: `სად ვიპოვო ${modelKaLabel}-ის (${brand.name} ${model}) ${category ? category.name : 'სანდო ხელოსანი'}?`,
-      answer: `FixUp.ge-ზე შეგიძლიათ იხილოთ ${brand.nameKaGen} სპეციალისტების განცხადებები ფასებითა და მისამართებით, ან დაგვირეკოთ ცხელ ხაზზე (+995 574 04 79 94) და ჩვენი გუნდი უფასოდ დაგაკავშირებთ ${modelKaLabel}-ის შესაბამის ხელოსანთან.`,
-    },
-    {
-      question: `რა ძირითადი სერვისები სჭირდება ${brand.name} ${model}-ს ყველაზე ხშირად?`,
-      answer:
-        popularModel?.commonIssuesKa ||
-        `${brand.name} ${model}-ზე ყველაზე მოთხოვნადია კომპიუტერული დიაგნოსტიკა, სავალი ნაწილისა და გადაცემათა კოლოფის შემოწმება, ძრავის სერვისი და მეორადი/ახალი ნაწილების (დაშლილების) მოძიება.`,
-    },
-    {
-      question: `როგორ გავიგო ${modelKaLabel}-ის შეკეთების ზუსტი ფასი?`,
-      answer: `ღირებულება დამოკიდებულია გამოშვების წელზე (${popularModel?.generations || 'კონკრეტულ მოდიფიკაციაზე'}), ძრავის ტიპსა და საჭირო დეტალებზე. დატოვეთ ტელეფონის ნომერი გვერდზე ან დარეკეთ პირდაპირ ხელოსანთან ზუსტი ხარჯთაღრიცხვის მისაღებად.`,
-    },
   ];
 
   const serviceTabs = popularModel?.serviceSlugs || [
@@ -145,17 +138,17 @@ export default function ModelLanding() {
   return (
     <div className="min-h-screen flex flex-col">
       <SEOHead
-        title={`${heading} | FixUp`}
+        title={seoContent.metaTitle}
         description={description}
         canonical={canonical}
-        keywords={`${modelKaLabel}, ${brand.name} ${model} ხელოსანი, ${brand.name} ${model} ${category?.name || 'სერვისი'}, ${modelKaLabel} დაშლილები, ${brand.name} ${model} დიაგნოსტიკა`}
+        keywords={`${modelKaLabel}, ${brand.name} ${model} ${category?.name || 'ხელოსანი'}, ${modelKaLabel} ${category?.name || 'სერვისი'}, ${modelKaLabel} დაშლილები, ${brand.name} ${model} დიაგნოსტიკა`}
         noindex={shouldNoindex}
       />
       <BreadcrumbSchema items={breadcrumbs} />
-      <FAQSchema faqs={faqItems} />
+      <FAQSchema faqs={seoContent.faqs} />
       {displayedServices.length > 0 && (
         <CollectionPageSchema
-          name={heading}
+          name={seoContent.h1}
           description={description}
           numberOfItems={displayedServices.length}
           itemList={displayedServices.slice(0, 20).map((s) => ({
@@ -189,12 +182,8 @@ export default function ModelLanding() {
         </nav>
 
         <div>
-          <h1 className="text-2xl md:text-3xl font-bold">{heading}</h1>
-          <p className="text-sm md:text-base text-muted-foreground mt-2">
-            {popularModel
-              ? `${popularModel.generations} • ${popularModel.commonIssuesKa}`
-              : `${brand.nameKa} ${model}-ის დიაგნოსტიკა, შეკეთება, ნაწილები და სპეციალისტების კონტაქტები საქართველოში.`}
-          </p>
+          <h1 className="text-2xl md:text-3xl font-bold">{seoContent.h1}</h1>
+          <p className="text-sm md:text-base text-muted-foreground mt-2">{seoContent.leadKa}</p>
         </div>
 
         {/* Model-specific sub-service navigation pills */}
@@ -241,6 +230,11 @@ export default function ModelLanding() {
                   ? `${modelKaLabel} — დადასტურებული სერვისები (${exactServices.length})`
                   : `${brand.nameKaGen} სპეციალისტები${category ? ` (${category.name})` : ''} — ${displayedServices.length} სერვისი · ${providers} ხელოსანი`}
               </h2>
+              {category && (
+                <Link to={`/category/${categorySlug}`} className="text-xs font-semibold text-primary hover:underline">
+                  ყველა {category.name} →
+                </Link>
+              )}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               {displayedServices.map((s) => (
@@ -263,21 +257,50 @@ export default function ModelLanding() {
           />
         )}
 
-        {/* Model technical guide & visible FAQs (matches FAQSchema) */}
-        <section className="rounded-2xl border bg-card p-5 md:p-6 space-y-5">
-          <div>
-            <h2 className="text-lg md:text-xl font-bold">
-              {modelKaLabel} — სერვისის გზამკვლევი და ხშირად დასმული კითხვები
+        {/* Service-Specific Checklist + Price Guide Table */}
+        <section className="grid gap-5 lg:grid-cols-12">
+          <div className="rounded-2xl border bg-card p-5 md:p-6 space-y-3 lg:col-span-7">
+            <h2 className="text-base md:text-lg font-bold">
+              რას მოიცავს {modelKaLabel}-ის {category?.name || 'სერვისი და დიაგნოსტიკა'}?
             </h2>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {popularModel
-                ? `${modelKaLabel} (${popularModel.generations}) საქართველოში ერთ-ერთი ყველაზე გავრცელებული მოდელია. ყველაზე ხშირი სამუშაოები მოიცავს: ${popularModel.commonIssuesKa}`
-                : `${heading}: დარეკვისას დააზუსტეთ ავტომობილის გამოშვების წელი, ძრავის მოცულობა და გადაცემათა კოლოფის ტიპი, რათა ხელოსანმა წინასწარ გითხრათ ზუსტი ფასი და საჭირო ნაწილები.`}
-            </p>
+            <ul className="space-y-2.5">
+              {seoContent.checklistKa.map((item) => (
+                <li key={item} className="flex items-start gap-2.5 text-sm text-foreground">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
           </div>
 
+          <div className="rounded-2xl border bg-card p-5 md:p-6 space-y-3 lg:col-span-5">
+            <h2 className="text-base md:text-lg font-bold">სავარაუდო ფასები ({brand.name} {model})</h2>
+            <table className="w-full text-sm text-left">
+              <thead>
+                <tr className="border-b text-xs text-muted-foreground">
+                  <th className="py-2 pr-2">მომსახურება</th>
+                  <th className="py-2 pl-2 text-right">ღირებულება</th>
+                </tr>
+              </thead>
+              <tbody>
+                {seoContent.priceRows.map((row) => (
+                  <tr key={row.work} className="border-b last:border-0">
+                    <td className="py-2.5 pr-2 text-foreground">{row.work}</td>
+                    <td className="py-2.5 pl-2 text-right font-semibold text-primary whitespace-nowrap">{row.price}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Unique Service-Specific FAQs matching FAQSchema */}
+        <section className="rounded-2xl border bg-card p-5 md:p-6 space-y-4">
+          <h2 className="text-lg md:text-xl font-bold">
+            ხშირად დასმული კითხვები — {seoContent.h1}
+          </h2>
           <div className="space-y-2.5">
-            {faqItems.map((faq) => (
+            {seoContent.faqs.map((faq) => (
               <details key={faq.question} className="rounded-xl border bg-background px-4 py-3">
                 <summary className="cursor-pointer text-sm font-semibold text-foreground">
                   {faq.question}

@@ -792,6 +792,7 @@ const ServiceDetail = () => {
             name={service.name}
             description={service.description}
             thumbnailUrl={service.photos && service.photos.length > 0 ? service.photos[0] : undefined}
+            uploadDate={(service as { created_at?: string | null; updated_at?: string | null }).created_at || (service as { updated_at?: string | null }).updated_at || "2026-06-01T00:00:00.000Z"}
           />
         )}
         
@@ -984,7 +985,9 @@ const ServiceDetail = () => {
                   <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500">აღწერა</div>
                   <h2 className="mt-1 text-[20px] font-bold tracking-tight text-ink-900 mb-3">{service.name}</h2>
                   <p className="text-[14px] leading-[1.75] text-ink-700 whitespace-pre-wrap">
-                    {service.description || "დეტალური აღწერა არ არის მითითებული."}
+                    {service.description && service.description.trim().length >= 40
+                      ? service.description
+                      : `${service.description ? `${service.description.trim()}\n\n` : ""}${service.name}${service.category?.name ? ` (${service.category.name})` : ""} — ავტოსერვისი მდებარეობით: ${locationText}. სპეციალისტი: ${mechName || "ავტოხელოსანი"}. ემსახურება მარკებს: ${carText}. გადახდა: ${paymentText}.${service.on_site_service ? " ხელმისაწვდომია ადგილზე გამოძახებით მომსახურებაც." : ""} დეტალებისა და თავისუფალი დროის დასაზუსტებლად დაუკავშირდით მითითებულ ნომერზე.`}
                   </p>
                 </div>
 

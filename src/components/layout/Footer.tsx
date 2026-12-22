@@ -11,7 +11,7 @@ const quickLinks = [
   ["/fuel-importers", "საწვავის ფასები დღეს"], ["/map/chargers", "ელექტრო დამტენების რუკა"], ["/map/stations", "ბენზინგასამართი სადგურები"],
   ["/order-parts", "ავტონაწილების შეკვეთა"], ["/vacancies", "ავტო ვაკანსიები"], ["/blog", "ბლოგი"],
   ["/city/tbilisi", "ავტოსერვისები თბილისში"], ["/city/batumi", "ავტოსერვისები ბათუმში"], ["/city/kutaisi", "ავტოსერვისები ქუთაისში"], ["/city/rustavi", "ავტოსერვისები რუსთავში"],
-  ["/about", "ჩვენ შესახებ"], ["/contact", "კონტაქტი"],
+  ["/en", "Car Repair Georgia (EN)"], ["/about", "ჩვენ შესახებ"], ["/contact", "კონტაქტი"],
 ];
 const accountLinks = [
   ["/register?type=mechanic", "ხელოსნის რეგისტრაცია"], ["/register?type=customer", "მომხმარებლის რეგისტრაცია"],

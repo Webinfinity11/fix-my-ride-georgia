@@ -20,6 +20,11 @@ Allow: /laundries
 Allow: /order-parts
 Allow: /city/*
 Allow: /brand/*
+Allow: /evakuatori
+Allow: /evakuatori/*
+Allow: /servisi
+Allow: /servisi/*
+Allow: /en
 
 # Allow detail pages
 Allow: /service/*
@@ -41,6 +46,14 @@ Disallow: /add-listing
 Disallow: /add-service
 Disallow: /book
 Disallow: /s/
+
+# Block faceted brand-filter query permutations to save crawl budget
+Disallow: /category/*?brands=
+Disallow: /category/*&brands=
+Disallow: /city/*?brands=
+Disallow: /services*?brands=
+Disallow: /*?brands=
+Disallow: /*&brands=
 
 # Sitemap location (RankMath-style index)
 Sitemap: https://fixup.ge/sitemap_index.xml

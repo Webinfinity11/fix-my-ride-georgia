@@ -83,9 +83,22 @@ function getSolutionRoutes() {
         .map((m) => { try { return new URL(m[1]).pathname; } catch { return null; } })
         .filter(Boolean)
     )];
-    // Prioritize /servisi/:slug and /evakuatori/:city ahead of the 380+ model matrix
-    const highIntent = paths.filter((p) => p.startsWith('/servisi/') || p.startsWith('/evakuatori/'));
-    const remainder = paths.filter((p) => !p.startsWith('/servisi/') && !p.startsWith('/evakuatori/'));
+    // Prioritize /servisi/:slug, /evakuatori/:city, /en and the 48 parent model hubs
+    // ahead of the deeper 336 model×service permutations so parent hubs always get static HTML.
+    const highIntent = paths.filter(
+      (p) =>
+        p.startsWith('/servisi/') ||
+        p.startsWith('/evakuatori/') ||
+        p === '/en' ||
+        /^\/brand\/[^/]+\/model\/[^/]+$/.test(p),
+    );
+    const remainder = paths.filter(
+      (p) =>
+        !p.startsWith('/servisi/') &&
+        !p.startsWith('/evakuatori/') &&
+        p !== '/en' &&
+        !/^\/brand\/[^/]+\/model\/[^/]+$/.test(p),
+    );
     return { highIntent, remainder };
   } catch {
     return { highIntent: [], remainder: [] };

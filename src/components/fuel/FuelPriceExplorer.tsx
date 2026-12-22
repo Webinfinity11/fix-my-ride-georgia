@@ -3,7 +3,7 @@ import HorizontalScroll from "./HorizontalScroll";
 import { Link } from "react-router-dom";
 import { fuelLandingPath, fuelLandingPages } from "@/lib/fuelLandingPages";
 import { fuelTier } from "@/lib/fuelTypes";
-import { lazy, Suspense, useMemo, useState } from "react";
+import { lazy, Suspense, startTransition, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import type { FuelImporter } from "@/hooks/useFuelImporters";
 const FuelPriceHistory = lazy(() => import("@/components/fuel/FuelPriceHistory"));
@@ -178,7 +178,7 @@ const FuelPriceExplorer = ({ importers, isLoading, isRefetching, onRefresh, init
               <button
                 key={t.key}
                 type="button"
-                onClick={() => setSubTab(t.key)}
+                onClick={() => startTransition(() => setSubTab(t.key))}
                 className={cn(
                   "shrink-0 h-8 px-3 rounded-full text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition",
                   active ? "bg-foreground text-background" : "text-muted-foreground hover:text-foreground hover:bg-muted/70",

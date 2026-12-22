@@ -117,13 +117,6 @@ export const generateStructuredData = (type: string, data: any) => {
           price: data.offers.price || "Price on request",
           priceCurrency: "GEL",
           availability: "https://schema.org/InStock"
-        } : undefined,
-        aggregateRating: data.aggregateRating ? {
-          "@type": "AggregateRating",
-          ratingValue: data.aggregateRating.ratingValue,
-          reviewCount: data.aggregateRating.reviewCount,
-          bestRating: 5,
-          worstRating: 1
         } : undefined
       };
 
@@ -153,14 +146,7 @@ export const generateStructuredData = (type: string, data: any) => {
           },
           price: offer.price,
           priceCurrency: "GEL"
-        })) : undefined,
-        aggregateRating: data.aggregateRating ? {
-          "@type": "AggregateRating",
-          ratingValue: data.aggregateRating.ratingValue,
-          reviewCount: data.aggregateRating.reviewCount,
-          bestRating: 5,
-          worstRating: 1
-        } : undefined
+        })) : undefined
       };
 
     default:
@@ -222,10 +208,10 @@ export const generateProductStructuredData = (service: any) => {
         "name": service.mechanic?.name || "ხელოსანი"
       }
     },
-    "aggregateRating": service.rating ? {
+    "aggregateRating": service.rating && service.review_count > 0 ? {
       "@type": "AggregateRating",
       "ratingValue": service.rating,
-      "reviewCount": service.review_count || 0,
+      "reviewCount": service.review_count,
       "bestRating": 5,
       "worstRating": 1
     } : undefined,

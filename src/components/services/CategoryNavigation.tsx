@@ -57,7 +57,7 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
         {/* The arrows sit on the edges of the cards, centred on the pictures. */}
         {canPrevious && <Button type="button" variant="outline" size="icon" className={`${arrowClass} left-1`} aria-label="წინა კატეგორიები" onClick={() => scroll(-1)}><ChevronLeft className="h-4 w-4" /></Button>}
         {canNext && <Button type="button" variant="outline" size="icon" className={`${arrowClass} right-1`} aria-label="შემდეგი კატეგორიები" onClick={() => scroll(1)}><ChevronRight className="h-4 w-4" /></Button>}
-        <div ref={track} className={`relative flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-3 pt-1 sm:gap-3${twoRows ? " max-sm:grid max-sm:grid-flow-col max-sm:grid-rows-2 max-sm:auto-cols-[31%]" : ""}`} style={{ scrollbarWidth: "thin" }}>
+        <div ref={track} className={`relative flex gap-2 overflow-x-auto overscroll-x-contain px-1 pb-2 pt-1 sm:gap-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden${twoRows ? " max-sm:grid max-sm:grid-flow-col max-sm:grid-rows-2 max-sm:auto-cols-[31%]" : ""}`}>
           <a href={cataloguePath({ citySlug, brands: selectedBrands })} rel={citySlug && selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === "all" ? active : undefined} aria-current={selectedCategory === "all" ? "page" : undefined} className={cardClass(selectedCategory === "all")}>
             <span className="flex aspect-[4/3] items-center justify-center bg-primary/5"><LayoutGrid aria-hidden="true" className="h-8 w-8 text-primary" /></span>
             <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight">ყველა სერვისი</span>

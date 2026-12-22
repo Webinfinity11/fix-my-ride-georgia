@@ -1,10 +1,10 @@
 import { Link } from "react-router-dom";
-import { useState } from 'react';
+import { memo, startTransition, useState } from 'react';
 import type { FuelImporter } from '@/hooks/useFuelImporters';
 
 import FuelCompanyLogo from "./FuelCompanyLogo";
 
-function CompanyCard({ company, initialSelfService }: { company: FuelImporter; initialSelfService: boolean }) {
+const CompanyCard = memo(function CompanyCard({ company, initialSelfService }: { company: FuelImporter; initialSelfService: boolean }) {
   const [selfService, setSelfService] = useState(initialSelfService);
   const products = (company.fuelPrices ?? []).filter(fuel => Number.isFinite(fuel.price) && fuel.price > 0);
   const hasSelfService = products.some(fuel => typeof fuel.selfServicePrice === 'number' && fuel.selfServicePrice > 0);
@@ -16,7 +16,7 @@ function CompanyCard({ company, initialSelfService }: { company: FuelImporter; i
       {company.sourceUrl?.startsWith('https://priceshub.ge/') && <a href={company.sourceUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-muted-foreground underline">წყარო</a>}
     </div>
     {hasSelfService && <div className="flex gap-1 p-2 bg-muted/40" role="group" aria-label={`${company.name} — ტარიფი`}>
-      {[false, true].map(value => <button key={String(value)} type="button" aria-pressed={selfService === value} onClick={() => setSelfService(value)} className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full border px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${selfService === value ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-background text-muted-foreground border-transparent hover:border-border'}`}> {selfService === value && <span aria-hidden="true">✓</span>}{value ? 'თვითმომსახურება' : 'სტანდარტული'}</button>)}
+      {[false, true].map(value => <button key={String(value)} type="button" aria-pressed={selfService === value} onClick={() => startTransition(() => setSelfService(value))} className={`flex-1 inline-flex items-center justify-center gap-1 rounded-full border px-2 py-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 ${selfService === value ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-background text-muted-foreground border-transparent hover:border-border'}`}> {selfService === value && <span aria-hidden="true">✓</span>}{value ? 'თვითმომსახურება' : 'სტანდარტული'}</button>)}
     </div>}
     <div className="px-3 py-3">
       <div className="grid grid-cols-[1fr_60px_64px] gap-2 px-2 pb-2 text-[10px] text-muted-foreground"><span>საწვავი</span><span className="text-center">მახასიათებელი</span><span className="text-right">ფასი, ₾</span></div>
@@ -26,7 +26,7 @@ function CompanyCard({ company, initialSelfService }: { company: FuelImporter; i
       {company.lastUpdated && Number.isFinite(Date.parse(company.lastUpdated)) && <p className="text-[10px] text-muted-foreground mt-3">მიღებულია: <time dateTime={company.lastUpdated}>{new Date(company.lastUpdated).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })}</time></p>}
     </div>
   </article>;
-}
+});
 
 export default function FuelCompanyPrices({ importers, initialSelfService = false }: { importers: FuelImporter[]; initialSelfService?: boolean }) {
   if (!importers.some(company => company.fuelPrices?.length)) return null;

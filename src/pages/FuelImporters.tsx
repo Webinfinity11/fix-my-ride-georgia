@@ -11,7 +11,7 @@ import FuelCompanyPrices from "@/components/fuel/FuelCompanyPrices";
 import FuelPriceExplorer from "@/components/fuel/FuelPriceExplorer";
 import Layout from "@/components/layout/Layout";
 import SEOHead from "@/components/seo/SEOHead";
-import { BreadcrumbSchema } from "@/components/seo/StructuredData";
+import { BreadcrumbSchema, FAQSchema } from "@/components/seo/StructuredData";
 import { StaticPageSeoBlock } from "@/components/seo/StaticPageSeoBlock";
 import { FUEL_IMPORTERS_CONTENT } from "@/utils/staticPagesSeoContent";
 import NotFound from "./NotFound";
@@ -69,11 +69,31 @@ const FuelImporters = () => {
   const priceHook = cheapestOffer ? ` (${cheapestOffer.price.toFixed(2)}₾-დან)` : '';
   const canonicalUrl = `https://fixup.ge${topic ? `/fuel-prices/${slug}` : "/fuel-importers"}`;
   const seoTitle = topic
-    ? `${heading}${priceHook} — ფასების შედარება დღეს | FixUp`
-    : `საწვავის ფასები დღეს${priceHook} — ბენზინი, დიზელი, გაზი (Live შედარება) | FixUp`;
+    ? `${heading}${priceHook} — ბენზინის, დიზელის და გაზის ტარიფები დღეს | FixUp`
+    : `საწვავის ფასები დღეს${priceHook} — ბენზინის ფასი, დიზელი, გაზი (Live შედარება) | FixUp`;
+  const topThreeSummary = pricedOffers
+    .slice(0, 3)
+    .map((o) => `${o.company} (${o.fuelType}): ${o.price.toFixed(2)}₾`)
+    .join(" · ");
   const seoDescription = cheapestOffer
-    ? `${heading}: ყველაზე დაბალი ფასი ${cheapestOffer.price.toFixed(2)}₾ (${cheapestOffer.company}). შეადარეთ სოკარი (Socar), ვისოლი (Wissol), რომპეტროლი (Rompetrol), გალფი (Gulf), ლუკოილი (Lukoil), პორტალი (Portal), ქონექთი (Connect) — სტანდარტული და თვითმომსახურების ტარიფები დღეს.`
+    ? `${heading} დღეს: ${topThreeSummary}. შეადარეთ რომპეტროლის, გალფის, ვისოლის, სოკარის, ლუკოილის, პორტალის და ქონექთის ფასები ლაივში (სტანდარტული და თვითმომსახურება).`
     : `${heading} — შეადარეთ ბენზინის, დიზელის, LPG და CNG გაზის ფასები კომპანიების მიხედვით: სოკარი, ვისოლი, რომპეტროლი, გალფი, ლუკოილი, პორტალი, ქონექთი.`;
+  const topicFaqs = topic
+    ? [
+        {
+          question: `რა ღირს ${topic.name} დღეს საქართველოში?`,
+          answer: cheapestOffer
+            ? `დღევანდელი მონაცემებით (${topic.name}), ყველაზე დაბალი ფასია ${cheapestOffer.price.toFixed(2)} ₾/ლ (${cheapestOffer.company} — ${cheapestOffer.fuelType}). ცხრილში შეგიძლიათ შეადაროთ ყველა ქსელური ბრენდის მიმდინარე ტარიფი.`
+            : `${topic.name} FixUp-ზე ახლდება ყოველდღიურად საქართველოს ძირითადი საწვავის იმპორტიორი კომპანიების ოფიციალური მონაცემების მიხედვით.`,
+        },
+        {
+          question: `რომელ კომპანიას აქვს ყველაზე იაფი ${topic.name}?`,
+          answer: topThreeSummary
+            ? `ამ წუთის ყველაზე დაბალი შეთავაზებებია: ${topThreeSummary}. გაითვალისწინეთ, რომ თვითმომსახურების სადგურებზე მოქმედებს დამატებითი შეღავათი.`
+            : `ყველაზე დაბალი ფასის სანახავად იხილეთ ზემოთ მოცემული შედარების რეიტინგი, სადაც კომპანიები დალაგებულია ფასის ზრდადობით.`,
+        },
+      ]
+    : [];
   const breadcrumbs = [
     { name: 'მთავარი', url: 'https://fixup.ge/' },
     { name: 'საწვავის ფასები', url: 'https://fixup.ge/fuel-importers' },
@@ -90,6 +110,7 @@ const FuelImporters = () => {
         keywords="საწვავის ფასები დღეს, ბენზინის ფასი დღეს, ბენზინის ფასები, დიზელის ფასი, თხევადი გაზის ფასი, საწვავის ფასები live, საწვავის ფასები საქართველოში, sawvavis fasebi, sacvavis pasebi, benzinis fasi, რომპეტროლის ფასები, გალფის ფასები, ვისოლის ფასები, სოკარის ფასები, პორტალის ფასები, ქონექთის ფასები, SOCAR, WISSOL, GULF, ROMPETROL, LUKOIL, PORTAL, CONNECT"
       />
       <BreadcrumbSchema items={breadcrumbs} />
+      {topicFaqs.length > 0 && <FAQSchema faqs={topicFaqs} />}
 
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={80} />
 
@@ -131,9 +152,9 @@ const FuelImporters = () => {
         />
         <FuelCompanyLinks />
         <FuelCompanyPrices key={`${pathname}-companies`} importers={importers} />
-        <details className="group mt-5 rounded-xl border bg-card">
+        <details open className="group mt-5 rounded-xl border bg-card">
           <summary className="cursor-pointer list-none px-4 py-3 text-sm font-semibold flex justify-between gap-3">
-            <span>ყველა პროდუქტის ფასები</span><span className="text-primary group-open:hidden">მეტის ნახვა +</span><span className="text-primary hidden group-open:inline">დამალვა −</span>
+            <span>{topic?.name ?? 'საწვავის ფასები დღეს'} — სრული საფასო ცხრილი (₾/ლ)</span><span className="text-primary group-open:hidden">ცხრილის გახსნა +</span><span className="text-primary hidden group-open:inline">დამალვა −</span>
           </summary>
         <section className="p-4 border-t" aria-label="საწვავის ფასების ცხრილი">
           <h2 className="text-xl font-bold mb-3">{topic?.name ?? 'საწვავის ფასები'} — ბრენდების მიხედვით</h2>

@@ -3,7 +3,8 @@ import { categorySlug } from './model-routes.mjs';
 import { servicePath } from './service-prerender.mjs';
 const districts = new Map([...readFileSync(new URL('../src/utils/districts.ts',import.meta.url),'utf8').matchAll(/slug:\s*'([^']+)',\s*name:\s*'([^']+)'/g)].map(m=>[m[2],m[1]]));
 export function serviceIndexable(service) {
- return service.is_active !== false && Boolean(service.name?.trim()) && service.category_id != null && ((service.description?.trim().length || 0) >= 20 || (Array.isArray(service.photos) && service.photos.length > 0));
+ const name = service.name?.trim() || '';
+ return service.is_active !== false && Boolean(name) && service.category_id != null && ((service.description?.trim().length || 0) >= 20 || (Array.isArray(service.photos) && service.photos.length > 0) || name.length >= 28);
 }
 export function catalogueRoutes(services,categories) {
  const active=services.filter(s=>s.is_active!==false);

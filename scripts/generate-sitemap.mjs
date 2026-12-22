@@ -90,11 +90,12 @@ const MIN_DESCRIPTION_LEN = 20;
 
 function isServiceIndexable(s) {
   if (s.is_active === false) return false;
-  if (!(s.name || '').trim()) return false;
+  const name = (s.name || '').trim();
+  if (!name) return false;
   if (s.category_id == null) return false;
   const desc = (s.description || '').trim();
   const photoCount = Array.isArray(s.photos) ? s.photos.length : 0;
-  if (desc.length < MIN_DESCRIPTION_LEN && photoCount === 0) return false;
+  if (desc.length < MIN_DESCRIPTION_LEN && photoCount === 0 && name.length < 28) return false;
   return true;
 }
 

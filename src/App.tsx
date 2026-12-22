@@ -60,6 +60,7 @@ const OrderParts = lazy(() => import("./pages/OrderParts"));
 const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const EvacuatorLanding = lazy(() => import("./pages/EvacuatorLanding"));
 const SeoSolutionLanding = lazy(() => import("./pages/SeoSolutionLanding"));
+const EnglishServiceLanding = lazy(() => import("./pages/EnglishServiceLanding"));
 
 
 
@@ -111,6 +112,7 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                   <Route path="/evakuatori/:citySlug" element={<EvacuatorLanding />} />
                   <Route path="/servisi" element={<SeoSolutionLanding />} />
                   <Route path="/servisi/:topicSlug" element={<SeoSolutionLanding />} />
+                  <Route path="/en" element={<EnglishServiceLanding />} />
                   <Route path="/privacy-policy" element={<PrivacyPolicy />} />
                   <Route path="/vip" element={<Vip />} />
                   <Route path="/s/:code" element={<SmsLink />} />

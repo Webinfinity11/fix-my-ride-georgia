@@ -2008,10 +2008,6 @@
     "target": "/service/493-skoda-audi-volkswagen-markis-avtomobilebis-diagnostika-litsenzirebuli-programit"
   },
   {
-    "path": "/service/494",
-    "target": "/service/494-samukhruche-khundebis-shetsvla"
-  },
-  {
     "path": "/service/496",
     "target": "/service/496-eleqtro-diagnostika"
   },
@@ -2816,8 +2812,40 @@
     "target": "/service/666-toiota-chr-karobkis-sheketeba"
   },
   {
+    "path": "/service/668",
+    "target": "/service/668-perados-gadakvra-plitis-aghdgena-makhavikis-remonti"
+  },
+  {
+    "path": "/service/668-perados-gadakvra-plitis-aghdgena-makhavikis-remont",
+    "target": "/service/668-perados-gadakvra-plitis-aghdgena-makhavikis-remonti"
+  },
+  {
     "path": "/service/67",
     "target": "/service/67-plasmasis-aghdgeniti-samushaoebi"
+  },
+  {
+    "path": "/service/670",
+    "target": "/service/670-kompiuteruli-diagnostika-adgilze-mosvlit"
+  },
+  {
+    "path": "/service/671",
+    "target": "/service/671-kompiuteruli-diagnostika-adgilze-mosvlit"
+  },
+  {
+    "path": "/service/671-kompiuteruli-diagnostika-adgilze-mosvlit-1",
+    "target": "/service/671-kompiuteruli-diagnostika-adgilze-mosvlit"
+  },
+  {
+    "path": "/service/672",
+    "target": "/service/672-gadatsemate-kolopebi"
+  },
+  {
+    "path": "/service/673",
+    "target": "/service/673-tsqlis-sistemis-gamoretskhva"
+  },
+  {
+    "path": "/service/673-tsqlis-sistemis-gamoretskhva-2",
+    "target": "/service/673-tsqlis-sistemis-gamoretskhva"
   },
   {
     "path": "/service/68",
@@ -3764,6 +3792,10 @@
     "target": "/service/565-gadatsemata-kolopshi-zetis-shetsvla-apomotors-shi"
   },
   {
+    "path": "/service/gadatsemate-kolopebi",
+    "target": "/service/672-gadatsemate-kolopebi"
+  },
+  {
     "path": "/service/gamonabolqvis-shemotsmeba",
     "target": "/service/188-gamonabolqvis-shemotsmeba"
   },
@@ -3898,6 +3930,14 @@
   {
     "path": "/service/kompiuteruli-diagnostika-adgilze-misvlit",
     "target": "/service/38-kompiuteruli-diagnostika-adgilze-misvlit"
+  },
+  {
+    "path": "/service/kompiuteruli-diagnostika-adgilze-mosvlit",
+    "target": "/service/670-kompiuteruli-diagnostika-adgilze-mosvlit"
+  },
+  {
+    "path": "/service/kompiuteruli-diagnostika-adgilze-mosvlit-1",
+    "target": "/service/671-kompiuteruli-diagnostika-adgilze-mosvlit"
   },
   {
     "path": "/service/kompiuteruli-diagnostika-leader-motors-shi",
@@ -4138,6 +4178,10 @@
   {
     "path": "/service/perados-gadakvra-plitis-aghdgena-khadaviki",
     "target": "/service/623-perados-gadakvra-plitis-aghdgena-khadaviki"
+  },
+  {
+    "path": "/service/perados-gadakvra-plitis-aghdgena-makhavikis-remont",
+    "target": "/service/668-perados-gadakvra-plitis-aghdgena-makhavikis-remonti"
   },
   {
     "path": "/service/plasmasis-aghdgena",
@@ -4405,7 +4449,7 @@
   },
   {
     "path": "/service/samukhruche-khundebis-shetsvla",
-    "target": "/category/savali-natsilis-sheketeba"
+    "target": "/service/153-samukhruche-khundebis-shetsvla"
   },
   {
     "path": "/service/samukhruche-khundebis-shetsvla-adgilze-shedzena",
@@ -4894,6 +4938,10 @@
   {
     "path": "/service/tsqlis-sistemis-gamoretskhva-1",
     "target": "/service/508-tsqlis-sistemis-gamoretskhva"
+  },
+  {
+    "path": "/service/tsqlis-sistemis-gamoretskhva-2",
+    "target": "/service/673-tsqlis-sistemis-gamoretskhva"
   },
   {
     "path": "/service/tsqlis-sistemis-gasuftaveba",
@@ -6090,14 +6138,6 @@
   {
     "path": "/mechanic/259-259-vag-motors",
     "target": "/mechanic/259-vag-motors"
-  },
-  {
-    "path": "/mechanic/261",
-    "target": "/mechanic/261-alik-oganesiani"
-  },
-  {
-    "path": "/mechanic/261-261-alik-oganesiani",
-    "target": "/mechanic/261-alik-oganesiani"
   },
   {
     "path": "/mechanic/268",

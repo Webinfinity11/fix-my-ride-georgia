@@ -45,7 +45,7 @@ export default function HorizontalFilterChoices({ items, selected, onToggle, lab
   };
   return (
     <div className="relative w-full min-w-0" role="group" aria-label={label}>
-      <div ref={track} className="relative flex gap-2 overflow-x-auto overscroll-x-contain rounded-lg p-1" style={{ scrollbarWidth: "thin" }}>
+      <div ref={track} className="relative flex min-h-12 items-center gap-2 overflow-x-auto overscroll-x-contain rounded-lg p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {items.map(item => {
           const href = getHref?.(item);
           const selectedItem = selected.includes(item);
