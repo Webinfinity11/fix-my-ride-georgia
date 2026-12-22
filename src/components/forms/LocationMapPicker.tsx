@@ -138,8 +138,20 @@ const LocationMapPicker = ({
 
     markerRef.current = marker;
 
+    // Ensure tiles fill the container when mounted inside lazy/NearViewport containers
+    const invalidate = () => mapInstanceRef.current?.invalidateSize();
+    const t1 = window.setTimeout(invalidate, 60);
+    const t2 = window.setTimeout(invalidate, 300);
+    const ro = typeof ResizeObserver !== "undefined" && mapRef.current
+      ? new ResizeObserver(() => invalidate())
+      : null;
+    if (ro && mapRef.current) ro.observe(mapRef.current);
+
     // Cleanup
     return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      ro?.disconnect();
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;

@@ -100,7 +100,11 @@ export function StaticPageSeoBlock({
                     <span className="flex-shrink-0 h-7 w-7 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
                       {i + 1}
                     </span>
-                    <span className="text-sm md:text-base">{tip}</span>
+                    {tip.includes("<a ") ? (
+                      <span className="text-sm md:text-base" dangerouslySetInnerHTML={{ __html: tip }} />
+                    ) : (
+                      <span className="text-sm md:text-base">{tip}</span>
+                    )}
                   </li>
                 ))}
               </ol>

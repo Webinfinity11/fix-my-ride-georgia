@@ -1,7 +1,8 @@
-import { FuelStation, getFuelStationColor, getFuelStationLogo, fuelTypeLabels, serviceLabels } from "@/types/fuelStation";
+import { FuelStation, getFuelStationColor, getFuelStationLogo, getFuelTypeLabel, formatStationName } from "@/types/fuelStation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Clock, Phone, Store, Droplets, CircleDot, Banknote } from "lucide-react";
+import { MapPin, Clock, Store, Droplets, CircleDot, Banknote } from "lucide-react";
+import { useLanguage } from "@/i18n/useLanguage";
 
 interface FuelStationCardProps {
   station: FuelStation;
@@ -10,8 +11,13 @@ interface FuelStationCardProps {
 }
 
 export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCardProps) => {
+  const { lang, translateCity } = useLanguage();
   const brandColor = getFuelStationColor(station.brand);
   const logo = getFuelStationLogo(station.brand);
+  const displayName = formatStationName(station.name, station.brand, lang);
+  const stationAlt =
+    lang === 'en' ? `${station.brand} Gas Station` : lang === 'ru' ? `АЗС ${station.brand}` : `${station.brand} საწვავის სადგური`;
+  const openLabel = lang === 'en' ? 'Open' : lang === 'ru' ? 'Открыто' : 'გახსნილია';
   
   const activeFuelTypes = Object.entries(station.fuel_types)
     .filter(([_, available]) => available)
@@ -24,9 +30,13 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
   const formatAddress = () => {
     if (!station.address) return null;
     const parts = [];
-    if (station.address.street) parts.push(station.address.street);
+    if (station.address.street && (lang === 'ka' || !/[ა-ჰ]/.test(station.address.street))) {
+      parts.push(station.address.street);
+    }
     if (station.address.housenumber) parts.push(station.address.housenumber);
-    if (station.address.city) parts.push(station.address.city);
+    if (station.address.city) {
+      parts.push(lang === 'ka' ? station.address.city : translateCity(station.address.city));
+    }
     return parts.join(', ') || null;
   };
 
@@ -47,7 +57,7 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
             {logo ? (
               <img 
                 src={logo} 
-                alt={`${station.brand} საწვავის სადგური`}
+                alt={stationAlt}
                 width={48}
                 height={48}
                 loading="lazy"
@@ -66,7 +76,7 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
           {/* Content */}
           <div className="flex-1 min-w-0">
             <h3 className="font-semibold text-sm line-clamp-1">
-              {station.name}
+              {displayName}
             </h3>
             
             {formatAddress() && (
@@ -88,7 +98,7 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
                     color: brandColor,
                   }}
                 >
-                  {fuelTypeLabels[type] || type}
+                  {getFuelTypeLabel(type, lang)}
                 </Badge>
               ))}
             </div>
@@ -98,7 +108,7 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
               {station.opening_hours && (
                 <div className="flex items-center gap-1">
                   <Clock className="w-3 h-3" />
-                  <span>{station.opening_hours === '24/7' ? '24/7' : 'გახსნილია'}</span>
+                  <span>{station.opening_hours === '24/7' ? '24/7' : openLabel}</span>
                 </div>
               )}
               
@@ -120,8 +130,12 @@ export const FuelStationCard = ({ station, isSelected, onClick }: FuelStationCar
 
 // Mobile version for bottom sheet
 export const MobileFuelStationCard = ({ station, isSelected, onClick }: FuelStationCardProps) => {
+  const { lang } = useLanguage();
   const brandColor = getFuelStationColor(station.brand);
   const logo = getFuelStationLogo(station.brand);
+  const displayName = formatStationName(station.name, station.brand, lang);
+  const stationAlt =
+    lang === 'en' ? `${station.brand} Gas Station` : lang === 'ru' ? `АЗС ${station.brand}` : `${station.brand} საწვავის სადგური`;
   
   const activeFuelTypes = Object.entries(station.fuel_types)
     .filter(([_, available]) => available)
@@ -141,7 +155,7 @@ export const MobileFuelStationCard = ({ station, isSelected, onClick }: FuelStat
         {logo ? (
           <img 
             src={logo} 
-            alt={`${station.brand} საწვავის სადგური`}
+            alt={stationAlt}
             width={40}
             height={40}
             loading="lazy"
@@ -158,7 +172,7 @@ export const MobileFuelStationCard = ({ station, isSelected, onClick }: FuelStat
       </div>
       
       <div className="flex-1 min-w-0">
-        <h4 className="font-medium text-sm line-clamp-1">{station.name}</h4>
+        <h4 className="font-medium text-sm line-clamp-1">{displayName}</h4>
         <div className="flex flex-wrap gap-1 mt-1">
           {activeFuelTypes.slice(0, 3).map((type) => (
             <Badge 
@@ -166,7 +180,7 @@ export const MobileFuelStationCard = ({ station, isSelected, onClick }: FuelStat
               variant="secondary"
               className="text-[9px] px-1 py-0"
             >
-              {fuelTypeLabels[type] || type}
+              {getFuelTypeLabel(type, lang)}
             </Badge>
           ))}
           {activeFuelTypes.length > 3 && (

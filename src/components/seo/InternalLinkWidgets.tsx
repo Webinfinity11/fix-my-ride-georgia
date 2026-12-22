@@ -16,6 +16,9 @@ import { formatDate } from '@/utils/blogHelpers';
 import type { BlogPost } from '@/hooks/useBlogPosts';
 import { mergeEditorialBlogPosts } from '@/data/editorial-blog-posts';
 import { useLanguage } from '@/i18n/useLanguage';
+import { useServiceTranslationsMap } from '@/i18n/serviceTranslations';
+import { SEO_SOLUTIONS } from '@/data/seo-solutions';
+import { getLocalizedSolution } from '@/i18n/solutionTranslations';
 
 /**
  * Reusable internal-linking widgets for SEO. Each widget self-fetches its data,
@@ -27,8 +30,10 @@ import { useLanguage } from '@/i18n/useLanguage';
 /* -------------------- Related Blog Posts (for service pages) -------------------- */
 
 export function RelatedBlogPosts({ limit = 3 }: { limit?: number }) {
+  const { lang, lPath } = useLanguage();
   const { data: posts, isLoading } = useQuery({
     queryKey: ['related-blog-posts', limit],
+    enabled: lang === 'ka',
     queryFn: async () => {
       const { data, error } = await supabase
         .from('blog_posts')
@@ -41,6 +46,41 @@ export function RelatedBlogPosts({ limit = 3 }: { limit?: number }) {
     },
     staleTime: 1000 * 60 * 10,
   });
+
+  // On /en/* and /ru/*, render localized 24/7 & specialized service guides instead of Georgian-only blog cards
+  if (lang !== 'ka') {
+    const guides = SEO_SOLUTIONS.slice(0, 6);
+    return (
+      <section className={`${catalogueContainerClassName} my-10 md:my-12`}>
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <h2 className="text-xl md:text-2xl font-bold">
+            {lang === 'en' ? 'Popular 24/7 & Specialized Service Guides' : 'Популярные спецсервисы и автопомощь 24/7'}
+          </h2>
+          <Link to={lPath('/servisi')} className="text-sm text-primary hover:underline flex items-center gap-1">
+            {lang === 'en' ? 'All 50+ services' : 'Все 50+ спецсервисов'} <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+          {guides.map((g) => {
+            const loc = getLocalizedSolution(g, lang);
+            return (
+              <Link
+                key={g.slug}
+                to={lPath(`/servisi/${g.slug}`)}
+                className="rounded-xl border bg-card p-4 transition hover:border-primary hover:shadow-xs"
+              >
+                <span className="text-xs font-semibold text-primary">
+                  {loc.badge} • {loc.priceHint}
+                </span>
+                <h3 className="mt-1 text-sm font-bold text-foreground">{loc.shortTitle}</h3>
+                <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{loc.intro}</p>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -298,6 +338,8 @@ export function MechanicOtherServices({
   excludeServiceId: number;
   limit?: number;
 }) {
+  const { lang, lPath } = useLanguage();
+  const transMap = useServiceTranslationsMap(lang);
   const { data: services, isLoading } = useQuery({
     queryKey: ['mechanic-other-services', mechanicId, excludeServiceId, limit],
     queryFn: async () => {
@@ -319,19 +361,28 @@ export function MechanicOtherServices({
   if (isLoading || !services || services.length === 0) return null;
 
   const serviceUrl = (s: LiteService) => {
-    return `/service/${createServiceSlug(s.id, s.name)}`;
+    return lPath(`/service/${createServiceSlug(s.id, s.name)}`);
+  };
+
+  const getDisplayTitle = (s: LiteService) => {
+    if (lang === 'ka') return s.name;
+    const entry = transMap?.[String(s.id)];
+    if (lang === 'en' && entry?.name_en) return entry.name_en;
+    if (lang === 'ru' && entry?.name_ru) return entry.name_ru;
+    return s.name;
   };
 
   const renderCard = (s: LiteService) => {
     const photo = Array.isArray(s.photos)
       ? s.photos.find((p) => typeof p === 'string' && p.startsWith('http'))
       : null;
+    const title = getDisplayTitle(s);
     return (
       <Link to={serviceUrl(s)} className="block h-full">
         <Card className="overflow-hidden h-full hover:shadow-md transition-shadow">
           {photo ? (
             <div className="aspect-[4/3] overflow-hidden bg-muted">
-              <LazyImage src={getOptimizedImageUrl(photo, 400, 300, 70, { cropToFit: true })} alt={s.name} className="h-full w-full object-cover" />
+              <LazyImage src={getOptimizedImageUrl(photo, 400, 300, 70, { cropToFit: true })} alt={title} className="h-full w-full object-cover" />
             </div>
           ) : (
             <div className="aspect-[4/3] flex items-center justify-center bg-muted">
@@ -339,7 +390,7 @@ export function MechanicOtherServices({
             </div>
           )}
           <div className="p-3">
-            <h3 className="text-sm font-medium line-clamp-2">{s.name}</h3>
+            <h3 className="text-sm font-medium line-clamp-2">{title}</h3>
             {s.rating ? (
               <div className="flex items-center gap-0.5 text-xs text-muted-foreground mt-1">
                 <Star className="h-3 w-3 fill-secondary text-secondary" />
@@ -354,7 +405,13 @@ export function MechanicOtherServices({
 
   return (
     <section className="mt-12">
-      <h2 className="text-2xl font-bold mb-6">ამ ხელოსნის სხვა სერვისები</h2>
+      <h2 className="text-2xl font-bold mb-6">
+        {lang === 'en'
+          ? 'Other Services by This Mechanic'
+          : lang === 'ru'
+            ? 'Другие услуги этого мастера'
+            : 'ამ ხელოსნის სხვა სერვისები'}
+      </h2>
 
       {/* Mobile: swipeable carousel (avoids a tall stacked grid). Two cards
           fit with the next one peeking at ~45% width. */}

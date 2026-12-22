@@ -142,9 +142,17 @@ export default function Footer() {
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex w-fit items-center gap-3 rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400"
-            title="საიტის დამზადება — INFINITY"
+            title={
+              lang === "en"
+                ? "Web Development — INFINITY"
+                : lang === "ru"
+                  ? "Разработка сайта — INFINITY"
+                  : "საიტის დამზადება — INFINITY"
+            }
           >
-            <span className="text-xs text-slate-300">საიტის დამზადება</span>
+            <span className="text-xs text-slate-300">
+              {lang === "en" ? "Website by" : lang === "ru" ? "Разработка сайта" : "საიტის დამზადება"}
+            </span>
             <img
               src="/images/partners/infinity-card.png"
               alt="INFINITY solutions"

@@ -68,6 +68,7 @@ import { getOptimizedImageUrl } from "@/utils/imageCompression";
 import type { ServiceType } from "@/types/service";
 import { readServiceSnapshot } from "@/lib/serviceSnapshot";
 import { useLanguage } from "@/i18n/useLanguage";
+import { transliterateGeorgianName } from "@/i18n/translations";
 import { useServiceTranslation } from "@/i18n/serviceTranslations";
 
 const ServiceDetail = () => {
@@ -894,8 +895,17 @@ const ServiceDetail = () => {
         const hasPhotos = photos.length > 0;
         const idx = Math.min(activeImg, Math.max(0, photos.length - 1));
         const priceDisplay = formatPrice(service.price_from, service.price_to);
-        const mechName = `${service.mechanic.first_name} ${service.mechanic.last_name}`.trim();
-        const initials = `${service.mechanic.first_name?.charAt(0) || ""}${service.mechanic.last_name?.charAt(0) || ""}`.toUpperCase();
+        const rawMechName = `${service.mechanic.first_name} ${service.mechanic.last_name}`.trim();
+        const mechName = lang === "ka" ? rawMechName : transliterateGeorgianName(rawMechName, lang);
+        const initials =
+          lang === "ka"
+            ? `${service.mechanic.first_name?.charAt(0) || ""}${service.mechanic.last_name?.charAt(0) || ""}`.toUpperCase()
+            : mechName
+                .split(/\s+/)
+                .slice(0, 2)
+                .map((w) => w.charAt(0))
+                .join("")
+                .toUpperCase();
         const locationText =
           lang === "ka"
             ? [service.city, service.district].filter(Boolean).join(" · ") || "მდებარეობა შეთანხმებით"
@@ -946,7 +956,7 @@ const ServiceDetail = () => {
                   style={{ maskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)" }}
                 >
                   <h1 className="text-[22px] md:text-[30px] lg:text-[40px] font-bold tracking-[-0.02em] leading-[1.1] text-ink-900 whitespace-nowrap">
-                    {lang === "ka" ? (seoData?.h1_title || service.name) : displayName}<span className="text-accent-500">.</span>
+                    {lang === "ka" ? <>{seoData?.h1_title || service.name}<span className="text-accent-500">.</span></> : displayName}
                   </h1>
                 </div>
                 {lang === "ka" && seoData?.h2_description && (
@@ -978,7 +988,7 @@ const ServiceDetail = () => {
                 <div className="col-span-12 lg:col-span-8">
                   <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border border-ink-200/60 bg-ink-100 shadow-card group">
                     {hasPhotos ? (
-                      <LazyImage priority src={getOptimizedImageUrl(photos[idx], 900, 560, 75)} alt={service.name} className="absolute inset-0 h-full w-full object-cover" />
+                      <LazyImage priority src={getOptimizedImageUrl(photos[idx], 900, 560, 75)} alt={displayName} className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                       <div className="absolute inset-0 grid place-items-center text-ink-300"><Image className="h-14 w-14" /></div>
                     )}
@@ -989,14 +999,14 @@ const ServiceDetail = () => {
                       </div>
                     )}
                     {hasPhotos && (
-                      <button type="button" onClick={() => setLightbox(true)} className="absolute top-3 right-3 h-8 px-3 rounded-pill bg-white/85 hover:bg-white backdrop-blur border border-white/60 text-ink-900 text-[11.5px] font-semibold inline-flex items-center gap-1.5"><Maximize2 className="h-3.5 w-3.5" />გადიდება</button>
+                      <button type="button" onClick={() => setLightbox(true)} className="absolute top-3 right-3 h-8 px-3 rounded-pill bg-white/85 hover:bg-white backdrop-blur border border-white/60 text-ink-900 text-[11.5px] font-semibold inline-flex items-center gap-1.5"><Maximize2 className="h-3.5 w-3.5" />{lang === "en" ? "Zoom" : lang === "ru" ? "Увеличить" : "გადიდება"}</button>
                     )}
                     {photos.length > 1 && (<>
-                      <button type="button" aria-label="წინა ფოტო" onClick={() => setActiveImg(i => (i - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/85 hover:bg-white backdrop-blur border border-white/60 grid place-items-center text-ink-900 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 transition shadow-pop"><ChevronLeft className="h-4 w-4" /></button>
-                      <button type="button" aria-label="შემდეგი ფოტო" onClick={() => setActiveImg(i => (i + 1) % photos.length)} className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/85 hover:bg-white backdrop-blur border border-white/60 grid place-items-center text-ink-900 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 transition shadow-pop"><ChevronRight className="h-4 w-4" /></button>
+                      <button type="button" aria-label={lang === "en" ? "Previous photo" : lang === "ru" ? "Предыдущее фото" : "წინა ფოტო"} onClick={() => setActiveImg(i => (i - 1 + photos.length) % photos.length)} className="absolute left-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/85 hover:bg-white backdrop-blur border border-white/60 grid place-items-center text-ink-900 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 transition shadow-pop"><ChevronLeft className="h-4 w-4" /></button>
+                      <button type="button" aria-label={lang === "en" ? "Next photo" : lang === "ru" ? "Следующее фото" : "შემდეგი ფოტო"} onClick={() => setActiveImg(i => (i + 1) % photos.length)} className="absolute right-3 top-1/2 -translate-y-1/2 h-9 w-9 rounded-full bg-white/85 hover:bg-white backdrop-blur border border-white/60 grid place-items-center text-ink-900 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 transition shadow-pop"><ChevronRight className="h-4 w-4" /></button>
                       <div className="absolute left-3 right-3 bottom-3 flex gap-1.5">
                         {photos.slice(0, 6).map((g, i) => (
-                          <button key={i} type="button" aria-label={`ფოტო ${i + 1}`} onClick={() => setActiveImg(i)} className={`relative flex-1 h-12 rounded-lg overflow-hidden ring-2 transition ${i === idx ? "ring-accent-500" : "ring-white/70 hover:ring-white"}`}>
+                          <button key={i} type="button" aria-label={`${lang === "en" ? "Photo" : lang === "ru" ? "Фото" : "ფოტო"} ${i + 1}`} onClick={() => setActiveImg(i)} className={`relative flex-1 h-12 rounded-lg overflow-hidden ring-2 transition ${i === idx ? "ring-accent-500" : "ring-white/70 hover:ring-white"}`}>
                             <LazyImage deferUntilPaint src={getOptimizedImageUrl(g, 160, 120, 60, { cropToFit: true }) !== g ? getOptimizedImageUrl(g, 160, 120, 60, { cropToFit: true }) : undefined} alt="" className="absolute inset-0 h-full w-full object-cover" />
                             {i !== idx && <span className="absolute inset-0 bg-ink-950/35" />}
                           </button>
@@ -1105,8 +1115,8 @@ const ServiceDetail = () => {
                 {/* Videos */}
                 {service.videos && service.videos.length > 0 && (
                   <div className="rounded-2xl bg-white border border-ink-200/60 p-6">
-                    <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3 inline-flex items-center gap-1.5"><Video className="h-3.5 w-3.5" />ვიდეოები ({service.videos.length})</div>
-                    <ServiceVideoGallery videos={service.videos} serviceName={service.name} />
+                    <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3 inline-flex items-center gap-1.5"><Video className="h-3.5 w-3.5" />{lang === "en" ? "Videos" : lang === "ru" ? "Видео" : "ვიდეოები"} ({service.videos.length})</div>
+                    <ServiceVideoGallery videos={service.videos} serviceName={displayName} />
                   </div>
                 )}
 
@@ -1115,10 +1125,10 @@ const ServiceDetail = () => {
                   <div className="rounded-2xl bg-white border border-ink-200/60 overflow-hidden">
                     <div className="px-6 pt-5 pb-3 flex items-end justify-between gap-3 border-b border-ink-100">
                       <div>
-                        <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500">ლოკაცია</div>
-                        <h3 className="mt-1 text-[18px] font-bold tracking-tight text-ink-900">{locationText}{service.address ? `, ${service.address}` : ""}</h3>
+                        <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500">{lang === "en" ? "Location" : lang === "ru" ? "Локация" : "ლოკაცია"}</div>
+                        <h3 className="mt-1 text-[18px] font-bold tracking-tight text-ink-900">{locationText}{lang === "ka" && service.address ? `, ${service.address}` : ""}</h3>
                       </div>
-                      <button type="button" onClick={handleGetDirections} className="h-9 px-3.5 rounded-pill bg-brand-500 hover:bg-brand-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5">მარშრუტი<ArrowRight className="h-3.5 w-3.5" /></button>
+                      <button type="button" onClick={handleGetDirections} className="h-9 px-3.5 rounded-pill bg-brand-500 hover:bg-brand-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5">{lang === "en" ? "Directions" : lang === "ru" ? "Маршрут" : "მარშრუტი"}<ArrowRight className="h-3.5 w-3.5" /></button>
                     </div>
                     <NearViewport className="h-[300px] md:h-[380px]" fallback={<div className="h-full bg-muted" />}><Suspense fallback={<div className="h-full bg-muted" />}>
                     <LocationMapPicker
@@ -1157,28 +1167,28 @@ const ServiceDetail = () => {
               <aside className="col-span-12 lg:col-span-4">
                 <div className="lg:sticky lg:top-[88px] space-y-3">
                   <div className="rounded-2xl bg-white border border-ink-200/60 p-5">
-                    <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3">გამოაქვეყნა</div>
+                    <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3">{lang === "en" ? "Published by" : lang === "ru" ? "Опубликовал" : "გამოაქვეყნა"}</div>
                     <div className="flex items-center gap-3">
                       <div className="h-12 w-12 rounded-xl bg-brand-500 text-white grid place-items-center text-[15px] font-bold tracking-wider shrink-0">{initials || "?"}</div>
                       <div className="min-w-0 flex-1">
                         <div className="text-[14px] font-bold text-ink-900 truncate">{mechName}</div>
-                        <div className="text-[11.5px] text-ink-500">ხელოსანი{service.city ? ` · ${service.city}` : ""}</div>
+                        <div className="text-[11.5px] text-ink-500">{lang === "en" ? "Mechanic" : lang === "ru" ? "Мастер" : "ხელოსანი"}{localizedCity ? ` · ${lang === "ka" ? service.city : localizedCity}` : ""}</div>
                       </div>
                     </div>
                     {service.mechanic.rating ? (
                       <div className="mt-3 inline-flex items-center gap-1.5 text-[12.5px]">
                         <Star className="h-4 w-4 fill-accent-500 text-accent-500" />
                         <span className="font-bold text-ink-900">{service.mechanic.rating}</span>
-                        <span className="text-ink-500">შეფასება</span>
+                        <span className="text-ink-500">{lang === "en" ? "Rating" : lang === "ru" ? "Рейтинг" : "შეფასება"}</span>
                       </div>
                     ) : null}
                     {hasProfile ? (
-                      <Link to={mechanicHref} className="mt-4 w-full h-10 rounded-btn border border-ink-300 hover:border-ink-900 text-ink-900 text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5">სრული პროფილი<ArrowRight className="h-3.5 w-3.5" /></Link>
+                      <Link to={mechanicHref} className="mt-4 w-full h-10 rounded-btn border border-ink-300 hover:border-ink-900 text-ink-900 text-[12.5px] font-semibold inline-flex items-center justify-center gap-1.5">{lang === "en" ? "Full Profile" : lang === "ru" ? "Профиль мастера" : "სრული პროფილი"}<ArrowRight className="h-3.5 w-3.5" /></Link>
                     ) : (
-                      <div className="mt-4 w-full text-center text-[11.5px] text-ink-500 py-2">პროფილი მიუწვდომელია</div>
+                      <div className="mt-4 w-full text-center text-[11.5px] text-ink-500 py-2">{lang === "en" ? "Profile unavailable" : lang === "ru" ? "Профиль недоступен" : "პროფილი მიუწვდომელია"}</div>
                     )}
                     {service.mechanic.phone && (
-                      <button type="button" onClick={openPhone} className="mt-2 w-full h-11 rounded-btn bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"><Phone className="h-4 w-4" />დაურეკე ხელოსანს</button>
+                      <button type="button" onClick={openPhone} className="mt-2 w-full h-11 rounded-btn bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"><Phone className="h-4 w-4" />{lang === "en" ? "Call Mechanic" : lang === "ru" ? "Позвонить мастеру" : "დაურეკე ხელოსანს"}</button>
                     )}
                   </div>
                 </div>
@@ -1214,11 +1224,11 @@ const ServiceDetail = () => {
                 </div>
               )}
               {normalizeModels(service.vehicle_models).length > 0 && <section>
-                <h2 className="text-xl font-bold mb-3">ამ მომსახურების ავტომობილის მოდელები</h2>
+                <h2 className="text-xl font-bold mb-3">{lang === "en" ? "Vehicle Models Serviced" : lang === "ru" ? "Обслуживаемые модели авто" : "ამ მომსახურების ავტომობილის მოდელები"}</h2>
                 <div className="flex flex-wrap gap-2">{normalizeModels(service.vehicle_models).map(m => {
                   const brand = BRAND_PAGES.find(b => b.name === m.brand);
                   if (!brand) return null;
-                  return <Link key={`${m.brand}:${m.slug}`} className="rounded-lg border px-3 py-2 text-primary" to={modelPath(brand.slug,m.slug,service.category ? createCategorySlug(service.category.name) : undefined)}>{brand.nameKa} {m.model}</Link>;
+                  return <Link key={`${m.brand}:${m.slug}`} className="rounded-lg border px-3 py-2 text-primary" to={modelPath(brand.slug,m.slug,service.category ? createCategorySlug(service.category.name) : undefined)}>{lang === "ka" ? brand.nameKa : brand.name} {m.model}</Link>;
                 })}</div>
               </section>}
               <RelatedBlogPosts limit={3} />
@@ -1232,10 +1242,10 @@ const ServiceDetail = () => {
                 <div className="h-9 w-9 rounded-lg bg-brand-500 text-white grid place-items-center text-[11px] font-bold shrink-0">{initials || "?"}</div>
                 <div className="min-w-0">
                   <div className="text-[12px] font-bold text-ink-900 truncate">{mechName}</div>
-                  <div className="text-[10px] text-ink-500 truncate">ფასი: {priceDisplay || "შეთანხმებით"}</div>
+                  <div className="text-[10px] text-ink-500 truncate">{lang === "en" ? "Price" : lang === "ru" ? "Цена" : "ფასი"}: {priceDisplay || (lang === "en" ? "On request" : lang === "ru" ? "По договорённости" : "შეთანხმებით")}</div>
                 </div>
               </div>
-              <button type="button" onClick={openPhone} className="ml-auto h-10 px-4 rounded-pill bg-brand-500 text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 shrink-0"><Phone className="h-3.5 w-3.5" />დარეკე</button>
+              <button type="button" onClick={openPhone} className="ml-auto h-10 px-4 rounded-pill bg-brand-500 text-white text-[12.5px] font-bold inline-flex items-center gap-1.5 shrink-0"><Phone className="h-3.5 w-3.5" />{t.call}</button>
             </div>
           )}
 
@@ -1244,9 +1254,9 @@ const ServiceDetail = () => {
             <div className="fixed inset-0 z-50 grid place-items-center p-4" onClick={() => setLightbox(false)}>
               <div className="absolute inset-0 bg-ink-950/85 backdrop-blur-sm" />
               <div className="relative w-full max-w-5xl" onClick={(e) => e.stopPropagation()}>
-                <button type="button" onClick={() => setLightbox(false)} className="absolute -top-12 right-0 h-10 px-3 rounded-pill bg-white text-ink-900 inline-flex items-center gap-2 text-[12px] font-semibold border border-ink-200"><X className="h-4 w-4" />დახურვა</button>
+                <button type="button" onClick={() => setLightbox(false)} className="absolute -top-12 right-0 h-10 px-3 rounded-pill bg-white text-ink-900 inline-flex items-center gap-2 text-[12px] font-semibold border border-ink-200"><X className="h-4 w-4" />{t.close}</button>
                 <div className="rounded-2xl overflow-hidden bg-white border border-ink-200">
-                  <img src={getOptimizedImageUrl(photos[idx], 1400, 1000, 82)} alt={service.name} className="w-full max-h-[640px] object-contain bg-ink-50" />
+                  <img src={getOptimizedImageUrl(photos[idx], 1400, 1000, 82)} alt={displayName} className="w-full max-h-[640px] object-contain bg-ink-50" />
                 </div>
               </div>
             </div>
@@ -1270,13 +1280,24 @@ const ServiceDetail = () => {
               <div className="relative w-full max-w-sm rounded-2xl bg-white shadow-float p-5 border border-ink-200/60" onClick={(e) => e.stopPropagation()}>
                 <div className="flex items-center gap-2 mb-3">
                   <span className="h-8 w-8 rounded-lg bg-danger-50 text-danger-600 grid place-items-center"><Flag className="h-4 w-4" /></span>
-                  <span className="text-[14px] font-bold text-ink-900">დააფიქსირე პრობლემა</span>
+                  <span className="text-[14px] font-bold text-ink-900">{lang === "en" ? "Report an Issue" : lang === "ru" ? "Сообщить о проблеме" : "დააფიქსირე პრობლემა"}</span>
                   <button type="button" onClick={() => setReportOpen(false)} className="ml-auto h-8 w-8 rounded-btn hover:bg-ink-100 grid place-items-center"><X className="h-4 w-4" /></button>
                 </div>
-                <p className="text-[12px] text-ink-600 mb-3">თუ ცრუ ინფორმაცია ან მავნე ქცევა შენიშნე — გვითხარი.</p>
+                <p className="text-[12px] text-ink-600 mb-3">
+                  {lang === "en"
+                    ? "Let us know if this listing has inaccurate information."
+                    : lang === "ru"
+                      ? "Если в объявлении указана неверная информация — сообщите нам."
+                      : "თუ ცრუ ინფორმაცია ან მავნე ქცევა შენიშნე — გვითხარი."}
+                </p>
                 <div className="space-y-1.5">
-                  {["ცრუ ინფორმაცია", "არ პასუხობს", "დახურულია, მაგრამ აქტიური ჩანს", "სხვა"].map(r => (
-                    <button key={r} type="button" onClick={() => { toast.success("მადლობა, მიღებულია"); setReportOpen(false); }} className="w-full px-3 py-2.5 rounded-xl border border-ink-200 hover:border-ink-900 text-left text-[12.5px] font-semibold text-ink-900">{r}</button>
+                  {(lang === "en"
+                    ? ["Inaccurate information", "Does not answer phone", "Closed / inactive", "Other"]
+                    : lang === "ru"
+                      ? ["Неверная информация", "Не отвечает на звонки", "Сервис закрыт / неактивен", "Другое"]
+                      : ["ცრუ ინფორმაცია", "არ პასუხობს", "დახურულია, მაგრამ აქტიური ჩანს", "სხვა"]
+                  ).map(r => (
+                    <button key={r} type="button" onClick={() => { toast.success(lang === "en" ? "Thank you, report received" : lang === "ru" ? "Спасибо, жалоба принята" : "მადლობა, მიღებულია"); setReportOpen(false); }} className="w-full px-3 py-2.5 rounded-xl border border-ink-200 hover:border-ink-900 text-left text-[12.5px] font-semibold text-ink-900">{r}</button>
                   ))}
                 </div>
               </div>

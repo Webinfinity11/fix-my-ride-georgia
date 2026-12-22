@@ -32,9 +32,10 @@ import { MAP_TABS_CONTENT } from "@/utils/staticPagesSeoContent";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { createServiceSlug } from "@/utils/slugUtils";
 import { escapeHtml as esc, safeUrl } from "@/lib/sanitize";
-import { getChargerColor, getChargerTypeLabel, ChargerLocation } from "@/types/charger";
-import { FuelStation, FuelBrand, getFuelStationColor, getFuelStationLogo, fuelTypeLabels } from "@/types/fuelStation";
+import { getChargerColor, getChargerTypeLabel, getChargerDisplayName, ChargerLocation } from "@/types/charger";
+import { FuelStation, FuelBrand, getFuelStationColor, getFuelStationLogo, getFuelTypeLabel, formatStationName } from "@/types/fuelStation";
 import { useLanguage } from "@/i18n/useLanguage";
+import { useServiceTranslationsMap } from "@/i18n/serviceTranslations";
 import "leaflet/dist/leaflet.css";
 
 // Valid tab types for URL routing
@@ -259,7 +260,8 @@ const getIconSVG = (categoryName: string | null) => {
   return '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91-6.91a6 6 0 0 1 7.94-7.94l3.77 3.77z"/>';
 };
 const Map = () => {
-  const { lang, t: ui, lPath, translateCategory, translateCity } = useLanguage();
+  const { lang, t: ui, lPath, translateCategory, translateCity, translateDistrict } = useLanguage();
+  const serviceTranslationsMap = useServiceTranslationsMap(lang);
   const navigate = useNavigate();
   const { tab } = useParams<{ tab?: string }>();
   
@@ -584,6 +586,40 @@ const Map = () => {
 
             // Generate proper service slug
             const serviceSlug = createServiceSlug(service.id, service.name);
+            const trRow = serviceTranslationsMap?.[String(service.id)];
+            const displayServiceName =
+              lang === 'en'
+                ? trRow?.name_en || service.name
+                : lang === 'ru'
+                  ? trRow?.name_ru || service.name
+                  : service.name;
+            const defaultServiceDesc =
+              lang === 'en'
+                ? 'Verified auto repair and maintenance service by a qualified mechanic.'
+                : lang === 'ru'
+                  ? 'Проверенный ремонт и обслуживание автомобиля квалифицированным мастером.'
+                  : 'მოიცავს მანქანის შეკეთებას და მომსახურებას პროფესიონალური მექანიკოსების მიერ.';
+            const displayServiceDesc =
+              (lang === 'en'
+                ? trRow?.description_en || service.description
+                : lang === 'ru'
+                  ? trRow?.description_ru || service.description
+                  : service.description) || defaultServiceDesc;
+            const photoPlaceholderText =
+              lang === 'en' ? 'Service Photo' : lang === 'ru' ? 'Фото сервиса' : 'სერვისის ფოტო';
+            const displayAddress =
+              lang === 'ka'
+                ? service.address || (service.city && service.district ? `${service.city}, ${service.district}` : service.city || 'მისამართი მითითებული არ არის')
+                : service.city && service.district
+                  ? `${translateCity(service.city)}, ${translateDistrict(service.district)}`
+                  : service.city
+                    ? translateCity(service.city)
+                    : lang === 'en'
+                      ? 'Address not specified'
+                      : 'Адрес не указан';
+            const viewDetailsLabel =
+              lang === 'en' ? 'View Details' : lang === 'ru' ? 'Подробнее' : 'დეტალების ნახვა';
+            const serviceHref = lPath(`/service/${serviceSlug}`);
 
             // Create custom icon without shadow
             const customIcon = L.divIcon({
@@ -598,11 +634,11 @@ const Map = () => {
             }).addTo(map).bindPopup(`
               <div style="max-width: 280px; min-width: 250px;">
                 <!-- Service Name -->
-                <h3 style="margin: 0 0 12px 0; font-weight: 600; font-size: 16px; color: #1a1a1a; line-height: 1.2;">${esc(service.name)}</h3>
+                <h3 style="margin: 0 0 12px 0; font-weight: 600; font-size: 16px; color: #1a1a1a; line-height: 1.2;">${esc(displayServiceName)}</h3>
                 
                 <!-- Service Photo -->
                 ${service.photos && service.photos.length > 0 ? `<img src="${safeUrl(getOptimizedImageUrl(service.photos[0], 400, 300, 70, { cropToFit: true }))}" 
-                        alt="${esc(service.name)}" 
+                        alt="${esc(displayServiceName)}" 
                         width="250" 
                         height="120"
                         loading="lazy"
@@ -610,13 +646,13 @@ const Map = () => {
                         style="width: 100%; height: 120px; object-fit: cover; border-radius: 6px; margin-bottom: 12px;" />` : `<div style="width: 250px; height: 120px; background: linear-gradient(135deg, #f0f7ff 0%, #e6f3ff 100%); border-radius: 6px; margin-bottom: 12px; display: flex; align-items: center; justify-content: center; color: #0F4C81; font-size: 14px; text-align: center;">
                     <div>
                       <div style="font-size: 24px; margin-bottom: 4px;">🔧</div>
-                      <div>სერვისის ფოტო</div>
+                      <div>${esc(photoPlaceholderText)}</div>
                     </div>
                    </div>`}
                 
                 <!-- Short Description (2-3 lines max) -->
                 <p style="margin: 0 0 12px 0; color: #666; font-size: 14px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;">
-                  ${esc(service.description || 'მოიცავს მანქანის შეკეთებას და მომსახურებას პროფესიონალური მექანიკოსების მიერ.')}
+                  ${esc(displayServiceDesc)}
                 </p>
                 
                 <!-- Address -->
@@ -624,11 +660,11 @@ const Map = () => {
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="color: #0F4C81;">
                     <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                   </svg>
-                  <span>${esc(service.address || (service.city && service.district ? `${service.city}, ${service.district}` : service.city || 'მისამართი მითითებული არ არის'))}</span>
+                  <span>${esc(displayAddress)}</span>
                 </div>
                 
                 <!-- View Details Button -->
-                <button onclick="window.location.href='/service/${esc(serviceSlug)}'" 
+                <button onclick="window.location.href='${esc(serviceHref)}'" 
                         style="
                           width: 100%; 
                           background-color: #0F4C81; 
@@ -643,7 +679,7 @@ const Map = () => {
                         "
                         onmouseover="this.style.backgroundColor='#0d3f6b'"
                         onmouseout="this.style.backgroundColor='#0F4C81'">
-                  დეტალების ნახვა
+                  ${esc(viewDetailsLabel)}
                 </button>
               </div>
             `);
@@ -792,21 +828,24 @@ const Map = () => {
               popupAnchor: [0, -size / 2]
             });
             
+            const chargerTitle = getChargerDisplayName(charger, lang);
+            const fastPopupLabel = lang === 'en' ? '⚡ Fast' : lang === 'ru' ? '⚡ Быстрая' : '⚡ სწრაფი';
+            const sourcePopupLabel = lang === 'en' ? 'Network:' : lang === 'ru' ? 'Сеть:' : 'წყარო:';
             const marker = L.marker([charger.latitude, charger.longitude], {
               icon: customIcon
             }).addTo(map).bindPopup(`
               <div style="max-width: 280px; min-width: 250px;">
-                <h3 style="margin: 0 0 12px 0; font-weight: 600; font-size: 16px;">${esc(charger.name_ka)}</h3>
+                <h3 style="margin: 0 0 12px 0; font-weight: 600; font-size: 16px;">${esc(chargerTitle)}</h3>
                 <div style="display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap;">
                   <span style="background: ${markerColor}20; color: ${markerColor}; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">
-                    ${esc(getChargerTypeLabel(charger.type))}
+                    ${esc(getChargerTypeLabel(charger.type, lang))}
                   </span>
-                  ${isFastCharger ? '<span style="background: #dcfce7; color: #16a34a; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">⚡ სწრაფი</span>' : ''}
+                  ${isFastCharger ? `<span style="background: #dcfce7; color: #16a34a; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 500;">${esc(fastPopupLabel)}</span>` : ''}
                 </div>
                 <div style="margin-bottom: 8px; color: #666; font-size: 13px;">
-                  <strong>წყარო:</strong> ${esc(charger.source)}
+                  <strong>${esc(sourcePopupLabel)}</strong> ${esc(charger.source)}
                 </div>
-                ${charger.name_en ? `<div style="margin-bottom: 8px; color: #999; font-size: 12px;">${esc(charger.name_en)}</div>` : ''}
+                ${lang === 'ka' && charger.name_en ? `<div style="margin-bottom: 8px; color: #999; font-size: 12px;">${esc(charger.name_en)}</div>` : ''}
               </div>
             `);
 
@@ -832,7 +871,16 @@ const Map = () => {
             
             const activeFuelTypes = Object.entries(station.fuel_types)
               .filter(([_, available]) => available)
-              .map(([type]) => fuelTypeLabels[type] || type);
+              .map(([type]) => getFuelTypeLabel(type, lang));
+            const stationTitle = formatStationName(station.name, station.brand, lang);
+            const stationCityDisplay = station.address?.city
+              ? (lang === 'ka' ? station.address.city : translateCity(station.address.city))
+              : '';
+            const stationStreetDisplay =
+              station.address?.street && (lang === 'ka' || !/[ა-ჰ]/.test(station.address.street))
+                ? station.address.street
+                : '';
+            const stationAddrDisplay = [stationStreetDisplay, stationCityDisplay].filter(Boolean).join(', ');
             
             const logoSize = 36;
             const customIcon = L.divIcon({
@@ -867,7 +915,7 @@ const Map = () => {
               <div style="max-width: 280px; min-width: 250px;">
                 <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
                   ${logo ? `<img src="${safeUrl(logo)}" alt="${esc(station.brand)}" style="width: 40px; height: 40px; object-fit: contain;" />` : ''}
-                  <h3 style="margin: 0; font-weight: 600; font-size: 16px;">${esc(station.name)}</h3>
+                  <h3 style="margin: 0; font-weight: 600; font-size: 16px;">${esc(stationTitle)}</h3>
                 </div>
                 <div style="display: flex; gap: 4px; margin-bottom: 12px; flex-wrap: wrap;">
                   ${activeFuelTypes.map(type => `
@@ -877,7 +925,7 @@ const Map = () => {
                   `).join('')}
                 </div>
                 ${station.opening_hours ? `<div style="margin-bottom: 8px; color: #666; font-size: 13px;">🕐 ${esc(station.opening_hours)}</div>` : ''}
-                ${station.address?.street ? `<div style="margin-bottom: 8px; color: #666; font-size: 13px;">📍 ${esc(station.address.street)}${station.address.city ? ', ' + esc(station.address.city) : ''}</div>` : ''}
+                ${stationAddrDisplay ? `<div style="margin-bottom: 8px; color: #666; font-size: 13px;">📍 ${esc(stationAddrDisplay)}</div>` : ''}
                 ${station.phone ? `<button onclick="window.open('tel:${esc(station.phone)}', '_self')" style="background: ${markerColor}; color: white; border: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; width: 100%; cursor: pointer; margin-top: 8px;">
                     📞 ${esc(station.phone)}
                   </button>` : ''}
@@ -902,7 +950,7 @@ const Map = () => {
       }
     };
     updateMarkers();
-  }, [map, viewMode, services, laundries, drives, chargers, filteredChargers, filteredStations, selectedService, selectedCharger, selectedStation]);
+  }, [map, viewMode, services, laundries, drives, chargers, filteredChargers, filteredStations, selectedService, selectedCharger, selectedStation, lang, serviceTranslationsMap]);
   const tabSeo = MAP_TABS_CONTENT[viewMode];
   const mapBasePath = viewMode === "services" ? "/map" : `/map/${viewMode}`;
   const mapCanonical = `https://fixup.ge${lPath(mapBasePath)}`;
@@ -1053,7 +1101,11 @@ const Map = () => {
               </button>
               {viewMode === "chargers" && (
                 <div className="shrink-0 inline-flex items-center gap-1 h-10 p-1 rounded-lg border border-border bg-white">
-                  {([{ k: "all", l: "ყველა" }, { k: "fast", l: "სწრაფი" }, { k: "level2", l: "AC" }] as const).map((t) => (
+                  {([
+                    { k: "all", l: lang === "en" ? "All" : lang === "ru" ? "Все" : "ყველა" },
+                    { k: "fast", l: lang === "en" ? "Fast" : lang === "ru" ? "Быстрые" : "სწრაფი" },
+                    { k: "level2", l: "AC" },
+                  ] as const).map((t) => (
                     <button key={t.k} type="button" onClick={() => setChargerFilter(t.k)} className={`h-8 px-2.5 rounded-md text-[11.5px] font-semibold ${chargerFilter === t.k ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-muted"}`}>{t.l}</button>
                   ))}
                 </div>
@@ -1062,7 +1114,7 @@ const Map = () => {
 
             {(selectedCategory !== "all" || selectedCity) && (
               <button type="button" onClick={() => { setSelectedCategory("all"); setSelectedCity(null); }} className="text-[12px] text-muted-foreground hover:text-foreground underline underline-offset-2 font-semibold shrink-0">
-                გასუფთავება
+                {lang === "en" ? "Clear" : lang === "ru" ? "Сбросить" : "გასუფთავება"}
               </button>
             )}
           </div>
@@ -1076,7 +1128,43 @@ const Map = () => {
             {/* Search */}
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input type="text" placeholder={viewMode === 'services' ? 'სერვისების ძიება...' : viewMode === 'laundries' ? 'სამრეცხაოების ძიება...' : viewMode === 'chargers' ? 'დამტენების ძიება...' : viewMode === 'stations' ? 'სადგურების ძიება...' : 'დრაივების ძიება...'} value={searchQuery} onChange={e => setSearchQuery(e.target.value)} className="pl-10" />
+              <Input
+                type="text"
+                placeholder={
+                  lang === "en"
+                    ? viewMode === "services"
+                      ? "Search services..."
+                      : viewMode === "laundries"
+                        ? "Search car washes..."
+                        : viewMode === "chargers"
+                          ? "Search EV chargers..."
+                          : viewMode === "stations"
+                            ? "Search gas stations..."
+                            : "Search grounds..."
+                    : lang === "ru"
+                      ? viewMode === "services"
+                        ? "Поиск сервисов..."
+                        : viewMode === "laundries"
+                          ? "Поиск автомоек..."
+                          : viewMode === "chargers"
+                            ? "Поиск зарядок..."
+                            : viewMode === "stations"
+                              ? "Поиск АЗС..."
+                              : "Поиск автодромов..."
+                      : viewMode === "services"
+                        ? "სერვისების ძიება..."
+                        : viewMode === "laundries"
+                          ? "სამრეცხაოების ძიება..."
+                          : viewMode === "chargers"
+                            ? "დამტენების ძიება..."
+                            : viewMode === "stations"
+                              ? "სადგურების ძიება..."
+                              : "დრაივების ძიება..."
+                }
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                className="pl-10"
+              />
             </div>
           </div>
           
@@ -1084,12 +1172,31 @@ const Map = () => {
             {/* Results Header */}
             {!layerLoading && <div className="px-4 py-2 border-b border-border bg-muted/50">
                 <p className="text-sm text-muted-foreground">
-                  <strong>
-                    {viewMode === 'services' ? sortedFilteredServices.length : viewMode === 'laundries' ? laundries?.length || 0 : viewMode === 'chargers' ? filteredChargers.length : viewMode === 'stations' ? filteredStations.length : drives?.length || 0}
-                  </strong>{' '}
-                  {viewMode === 'services' ? 'სერვისი' : viewMode === 'laundries' ? 'სამრეცხაო' : viewMode === 'chargers' ? 'დამტენი' : viewMode === 'stations' ? 'სადგური' : 'დრაივი'} ნაპოვნია
+                  {lang === "en" ? (
+                    <>
+                      <strong>
+                        {viewMode === 'services' ? sortedFilteredServices.length : viewMode === 'laundries' ? laundries?.length || 0 : viewMode === 'chargers' ? filteredChargers.length : viewMode === 'stations' ? filteredStations.length : drives?.length || 0}
+                      </strong>{' '}
+                      {viewMode === 'services' ? 'services found' : viewMode === 'laundries' ? 'car washes found' : viewMode === 'chargers' ? 'chargers found' : viewMode === 'stations' ? 'stations found' : 'grounds found'}
+                    </>
+                  ) : lang === "ru" ? (
+                    <>
+                      Найдено:{' '}
+                      <strong>
+                        {viewMode === 'services' ? sortedFilteredServices.length : viewMode === 'laundries' ? laundries?.length || 0 : viewMode === 'chargers' ? filteredChargers.length : viewMode === 'stations' ? filteredStations.length : drives?.length || 0}
+                      </strong>{' '}
+                      {viewMode === 'services' ? 'сервисов' : viewMode === 'laundries' ? 'автомоек' : viewMode === 'chargers' ? 'зарядок' : viewMode === 'stations' ? 'АЗС' : 'площадок'}
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {viewMode === 'services' ? sortedFilteredServices.length : viewMode === 'laundries' ? laundries?.length || 0 : viewMode === 'chargers' ? filteredChargers.length : viewMode === 'stations' ? filteredStations.length : drives?.length || 0}
+                      </strong>{' '}
+                      {viewMode === 'services' ? 'სერვისი' : viewMode === 'laundries' ? 'სამრეცხაო' : viewMode === 'chargers' ? 'დამტენი' : viewMode === 'stations' ? 'სადგური' : 'დრაივი'} ნაპოვნია
+                    </>
+                  )}
                   {viewMode === 'services' && servicesWithLocation.length !== sortedFilteredServices.length && <span className="ml-2 text-xs">
-                      ({servicesWithLocation.length} რუკაზე)
+                      ({servicesWithLocation.length} {lang === "en" ? "on map" : lang === "ru" ? "на карте" : "რუკაზე"})
                     </span>}
                 </p>
               </div>}
@@ -1099,7 +1206,11 @@ const Map = () => {
                 <div className="text-center py-8">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto"></div>
                   <p className="mt-2 text-muted-foreground">
-                    {viewMode === 'services' ? 'სერვისები' : viewMode === 'laundries' ? 'სამრეცხაოები' : viewMode === 'chargers' ? 'დამტენები' : viewMode === 'stations' ? 'სადგურები' : 'დრაივები'} იტვირთება...
+                    {lang === "en"
+                      ? "Loading locations..."
+                      : lang === "ru"
+                        ? "Загрузка объектов..."
+                        : `${viewMode === 'services' ? 'სერვისები' : viewMode === 'laundries' ? 'სამრეცხაოები' : viewMode === 'chargers' ? 'დამტენები' : viewMode === 'stations' ? 'სადგურები' : 'დრაივები'} იტვირთება...`}
                   </p>
                 </div>
               ) : viewMode === 'laundries' ? (
@@ -1107,7 +1218,7 @@ const Map = () => {
                 laundries?.length === 0 ? (
                   <div className="text-center py-8">
                     <Search className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">სამრეცხაოები ვერ მოიძებნა</p>
+                    <p className="text-muted-foreground">{lang === "en" ? "No car washes found" : lang === "ru" ? "Автомойки не найдены" : "სამრეცხაოები ვერ მოიძებნა"}</p>
                   </div>
                 ) : (
                   <div className="space-y-2 md:space-y-4">
@@ -1128,7 +1239,7 @@ const Map = () => {
                 drives?.length === 0 ? (
                   <div className="text-center py-8">
                     <Search className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">დრაივები ვერ მოიძებნა</p>
+                    <p className="text-muted-foreground">{lang === "en" ? "No practice grounds found" : lang === "ru" ? "Автодромы не найдены" : "დრაივები ვერ მოიძებნა"}</p>
                   </div>
                 ) : (
                   <div className="space-y-2 md:space-y-4">
@@ -1149,7 +1260,7 @@ const Map = () => {
                 filteredChargers.length === 0 ? (
                   <div className="text-center py-8">
                     <Search className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">დამტენები ვერ მოიძებნა</p>
+                    <p className="text-muted-foreground">{lang === "en" ? "No EV chargers found" : lang === "ru" ? "Зарядки не найдены" : "დამტენები ვერ მოიძებნა"}</p>
                   </div>
                 ) : (
                   <div className="space-y-2 md:space-y-4">
@@ -1174,7 +1285,7 @@ const Map = () => {
                 filteredStations.length === 0 ? (
                   <div className="text-center py-8">
                     <Search className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">სადგურები ვერ მოიძებნა</p>
+                    <p className="text-muted-foreground">{lang === "en" ? "No gas stations found" : lang === "ru" ? "АЗС не найдены" : "სადგურები ვერ მოიძებნა"}</p>
                   </div>
                 ) : (
                   <div className="space-y-2 md:space-y-4">
@@ -1199,7 +1310,7 @@ const Map = () => {
                 sortedFilteredServices.length === 0 ? (
                   <div className="text-center py-8">
                     <Search className="w-12 h-12 mx-auto text-muted-foreground mb-2" />
-                    <p className="text-muted-foreground">სერვისები ვერ მოიძებნა</p>
+                    <p className="text-muted-foreground">{lang === "en" ? "No services found" : lang === "ru" ? "Сервисы не найдены" : "სერვისები ვერ მოიძებნა"}</p>
                   </div>
                 ) : (
                   <div className="space-y-2 md:space-y-4">
@@ -1248,7 +1359,7 @@ const Map = () => {
                     className="h-8 px-3 text-xs md:text-sm whitespace-nowrap"
                   >
                     <Fuel className="w-3.5 h-3.5 mr-1.5" />
-                    ყველა
+                    {lang === "en" ? "All" : lang === "ru" ? "Все" : "ყველა"}
                     <Badge variant="secondary" className="ml-1.5 text-[10px] px-1.5 py-0">
                       {stationBrandCounts.all}
                     </Badge>
@@ -1333,19 +1444,25 @@ const Map = () => {
             <div ref={mapRef} className="h-full w-full z-0" />
 
             {/* My-location FAB (Google-Maps style, icon only, bottom-right) */}
-            <button type="button" onClick={detectMyLocation} title="ჩემთან ახლოს" aria-label="ჩემთან ახლოს"
+            <button
+              type="button"
+              onClick={detectMyLocation}
+              title={lang === "en" ? "Near me" : lang === "ru" ? "Рядом со мной" : "ჩემთან ახლოს"}
+              aria-label={lang === "en" ? "Near me" : lang === "ru" ? "Рядом со мной" : "ჩემთან ახლოს"}
               className="absolute right-4 bottom-44 md:right-6 md:bottom-28 z-[500] h-11 w-11 rounded-full bg-white shadow-lg border border-border grid place-items-center text-foreground hover:text-primary hover:border-primary transition">
               <Navigation className="h-5 w-5" />
             </button>
 
             {/* Legend (design) */}
             <div className="hidden md:block absolute bottom-4 left-4 z-[500] bg-white/95 backdrop-blur rounded-xl border border-border shadow-lg px-3.5 py-3">
-              <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-2">კატეგორიები</div>
+              <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-2">
+                {lang === "en" ? "Layers" : lang === "ru" ? "Категории" : "კატეგორიები"}
+              </div>
               <div className="space-y-1.5">
                 {[
-                  { l: "სერვისები", n: serviceTabCount, c: "bg-primary" },
-                  { l: "EV დამტენები", n: chargerTabCount, c: "bg-[#8B5CF6]" },
-                  { l: "საწვავები", n: stationTabCount, c: "bg-secondary" },
+                  { l: lang === "en" ? "Auto Services" : lang === "ru" ? "Автосервисы" : "სერვისები", n: serviceTabCount, c: "bg-primary" },
+                  { l: lang === "en" ? "EV Chargers" : lang === "ru" ? "EV Зарядки" : "EV დამტენები", n: chargerTabCount, c: "bg-[#8B5CF6]" },
+                  { l: lang === "en" ? "Gas Stations" : lang === "ru" ? "АЗС" : "საწვავები", n: stationTabCount, c: "bg-secondary" },
                 ].map((r) => (
                   <div key={r.l} className="flex items-center gap-2.5 text-[12px]">
                     <span className={`h-2.5 w-2.5 rounded-full ${r.c}`} />
@@ -1365,7 +1482,12 @@ const Map = () => {
                    viewMode === 'chargers' ? filteredChargers.length : 
                    viewMode === 'stations' ? filteredStations.length :
                    drives?.length || 0}
-                </strong> {viewMode === 'services' ? 'სერვისი' : viewMode === 'laundries' ? 'სამრეცხაო' : viewMode === 'chargers' ? 'დამტენი' : viewMode === 'stations' ? 'სადგური' : 'დრაივი'}
+                </strong>{' '}
+                {lang === "en"
+                  ? viewMode === 'services' ? 'services' : viewMode === 'laundries' ? 'car washes' : viewMode === 'chargers' ? 'chargers' : viewMode === 'stations' ? 'stations' : 'grounds'
+                  : lang === "ru"
+                    ? viewMode === 'services' ? 'сервисов' : viewMode === 'laundries' ? 'автомоек' : viewMode === 'chargers' ? 'зарядок' : viewMode === 'stations' ? 'АЗС' : 'площадок'
+                    : viewMode === 'services' ? 'სერვისი' : viewMode === 'laundries' ? 'სამრეცხაო' : viewMode === 'chargers' ? 'დამტენი' : viewMode === 'stations' ? 'სადგური' : 'დრაივი'}
               </div>
             </div>
 
@@ -1427,7 +1549,7 @@ const Map = () => {
       {/* Per-tab SEO content block — scrolls into view below the full
           viewport map. Distinct copy per /map/{tab} URL so Google doesn't
           dedupe the 5 sub-routes as the same page. */}
-      {tabSeo && (
+      {lang === "ka" && tabSeo && (
         <StaticPageSeoBlock
           introHeading={tabSeo.introHeading}
           introHtml={tabSeo.introHtml}
@@ -1440,6 +1562,32 @@ const Map = () => {
           topicName={tabSeo.topicName}
         />
       )}
+      {lang !== "ka" && (
+        <section className="border-t bg-muted/20 py-10">
+          <div className="mx-auto max-w-5xl px-4 space-y-4">
+            <h2 className="text-xl md:text-2xl font-bold text-foreground">
+              {activeSeo.h1}
+            </h2>
+            <p className="text-sm md:text-base text-muted-foreground leading-relaxed">
+              {activeSeo.description}{" "}
+              {lang === "en"
+                ? "Click any pin on the interactive map to view address details, connector or fuel types, pricing, and direct Google Maps turn-by-turn navigation. Need 24/7 roadside help or a tow truck anywhere in Georgia? Call FixUp's hotline at +995 574 04 79 94."
+                : "Нажмите на любую метку на интерактивной карте, чтобы посмотреть адрес, доступные разъёмы или виды топлива и построить маршрут в Google Maps. Нужна срочная автопомощь или эвакуатор 24/7 в любой точке Грузии? Звоните на горячую линию FixUp: +995 574 04 79 94."}
+            </p>
+            <div className="flex flex-wrap gap-2 pt-2 text-xs font-semibold">
+              <Link to={lPath("/services")} className="rounded-lg border bg-background px-3 py-2 hover:border-primary">
+                {lang === "en" ? "Browse All 550+ Auto Services" : "Все 550+ автосервисов Грузии"}
+              </Link>
+              <Link to={lPath("/fuel-importers")} className="rounded-lg border bg-background px-3 py-2 hover:border-primary">
+                {lang === "en" ? "Live Fuel Prices Today" : "Цены на бензин и дизель сегодня"}
+              </Link>
+              <Link to={lPath("/evakuatori")} className="rounded-lg border bg-background px-3 py-2 hover:border-primary">
+                {lang === "en" ? "24/7 Tow Truck Hotline" : "Эвакуатор 24/7 по Грузии"}
+              </Link>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Category picker (homepage-style) */}
       {catOpen && createPortal(
@@ -1448,37 +1596,48 @@ const Map = () => {
           <div onClick={(e) => e.stopPropagation()} className="relative w-full md:w-[70vw] md:max-w-[1100px] max-h-[80vh] md:max-h-[680px] rounded-t-2xl md:rounded-2xl bg-white shadow-float border border-ink-200 flex flex-col">
             <div className="md:hidden flex justify-center pt-2.5 pb-1 shrink-0"><span className="h-1.5 w-10 rounded-full bg-ink-200" /></div>
             <div className="px-5 pt-3 pb-3 border-b border-ink-100 flex items-center justify-between">
-              <div><div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-400">აირჩიე</div><h3 className="text-[18px] font-bold text-ink-900">კატეგორია</h3></div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-400">
+                  {lang === "en" ? "Choose" : lang === "ru" ? "Выберите" : "აირჩიე"}
+                </div>
+                <h3 className="text-[18px] font-bold text-ink-900">
+                  {lang === "en" ? "Category" : lang === "ru" ? "Категория" : "კატეგორია"}
+                </h3>
+              </div>
               <button type="button" onClick={() => { setCatOpen(false); setCatFilter(""); }} className="h-9 w-9 rounded-full grid place-items-center hover:bg-ink-100 text-ink-500"><X className="h-4.5 w-4.5" /></button>
             </div>
             <div className="px-5 pt-3 shrink-0">
-              <div className="relative"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" /><input autoFocus value={catFilter} onChange={(e) => setCatFilter(e.target.value)} placeholder="ფილტრი..." className="w-full h-11 pl-10 pr-9 rounded-xl bg-ink-50 border border-ink-200 text-[13.5px] focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20" /></div>
+              <div className="relative"><Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" /><input autoFocus value={catFilter} onChange={(e) => setCatFilter(e.target.value)} placeholder={lang === "en" ? "Filter..." : lang === "ru" ? "Фильтр..." : "ფილტრი..."} className="w-full h-11 pl-10 pr-9 rounded-xl bg-ink-50 border border-ink-200 text-[13.5px] focus:outline-none focus:bg-white focus:ring-2 focus:ring-brand-500/20" /></div>
               <button type="button" onClick={() => { setSelectedCategory("all"); setCatOpen(false); setCatFilter(""); }} className={`mt-2 w-full flex items-center gap-3 px-3 h-12 rounded-xl border text-left transition ${selectedCategory === "all" ? "bg-brand-50 border-brand-200" : "bg-white border-ink-200 hover:border-ink-300"}`}>
                 <span className={`h-5 w-5 rounded-md grid place-items-center ${selectedCategory === "all" ? "bg-brand-500 text-white" : "border border-ink-300"}`}>{selectedCategory === "all" && <Check className="h-3 w-3" />}</span>
-                <LayoutGrid className="h-4 w-4 text-ink-500" /><span className="text-[13.5px] font-semibold text-ink-900 flex-1">ყველა კატეგორია</span><span className="text-[11px] text-ink-400 font-mono">{categories.length}</span>
+                <LayoutGrid className="h-4 w-4 text-ink-500" /><span className="text-[13.5px] font-semibold text-ink-900 flex-1">{lang === "en" ? "All Categories" : lang === "ru" ? "Все категории" : "ყველა კატეგორია"}</span><span className="text-[11px] text-ink-400 font-mono">{categories.length}</span>
               </button>
             </div>
             <div className="px-5 py-3 overflow-y-auto">
               {!catFilter.trim() && popularExisting.length > 0 && (
                 <div className="mb-4">
-                  <div className="flex items-center gap-1.5 mb-2 text-[11px] uppercase tracking-[0.14em] font-bold text-ink-400"><Sparkles className="h-3.5 w-3.5 text-accent-500" />პოპულარული</div>
+                  <div className="flex items-center gap-1.5 mb-2 text-[11px] uppercase tracking-[0.14em] font-bold text-ink-400"><Sparkles className="h-3.5 w-3.5 text-accent-500" />{lang === "en" ? "Popular" : lang === "ru" ? "Популярные" : "პოპულარული"}</div>
                   <div className="flex flex-wrap gap-1.5">
                     {popularExisting.map((p) => (
                       <button key={p} type="button" onClick={() => { pickCategoryByName(p); setCatOpen(false); setCatFilter(""); }}
-                        className="h-8 px-3 rounded-pill border border-ink-200 bg-white text-[11.5px] font-semibold text-ink-700 hover:border-brand-400 hover:text-brand-700 transition">{p}</button>
+                        className="h-8 px-3 rounded-pill border border-ink-200 bg-white text-[11.5px] font-semibold text-ink-700 hover:border-brand-400 hover:text-brand-700 transition">{translateCategory(p)}</button>
                     ))}
                   </div>
                 </div>
               )}
               {!catFilter.trim() && (
-                <div className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-400 mb-2">ყველა კატეგორია <span className="text-ink-300 font-mono">{categories.length}</span></div>
+                <div className="text-[11px] uppercase tracking-[0.14em] font-bold text-ink-400 mb-2">{lang === "en" ? "All Categories" : lang === "ru" ? "Все категории" : "ყველა კატეგორია"} <span className="text-ink-300 font-mono">{categories.length}</span></div>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5">
-                {categories.filter((c) => !catFilter.trim() || c.name.toLowerCase().includes(catFilter.trim().toLowerCase())).map((c) => {
+                {categories.filter((c) => {
+                  const q = catFilter.trim().toLowerCase();
+                  if (!q) return true;
+                  return c.name.toLowerCase().includes(q) || translateCategory(c.name).toLowerCase().includes(q);
+                }).map((c) => {
                   const active = selectedCategory === c.id;
                   return (
                     <button key={c.id} type="button" onClick={() => { setSelectedCategory(c.id); setCatOpen(false); setCatFilter(""); }} className={`w-full flex items-center gap-3 px-3.5 h-11 rounded-xl border text-left transition ${active ? "bg-brand-50 border-brand-200 text-brand-700" : "bg-white border-ink-200 hover:bg-ink-50"}`}>
-                      <span className="text-[13px] font-medium truncate">{c.name}</span>
+                      <span className="text-[13px] font-medium truncate">{translateCategory(c.name)}</span>
                     </button>
                   );
                 })}
@@ -1494,19 +1653,26 @@ const Map = () => {
           <div onClick={(e) => e.stopPropagation()} className="relative w-full md:w-[70vw] md:max-w-[720px] rounded-t-2xl md:rounded-2xl bg-white shadow-float border border-ink-200">
             <div className="md:hidden flex justify-center pt-2.5 pb-1"><span className="h-1.5 w-10 rounded-full bg-ink-200" /></div>
             <div className="px-5 pt-3 pb-3 border-b border-ink-100 flex items-center justify-between">
-              <div><div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-400">აირჩიე</div><h3 className="text-[18px] font-bold text-ink-900">ქალაქი</h3></div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-400">
+                  {lang === "en" ? "Choose" : lang === "ru" ? "Выберите" : "აირჩიე"}
+                </div>
+                <h3 className="text-[18px] font-bold text-ink-900">
+                  {lang === "en" ? "City" : lang === "ru" ? "Город" : "ქალაქი"}
+                </h3>
+              </div>
               <button type="button" onClick={() => setCityOpen(false)} className="h-9 w-9 rounded-full grid place-items-center hover:bg-ink-100 text-ink-500"><X className="h-4.5 w-4.5" /></button>
             </div>
             <div className="p-5">
               <button type="button" onClick={() => { setSelectedCity(null); setCityOpen(false); }} className={`w-full flex items-center gap-3 px-3 h-12 rounded-xl border text-left mb-2 ${!selectedCity ? "bg-brand-50 border-brand-200" : "bg-white border-ink-200 hover:border-ink-300"}`}>
-                <MapPin className="h-4 w-4 text-ink-500" /><span className="text-[13.5px] font-semibold text-ink-900">ყველა ქალაქი</span>
+                <MapPin className="h-4 w-4 text-ink-500" /><span className="text-[13.5px] font-semibold text-ink-900">{lang === "en" ? "All Cities" : lang === "ru" ? "Все города" : "ყველა ქალაქი"}</span>
               </button>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-1.5 max-h-[50vh] overflow-y-auto">
                 {cities.map((c: string) => {
                   const active = selectedCity === c;
                   return (
                     <button key={c} type="button" onClick={() => { setSelectedCity(c); setCityOpen(false); }} className={`w-full flex items-center gap-2.5 px-3 h-11 rounded-xl border text-left transition ${active ? "bg-brand-50 border-brand-200 text-brand-700" : "bg-white border-ink-200 hover:bg-ink-50"}`}>
-                      <span className="text-[13px] font-medium truncate">{c}</span>
+                      <span className="text-[13px] font-medium truncate">{translateCity(c)}</span>
                     </button>
                   );
                 })}

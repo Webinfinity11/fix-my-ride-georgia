@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { detectLangFromPathname, getHreflangAlternates } from '@/i18n/translations';
 
@@ -51,6 +52,16 @@ const SEOHead = ({
   const fullTitle = /ავტოხელოსან|fixup/i.test(title) ? title : `${title} | ${siteSuffix}`;
   const imageUrl = image || defaultImage;
   const alts = getHreflangAlternates(canonicalUrl);
+
+  // Remove any static pre-hydration canonical/hreflang/og:url tags that lack
+  // react-helmet-async's data-rh attribute so <head> never holds duplicates.
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const stale = document.head.querySelectorAll(
+      'link[rel="canonical"]:not([data-rh]), link[rel="alternate"][hreflang]:not([data-rh]), meta[property="og:url"]:not([data-rh])',
+    );
+    stale.forEach((el) => el.remove());
+  }, [canonicalUrl]);
 
   return (
     <Helmet htmlAttributes={{ lang }}>

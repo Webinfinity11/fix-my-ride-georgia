@@ -794,3 +794,62 @@ export const FUEL_TOPIC_TRANSLATIONS: Record<
     introRu: "Цены на бензин Регуляр на колонках самообслуживания в Грузии.",
   },
 };
+
+const FUEL_WORD_MAP_EN: [RegExp, string][] = [
+  [/ჯი-ფორს|ჯი ფორს/gi, "G-Force"],
+  [/ენერჯი/gi, "Energy"],
+  [/ფორსი|ფორს/gi, "Force"],
+  [/ნანო/gi, "Nano"],
+  [/ეკო/gi, "Eco"],
+  [/ეფიქს|ეფექტ/gi, "Efix"],
+  [/ექტო/gi, "Ecto"],
+  [/ევრო/gi, "Euro"],
+  [/სუპერი|სუპერ/gi, "Super"],
+  [/პრემიუმი|პრემიუმ/gi, "Premium"],
+  [/რეგულარი|რეგულარ/gi, "Regular"],
+  [/დიზელი|დიზელ/gi, "Diesel"],
+  [/ბუნებრივი აირი/gi, "CNG Natural Gas"],
+  [/თხევადი გაზი|თხევადი აირი/gi, "LPG Autogas"],
+  [/ავტოგაზი|გაზი/gi, "Autogas"],
+  [/სტანდარტი/gi, "Standard"],
+];
+
+const FUEL_WORD_MAP_RU: [RegExp, string][] = [
+  [/ჯი-ფორს|ჯი ფორს/gi, "G-Force"],
+  [/ენერჯი/gi, "Energy"],
+  [/ფორსი|ფორს/gi, "Force"],
+  [/ნანო/gi, "Нано"],
+  [/ეკო/gi, "Эко"],
+  [/ეფიქს|ეფექტ/gi, "Efix"],
+  [/ექტო/gi, "Экто"],
+  [/ევრო/gi, "Евро"],
+  [/სუპერი|სუპერ/gi, "Супер"],
+  [/პრემიუმი|პრემიუმ/gi, "Премиум"],
+  [/რეგულარი|რეგულარ/gi, "Регуляр"],
+  [/დიზელი|დიზელ/gi, "Дизель"],
+  [/ბუნებრივი აირი/gi, "Природный газ (CNG)"],
+  [/თხევადი გაზი|თხევადი აირი/gi, "Сжиженный газ (LPG)"],
+  [/ავტოგაზი|გაზი/gi, "Автогаз"],
+  [/სტანდარტი/gi, "Стандарт"],
+];
+
+export function formatFuelProductLabel(
+  fuelType: string,
+  fuelTypeEnglish: string | undefined | null,
+  lang: SiteLang,
+): string {
+  if (lang === "ka") return fuelType;
+  if (lang === "en" && fuelTypeEnglish && !/[ა-ჰ]/.test(fuelTypeEnglish)) {
+    return fuelTypeEnglish;
+  }
+  const rules = lang === "en" ? FUEL_WORD_MAP_EN : FUEL_WORD_MAP_RU;
+  let out = fuelType || "";
+  for (const [re, rep] of rules) {
+    out = out.replace(re, rep);
+  }
+  if (/[ა-ჰ]/.test(out) && fuelTypeEnglish) {
+    return fuelTypeEnglish;
+  }
+  return out.replace(/\s+/g, " ").trim();
+}
+

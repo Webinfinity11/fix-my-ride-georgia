@@ -1,9 +1,10 @@
-import { ChargerLocation, getChargerTypeLabel, getChargerColor } from "@/types/charger";
-import { FuelStation, getFuelStationColor, getFuelStationLogo, fuelTypeLabels } from "@/types/fuelStation";
+import { ChargerLocation, getChargerTypeLabel, getChargerColor, getChargerDisplayName } from "@/types/charger";
+import { FuelStation, getFuelStationColor, getFuelStationLogo, getFuelTypeLabel, formatStationName } from "@/types/fuelStation";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { X, Navigation, BatteryCharging, Zap, MapPin, Phone, Fuel } from "lucide-react";
+import { useLanguage } from "@/i18n/useLanguage";
 
 interface MapPreviewCardProps {
   charger?: ChargerLocation | null;
@@ -13,12 +14,15 @@ interface MapPreviewCardProps {
 }
 
 export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPreviewCardProps) => {
+  const { lang } = useLanguage();
   // Display charger or station
   const item = charger || station;
   if (!item) return null;
 
   const isCharger = !!charger;
   const isStation = !!station;
+  const directionsLabel = lang === "en" ? "Directions" : lang === "ru" ? "Маршрут" : "მარშრუტი";
+  const fastChargerLabel = lang === "en" ? "⚡ DC Fast Charger" : lang === "ru" ? "⚡ Быстрая зарядка" : "⚡ სწრაფი დამტენი";
 
   const handleNavigate = () => {
     const lat = 'latitude' in item ? item.latitude : 0;
@@ -63,7 +67,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold text-sm line-clamp-2">
-                    {charger.name_ka}
+                    {getChargerDisplayName(charger, lang)}
                   </h3>
                   <Button
                     variant="ghost"
@@ -84,12 +88,12 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
                       color: typeColor,
                     }}
                   >
-                    {getChargerTypeLabel(charger.type)}
+                    {getChargerTypeLabel(charger.type, lang)}
                   </Badge>
                   
                   {isFastCharger && (
                     <Badge className="text-xs bg-green-100 text-green-700">
-                      ⚡ სწრაფი დამტენი
+                      {fastChargerLabel}
                     </Badge>
                   )}
                 </div>
@@ -107,7 +111,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
               onClick={handleNavigate}
             >
               <Navigation className="w-4 h-4" />
-              მარშრუტი
+              {directionsLabel}
             </Button>
           </CardContent>
         </Card>
@@ -143,7 +147,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
               <div className="flex-1 min-w-0">
                 <div className="flex items-start justify-between gap-2">
                   <h3 className="font-semibold text-sm line-clamp-2">
-                    {station.name}
+                    {formatStationName(station.name, station.brand, lang)}
                   </h3>
                   <Button
                     variant="ghost"
@@ -166,7 +170,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
                         color: brandColor,
                       }}
                     >
-                      {fuelTypeLabels[type] || type}
+                      {getFuelTypeLabel(type, lang)}
                     </Badge>
                   ))}
                 </div>
@@ -186,7 +190,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
                 onClick={handleNavigate}
               >
                 <Navigation className="w-4 h-4" />
-                მარშრუტი
+                {directionsLabel}
               </Button>
               
               {station.phone && (

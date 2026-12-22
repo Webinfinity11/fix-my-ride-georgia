@@ -5,10 +5,12 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Search, ChevronUp, X, MapPin, Phone, Zap, BatteryCharging, Droplet, Car, Image, Fuel } from "lucide-react";
-import { ChargerLocation, getChargerTypeLabel, getChargerColor } from "@/types/charger";
-import { FuelStation, FuelBrand, getFuelStationColor, getFuelStationLogo, fuelTypeLabels } from "@/types/fuelStation";
+import { Search, ChevronUp, X, MapPin, Zap, BatteryCharging, Droplet, Car, Image, Fuel } from "lucide-react";
+import { ChargerLocation, getChargerTypeLabel, getChargerColor, getChargerDisplayName } from "@/types/charger";
+import { FuelStation, FuelBrand, getFuelStationColor, getFuelStationLogo, getFuelTypeLabel, formatStationName } from "@/types/fuelStation";
 import { Tables } from "@/integrations/supabase/types";
+import { useLanguage } from "@/i18n/useLanguage";
+import type { SiteLang } from "@/i18n/translations";
 
 type Laundry = Tables<"laundries">;
 type Drive = Tables<"drives">;
@@ -32,7 +34,7 @@ interface MapBottomSheetProps {
 }
 
 // Simple mobile-optimized card components
-const MobileLaundryCard = ({ laundry, onClick }: { laundry: Laundry; onClick: () => void }) => (
+const MobileLaundryCard = ({ laundry, onClick, lang }: { laundry: Laundry; onClick: () => void; lang: SiteLang }) => (
   <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={onClick}>
     <CardContent className="p-3">
       <div className="flex items-center gap-3">
@@ -49,7 +51,9 @@ const MobileLaundryCard = ({ laundry, onClick }: { laundry: Laundry; onClick: ()
           )}
           <div className="flex items-center gap-2 mt-1">
             {laundry.box_count && (
-              <Badge variant="secondary" className="text-xs">{laundry.box_count} ბოქსი</Badge>
+              <Badge variant="secondary" className="text-xs">
+                {laundry.box_count} {lang === "en" ? "bays" : lang === "ru" ? "боксов" : "ბოქსი"}
+              </Badge>
             )}
             {laundry.photos && laundry.photos.length > 0 && (
               <Badge variant="outline" className="text-xs">
@@ -64,7 +68,7 @@ const MobileLaundryCard = ({ laundry, onClick }: { laundry: Laundry; onClick: ()
   </Card>
 );
 
-const MobileDriveCard = ({ drive, onClick }: { drive: Drive; onClick: () => void }) => (
+const MobileDriveCard = ({ drive, onClick, lang }: { drive: Drive; onClick: () => void; lang: SiteLang }) => (
   <Card className="cursor-pointer hover:shadow-md transition-shadow" onClick={onClick}>
     <CardContent className="p-3">
       <div className="flex items-center gap-3">
@@ -82,7 +86,7 @@ const MobileDriveCard = ({ drive, onClick }: { drive: Drive; onClick: () => void
           {drive.photos && drive.photos.length > 0 && (
             <Badge variant="outline" className="text-xs mt-1">
               <Image className="w-3 h-3 mr-1" />
-              {drive.photos.length} ფოტო
+              {drive.photos.length} {lang === "en" ? "photos" : lang === "ru" ? "фото" : "ფოტო"}
             </Badge>
           )}
         </div>
@@ -91,9 +95,10 @@ const MobileDriveCard = ({ drive, onClick }: { drive: Drive; onClick: () => void
   </Card>
 );
 
-const MobileChargerCard = ({ charger, onClick, isSelected }: { charger: ChargerLocation; onClick: () => void; isSelected: boolean }) => {
+const MobileChargerCard = ({ charger, onClick, isSelected, lang }: { charger: ChargerLocation; onClick: () => void; isSelected: boolean; lang: SiteLang }) => {
   const isFastCharger = charger.type === 'fast_charger' || charger.status === 'fast';
   const typeColor = getChargerColor(charger.type);
+  const fastLabel = lang === "en" ? "⚡ Fast" : lang === "ru" ? "⚡ Быстрая" : "⚡ სწრაფი";
   
   return (
     <Card 
@@ -113,17 +118,17 @@ const MobileChargerCard = ({ charger, onClick, isSelected }: { charger: ChargerL
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-sm truncate">{charger.name_ka}</h3>
+            <h3 className="font-medium text-sm truncate">{getChargerDisplayName(charger, lang)}</h3>
             <div className="flex flex-wrap gap-1 mt-1">
               <Badge 
                 variant="secondary" 
                 className="text-xs"
                 style={{ backgroundColor: `${typeColor}20`, color: typeColor }}
               >
-                {getChargerTypeLabel(charger.type)}
+                {getChargerTypeLabel(charger.type, lang)}
               </Badge>
               {isFastCharger && (
-                <Badge className="text-xs bg-green-100 text-green-700">⚡ სწრაფი</Badge>
+                <Badge className="text-xs bg-green-100 text-green-700">{fastLabel}</Badge>
               )}
             </div>
           </div>
@@ -134,7 +139,7 @@ const MobileChargerCard = ({ charger, onClick, isSelected }: { charger: ChargerL
 };
 
 // Mobile station card
-const MobileStationCard = ({ station, onClick, isSelected }: { station: FuelStation; onClick: () => void; isSelected: boolean }) => {
+const MobileStationCard = ({ station, onClick, isSelected, lang }: { station: FuelStation; onClick: () => void; isSelected: boolean; lang: SiteLang }) => {
   const brandColor = getFuelStationColor(station.brand);
   const logo = getFuelStationLogo(station.brand);
   
@@ -160,11 +165,11 @@ const MobileStationCard = ({ station, onClick, isSelected }: { station: FuelStat
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h3 className="font-medium text-sm truncate">{station.name}</h3>
+            <h3 className="font-medium text-sm truncate">{formatStationName(station.name, station.brand, lang)}</h3>
             <div className="flex flex-wrap gap-1 mt-1">
               {activeFuelTypes.slice(0, 3).map((type) => (
                 <Badge key={type} variant="secondary" className="text-[9px] px-1 py-0">
-                  {fuelTypeLabels[type] || type}
+                  {getFuelTypeLabel(type, lang)}
                 </Badge>
               ))}
               {activeFuelTypes.length > 3 && (
@@ -197,6 +202,7 @@ export const MapBottomSheet = ({
   onStationBrandFilterChange,
   stationBrandCounts,
 }: MapBottomSheetProps) => {
+  const { lang } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [snapPoint, setSnapPoint] = useState<number | string | null>(0.4);
 
@@ -210,15 +216,39 @@ export const MapBottomSheet = ({
     }
   };
 
-  const getLabel = () => {
+  const getFoundText = () => {
+    const count = getItemCount();
+    if (lang === "en") {
+      switch (viewMode) {
+        case 'laundries': return `${count} car washes found`;
+        case 'drives': return `${count} practice grounds found`;
+        case 'chargers': return `${count} EV chargers found`;
+        case 'stations': return `${count} gas stations found`;
+        default: return `${count} locations found`;
+      }
+    }
+    if (lang === "ru") {
+      switch (viewMode) {
+        case 'laundries': return `Найдено автомоек: ${count}`;
+        case 'drives': return `Найдено автодромов: ${count}`;
+        case 'chargers': return `Найдено EV зарядок: ${count}`;
+        case 'stations': return `Найдено АЗС: ${count}`;
+        default: return `Найдено объектов: ${count}`;
+      }
+    }
     switch (viewMode) {
-      case 'laundries': return 'სამრეცხაო';
-      case 'drives': return 'დრაივი';
-      case 'chargers': return 'დამტენი';
-      case 'stations': return 'სადგური';
-      default: return 'ობიექტი';
+      case 'laundries': return `${count} სამრეცხაო ნაპოვნია`;
+      case 'drives': return `${count} დრაივი ნაპოვნია`;
+      case 'chargers': return `${count} დამტენი ნაპოვნია`;
+      case 'stations': return `${count} სადგური ნაპოვნია`;
+      default: return `${count} ობიექტი ნაპოვნია`;
     }
   };
+
+  const allLabel = lang === "en" ? "All" : lang === "ru" ? "Все" : "ყველა";
+  const fastChipLabel = lang === "en" ? "⚡ Fast" : lang === "ru" ? "⚡ Быстрые" : "⚡ სწრაფი";
+  const searchPlaceholder = lang === "en" ? "Search..." : lang === "ru" ? "Поиск..." : "ძებნა...";
+  const emptyText = lang === "en" ? "Nothing found" : lang === "ru" ? "Ничего не найдено" : "ვერაფერი მოიძებნა";
 
   // Don't show for services view (uses different layout)
   if (viewMode === 'services') return null;
@@ -236,7 +266,7 @@ export const MapBottomSheet = ({
             <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mb-2" />
             <div className="flex items-center justify-between w-full">
               <span className="text-sm font-medium">
-                {getItemCount()} {getLabel()} ნაპოვნია
+                {getFoundText()}
               </span>
               <ChevronUp className="w-5 h-5 text-muted-foreground" />
             </div>
@@ -257,7 +287,7 @@ export const MapBottomSheet = ({
             <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mb-2" />
             <div className="flex items-center justify-between">
               <DrawerTitle className="text-base">
-                {getItemCount()} {getLabel()} ნაპოვნია
+                {getFoundText()}
               </DrawerTitle>
               <Button 
                 variant="ghost" 
@@ -275,7 +305,7 @@ export const MapBottomSheet = ({
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
-                placeholder="ძებნა..."
+                placeholder={searchPlaceholder}
                 value={searchQuery}
                 onChange={(e) => onSearchChange(e.target.value)}
                 className="pl-9 h-10 rounded-full bg-muted/50"
@@ -292,7 +322,7 @@ export const MapBottomSheet = ({
                 className="rounded-full text-xs h-8 shrink-0"
                 onClick={() => onChargerFilterChange('all')}
               >
-                ყველა ({chargers.length})
+                {allLabel} ({chargers.length})
               </Button>
               <Button
                 variant={chargerFilter === 'fast' ? 'default' : 'outline'}
@@ -300,7 +330,7 @@ export const MapBottomSheet = ({
                 className={`rounded-full text-xs h-8 shrink-0 ${chargerFilter === 'fast' ? 'bg-green-600 hover:bg-green-700' : ''}`}
                 onClick={() => onChargerFilterChange('fast')}
               >
-                ⚡ სწრაფი ({fastChargersCount})
+                {fastChipLabel} ({fastChargersCount})
               </Button>
               <Button
                 variant={chargerFilter === 'level2' ? 'default' : 'outline'}
@@ -322,7 +352,7 @@ export const MapBottomSheet = ({
                 className="rounded-full text-xs h-8 shrink-0"
                 onClick={() => onStationBrandFilterChange('all')}
               >
-                ყველა ({stationBrandCounts.all})
+                {allLabel} ({stationBrandCounts.all})
               </Button>
               {(['SOCAR', 'WISSOL', 'ROMPETROL', 'GULF', 'PORTAL'] as FuelBrand[]).map(brand => (
                 <Button
@@ -349,6 +379,7 @@ export const MapBottomSheet = ({
                   charger={charger}
                   onClick={() => onItemClick(charger)}
                   isSelected={selectedId === charger.id}
+                  lang={lang}
                 />
               ))}
 
@@ -358,6 +389,7 @@ export const MapBottomSheet = ({
                   station={station}
                   onClick={() => onItemClick(station)}
                   isSelected={selectedId === station.id}
+                  lang={lang}
                 />
               ))}
 
@@ -366,6 +398,7 @@ export const MapBottomSheet = ({
                   key={laundry.id}
                   laundry={laundry}
                   onClick={() => onItemClick(laundry)}
+                  lang={lang}
                 />
               ))}
 
@@ -374,12 +407,13 @@ export const MapBottomSheet = ({
                   key={drive.id}
                   drive={drive}
                   onClick={() => onItemClick(drive)}
+                  lang={lang}
                 />
               ))}
 
               {getItemCount() === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
-                  <p className="text-sm">ვერაფერი მოიძებნა</p>
+                  <p className="text-sm">{emptyText}</p>
                 </div>
               )}
             </div>

@@ -20,7 +20,7 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { PullToRefreshIndicator } from "@/components/mobile/PullToRefreshIndicator";
 import { useLanguage } from "@/i18n/useLanguage";
 import { stripLangPrefix } from "@/i18n/translations";
-import { FUEL_TOPIC_TRANSLATIONS } from "@/i18n/solutionTranslations";
+import { FUEL_TOPIC_TRANSLATIONS, formatFuelProductLabel } from "@/i18n/solutionTranslations";
 
 const FuelImporters = () => {
   const { lang, t, lPath } = useLanguage();
@@ -62,7 +62,7 @@ const FuelImporters = () => {
 
   const handleRefresh = async () => {
     await refetch();
-    toast.success("მონაცემები წარმატებით განახლდა");
+    toast.success(lang === "en" ? "Prices refreshed" : lang === "ru" ? "Данные обновлены" : "მონაცემები წარმატებით განახლდა");
   };
 
   // Pull to refresh functionality
@@ -193,24 +193,51 @@ const FuelImporters = () => {
       <PullToRefreshIndicator pullDistance={pullDistance} isRefreshing={isRefreshing} threshold={80} />
 
       <div className="container mx-auto px-4 py-4 md:py-6">
-        <HorizontalScroll className="mb-2" tabIndex={0} aria-label="გვერდის სათაური">
+        <HorizontalScroll className="mb-2" tabIndex={0} aria-label={lang === "en" ? "Page heading" : lang === "ru" ? "Заголовок страницы" : "გვერდის სათაური"}>
           <h1 className="text-xl md:text-3xl font-bold whitespace-nowrap leading-8">{heading}</h1>
         </HorizontalScroll>
         <p className="text-xs text-muted-foreground mb-2 flex items-center gap-2">
           <span className="h-1.5 w-1.5 rounded-full bg-green-600 shrink-0" aria-hidden="true" />
-          {visibleImporters.length ? `${visibleImporters.length} კომპანიის მონაცემები` : 'კომპანიების ფასები'}
-          <span aria-hidden="true">·</span> სტანდარტული და თვითმომსახურება
+          {visibleImporters.length
+            ? lang === "en"
+              ? `${visibleImporters.length} fuel networks`
+              : lang === "ru"
+                ? `Данные ${visibleImporters.length} сетей АЗС`
+                : `${visibleImporters.length} კომპანიის მონაცემები`
+            : lang === "en"
+              ? "Fuel network prices"
+              : lang === "ru"
+                ? "Тарифы сетей АЗС"
+                : "კომპანიების ფასები"}
+          <span aria-hidden="true">·</span>{" "}
+          {lang === "en"
+            ? "Standard & Self-Service"
+            : lang === "ru"
+              ? "Стандарт и самообслуживание"
+              : "სტანდარტული და თვითმომსახურება"}
         </p>
         <details className="group mb-3 rounded-xl border border-border/60 bg-card">
           <summary className="cursor-pointer list-none px-3 py-2 text-sm text-primary font-medium flex items-center justify-between">
-            <span>ფასების შესახებ</span>
-            <span className="group-open:hidden">მეტის ნახვა +</span>
-            <span className="hidden group-open:inline">დამალვა −</span>
+            <span>{lang === "en" ? "About Fuel Prices" : lang === "ru" ? "О ценах на топливо" : "ფასების შესახებ"}</span>
+            <span className="group-open:hidden">{lang === "en" ? "More +" : lang === "ru" ? "Подробнее +" : "მეტის ნახვა +"}</span>
+            <span className="hidden group-open:inline">{lang === "en" ? "Hide −" : lang === "ru" ? "Скрыть −" : "დამალვა −"}</span>
           </summary>
           <div className="border-t px-3 py-3 space-y-3">
-            <h2 className="text-sm font-semibold">შეადარეთ პროდუქტები და გადაამოწმეთ მონაცემის განახლების დრო</h2>
-            <p className="text-sm text-muted-foreground">{topic?.intro ?? 'შეადარეთ ერთი კლასის საწვავი კომპანიებს შორის. მიღების დრო არის მონაცემის ჩამოტვირთვის დრო; საბოლოო ფასი და პირობები გადაამოწმეთ სადგურთან.'}</p>
-            <HorizontalScroll role="navigation" aria-label="საწვავის ფასების გვერდები" className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <h2 className="text-sm font-semibold">
+              {lang === "en"
+                ? "Compare fuel grades by octane rating and check update timestamps"
+                : lang === "ru"
+                  ? "Сравните классы топлива по октановому числу и проверьте время обновления"
+                  : "შეადარეთ პროდუქტები და გადაამოწმეთ მონაცემის განახლების დრო"}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {lang === "en"
+                ? topicLoc?.introEn || "Compare identical fuel classes across networks. Always confirm final pump tariffs and loyalty discounts at the station."
+                : lang === "ru"
+                  ? topicLoc?.introRu || "Сравнивайте одинаковый класс топлива между сетями АЗС. Итоговую цену на колонке и условия акций уточняйте на заправке."
+                  : topic?.intro ?? 'შეადარეთ ერთი კლასის საწვავი კომპანიებს შორის. მიღების დრო არის მონაცემის ჩამოტვირთვის დრო; საბოლოო ფასი და პირობები გადაამოწმეთ სადგურთან.'}
+            </p>
+            <HorizontalScroll role="navigation" aria-label={lang === "en" ? "Fuel price pages" : lang === "ru" ? "Страницы цен на топливо" : "საწვავის ფასების გვერდები"} className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <Link className="shrink-0 rounded-full border px-3 py-1.5 text-xs text-primary whitespace-nowrap" to={lPath("/fuel-importers")}>
                 {lang === 'en' ? 'All Fuel Types' : lang === 'ru' ? 'Все виды топлива' : 'ყველა საწვავი'}
               </Link>
@@ -275,22 +302,22 @@ const FuelImporters = () => {
               </tr></thead>
               <tbody>{visibleImporters.flatMap(company => (company.fuelPrices ?? []).filter(fuel => Number.isFinite(fuel.price) && fuel.price > 0).map((fuel, index) => (
                 <tr key={`${company.name}-${index}`} className="border-t">
-                  <td className="p-2">{company.name}</td><td className="p-2">{fuel.fuelType}</td><td className="p-2 tabular-nums">{fuel.price.toFixed(2)}</td>
+                  <td className="p-2">{company.name}</td><td className="p-2">{formatFuelProductLabel(fuel.fuelType, fuel.fuelTypeEnglish, lang)}</td><td className="p-2 tabular-nums">{fuel.price.toFixed(2)}</td>
                   <td className="p-2 tabular-nums">{typeof fuel.selfServicePrice === "number" ? fuel.selfServicePrice.toFixed(2) : "—"}</td>
-                  <td className="p-2">{company.lastUpdated && Number.isFinite(Date.parse(company.lastUpdated)) ? <time dateTime={company.lastUpdated}>{new Date(company.lastUpdated).toLocaleString('ka-GE', { timeZone: 'Asia/Tbilisi' })}</time> : 'დრო არ არის მითითებული'}</td>
-                  <td className="p-2">{company.sourceUrl?.startsWith('https://priceshub.ge/') ? <a className="text-primary underline" href={company.sourceUrl} target="_blank" rel="noopener noreferrer">PricesHub.ge</a> : 'პირდაპირი წყარო'}</td>
+                  <td className="p-2">{company.lastUpdated && Number.isFinite(Date.parse(company.lastUpdated)) ? <time dateTime={company.lastUpdated}>{new Date(company.lastUpdated).toLocaleString(lang === 'en' ? 'en-US' : lang === 'ru' ? 'ru-RU' : 'ka-GE', { timeZone: 'Asia/Tbilisi' })}</time> : (lang === 'en' ? 'Not specified' : lang === 'ru' ? 'Не указано' : 'დრო არ არის მითითებული')}</td>
+                  <td className="p-2">{company.sourceUrl?.startsWith('https://priceshub.ge/') ? <a className="text-primary underline" href={company.sourceUrl} target="_blank" rel="noopener noreferrer">PricesHub.ge</a> : (lang === 'en' ? 'Official feed' : lang === 'ru' ? 'Прямой источник' : 'პირდაპირი წყარო')}</td>
                 </tr>
               )))}</tbody>
             </table>
           </HorizontalScroll>
-          {!isLoading && !visibleImporters.some(company => company.fuelPrices?.length) && <p>ფასები დროებით მიუწვდომელია. სცადეთ განახლება.</p>}
+          {!isLoading && !visibleImporters.some(company => company.fuelPrices?.length) && <p>{lang === 'en' ? 'Prices temporarily unavailable.' : lang === 'ru' ? 'Цены временно недоступны.' : 'ფასები დროებით მიუწვდომელია. სცადეთ განახლება.'}</p>}
         </section>
         </details>
       </div>
 
       <FuelHero />
 
-      {topic && <details className="group container mx-auto px-4 mb-6" aria-label={`${topic.name} — ინფორმაცია`}>
+      {lang === 'ka' && topic && <details className="group container mx-auto px-4 mb-6" aria-label={`${topic.name} — ინფორმაცია`}>
         <summary className="cursor-pointer text-sm font-semibold text-primary">{topic.name} — მეტის ნახვა</summary>
         <div className="mt-3 space-y-4 text-sm text-muted-foreground">
           <h2 className="text-lg font-semibold text-foreground">{topic.name} საქართველოში — როგორ შევადაროთ</h2>
@@ -305,8 +332,7 @@ const FuelImporters = () => {
         </div>
       </details>}
 
-      {/* Long-form SEO content — intro + highlights + tips + FAQ + related blogs */}
-      {!topic && <details className="group container mx-auto px-4 mb-6">
+      {lang === 'ka' && !topic && <details className="group container mx-auto px-4 mb-6">
         <summary className="cursor-pointer text-sm font-semibold text-primary">საწვავის შესახებ — მეტის ნახვა</summary>
         <StaticPageSeoBlock
         introHeading={FUEL_IMPORTERS_CONTENT.introHeading}
@@ -319,6 +345,26 @@ const FuelImporters = () => {
         faqHeading={FUEL_IMPORTERS_CONTENT.faqHeading}
         topicName={FUEL_IMPORTERS_CONTENT.topicName}
       /></details>}
+
+      {lang !== 'ka' && (
+        <section className="container mx-auto px-4 mb-8">
+          <div className="rounded-2xl border bg-card p-5 space-y-3">
+            <h2 className="text-lg font-bold">
+              {lang === 'en'
+                ? 'How Fuel Price Comparison Works on FixUp.ge'
+                : 'Как работает сравнение цен на топливо в Грузии на FixUp.ge'}
+            </h2>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {lang === 'en'
+                ? 'FixUp aggregates daily retail pump tariffs across Georgia’s major fuel importers — SOCAR, Wissol, Rompetrol, Gulf, Lukoil, Portal, Connect, and Neogas. Switch between Standard and Self-Service modes above to find the lowest per-liter GEL rate for Super (98/100), Premium (95), Regular (92/93), Euro Diesel, LPG, and CNG, or view all 550+ station locations on the interactive Gas Stations Map.'
+                : 'Платформа FixUp ежедневно обновляет розничные цены крупнейших сетей АЗС Грузии — SOCAR, Wissol, Rompetrol, Gulf, Lukoil, Portal, Connect и Neogas. Переключайтесь между стандартным тарифом и колонками самообслуживания, чтобы найти самую выгодную цену за литр на бензин Супер (98/100), Премиум (95), Регуляр (92/93), Евро Дизель, газ пропан (LPG) и метан (CNG), либо откройте интерактивную карту 550+ заправок.'}
+            </p>
+            <Link to={lPath('/map/stations')} className="inline-block text-sm font-semibold text-primary hover:underline">
+              {lang === 'en' ? 'Open Interactive Gas Stations Map →' : 'Открыть интерактивную карту АЗС Грузии →'}
+            </Link>
+          </div>
+        </section>
+      )}
     </Layout>
   );
 };

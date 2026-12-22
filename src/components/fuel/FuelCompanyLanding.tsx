@@ -10,6 +10,7 @@ import FuelCompanyPrices from './FuelCompanyPrices';
 import FuelCompanyLinks from './FuelCompanyLinks';
 import HorizontalScroll from './HorizontalScroll';
 import { useLanguage } from '@/i18n/useLanguage';
+import { formatFuelProductLabel } from '@/i18n/solutionTranslations';
 
 const FuelPriceHistory = lazy(() => import('./FuelPriceHistory'));
 
@@ -52,7 +53,7 @@ export default function FuelCompanyLanding({
     .slice(0, 4)
     .map(
       (p) =>
-        `${p.fuelType}: ${p.price.toFixed(2)}₾${
+        `${formatFuelProductLabel(p.fuelType, p.fuelTypeEnglish, lang)}: ${p.price.toFixed(2)}₾${
           typeof p.selfServicePrice === 'number' && p.selfServicePrice > 0
             ? ` (${lang === 'en' ? 'Self-serv.' : lang === 'ru' ? 'самообсл.' : 'თვითმომს.'} ${p.selfServicePrice.toFixed(2)}₾)`
             : ''
@@ -212,7 +213,7 @@ export default function FuelCompanyLanding({
                 <tbody>
                   {validProducts.map((fuel, idx) => (
                     <tr key={`${fuel.fuelType}-${idx}`} className="border-b last:border-0">
-                      <td className="py-2.5 pr-3 font-semibold text-foreground">{fuel.fuelType}</td>
+                      <td className="py-2.5 pr-3 font-semibold text-foreground">{formatFuelProductLabel(fuel.fuelType, fuel.fuelTypeEnglish, lang)}</td>
                       <td className="py-2.5 px-3 text-muted-foreground">{fuel.specifications || (lang === 'en' ? 'Standard' : lang === 'ru' ? 'Стандарт' : 'სტანდარტი')}</td>
                       <td className="py-2.5 px-3 text-right font-bold font-mono tabular-nums text-primary">
                         {fuel.price.toFixed(2)} ₾

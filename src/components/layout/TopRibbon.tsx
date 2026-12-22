@@ -19,7 +19,7 @@ const PulseDot = () => (
 
 const PREMIUM_MATCH = /პრემიუმ|premium|სუპერ|super/i;
 const LANG_OPTIONS: { code: SiteLang; label: string; title: string }[] = [
-  { code: "ka", label: "GE", title: "ქართული" },
+  { code: "ka", label: "GE", title: "Georgian (ქართული)" },
   { code: "en", label: "EN", title: "English" },
   { code: "ru", label: "RU", title: "Русский" },
 ];

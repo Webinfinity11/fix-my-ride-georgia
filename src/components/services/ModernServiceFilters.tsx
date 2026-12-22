@@ -197,9 +197,18 @@ const ModernServiceFilters = ({
         <CityFilter availableCities={availableCities} getHref={cityLink} cities={cities} selectedCity={selectedCity} onChange={setSelectedCity} />
         <div className="flex min-w-0 items-center gap-2">
           <div className="min-w-0 flex-1">
-            <HorizontalFilterChoices getHref={brandLink} items={visibleBrands} renderItem={brand => CAR_BRAND_LOGOS[brand]
-              ? <img src={CAR_BRAND_LOGOS[brand]} alt="" aria-hidden="true" width={56} height={36} className="h-9 w-14 max-w-none object-contain" />
-              : <span className="text-xs">{brand}</span>} selected={selectedBrands} onToggle={handleBrandToggle} label="მანქანის მარკის არჩევა" previousLabel="წინა მარკები" nextLabel="შემდეგი მარკები" />
+            <HorizontalFilterChoices
+              getHref={brandLink}
+              items={visibleBrands}
+              renderItem={brand => CAR_BRAND_LOGOS[brand]
+                ? <img src={CAR_BRAND_LOGOS[brand]} alt="" aria-hidden="true" width={56} height={36} className="h-9 w-14 max-w-none object-contain" />
+                : <span className="text-xs">{brand}</span>}
+              selected={selectedBrands}
+              onToggle={handleBrandToggle}
+              label={lang === "en" ? "Select car brand" : lang === "ru" ? "Выбор марки автомобиля" : "მანქანის მარკის არჩევა"}
+              previousLabel={lang === "en" ? "Previous brands" : lang === "ru" ? "Предыдущие марки" : "წინა მარკები"}
+              nextLabel={lang === "en" ? "Next brands" : lang === "ru" ? "Следующие марки" : "შემდეგი მარკები"}
+            />
           </div>
           <div className="shrink-0" onTouchStart={handleTouchStart} onTouchMove={handleTouchMove}>
             <Button
@@ -207,8 +216,8 @@ const ModernServiceFilters = ({
               variant="outline"
               size="icon"
               onClick={handleFilterToggle}
-              aria-label="დამატებითი ფილტრები"
-              title="დამატებითი ფილტრები"
+              aria-label={lang === "en" ? "More filters" : lang === "ru" ? "Дополнительные фильтры" : "დამატებითი ფილტრები"}
+              title={lang === "en" ? "More filters" : lang === "ru" ? "Дополнительные фильтры" : "დამატებითი ფილტრები"}
               aria-expanded={showFilters}
               aria-controls="additional-service-filters"
               className="relative h-10 w-10 border-primary/20 hover:bg-primary/5"
@@ -233,7 +242,7 @@ const ModernServiceFilters = ({
               <button
                 onClick={chip.onRemove}
                 className="ml-0.5 hover:text-destructive"
-                aria-label={`${chip.label} წაშლა`}
+                aria-label={`${chip.label} ${lang === "en" ? "remove" : lang === "ru" ? "удалить" : "წაშლა"}`}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -243,7 +252,7 @@ const ModernServiceFilters = ({
             onClick={handleReset}
             className="text-xs text-muted-foreground hover:text-destructive underline"
           >
-            სულ გასუფთავება
+            {lang === "en" ? "Clear all" : lang === "ru" ? "Сбросить всё" : "სულ გასუფთავება"}
           </button>
         </div>
       )}
@@ -258,15 +267,17 @@ const ModernServiceFilters = ({
           {/* District - only when Tbilisi selected */}
           {selectedCity === "თბილისი" && (
             <div className="space-y-1.5">
-              <Label className="text-xs font-medium text-muted-foreground">უბანი</Label>
+              <Label className="text-xs font-medium text-muted-foreground">
+                {lang === "en" ? "District" : lang === "ru" ? "Район" : "უბანი"}
+              </Label>
               <Select value={selectedDistrict || "all"} onValueChange={(v) => setSelectedDistrict(v === "all" ? null : v)}>
                 <SelectTrigger className="h-10 border-primary/20 text-sm" style={{ touchAction: "manipulation" }}>
-                  <SelectValue placeholder="ყველა უბანი" />
+                  <SelectValue placeholder={lang === "en" ? "All districts" : lang === "ru" ? "Все районы" : "ყველა უბანი"} />
                 </SelectTrigger>
                 <SelectContent className="z-50">
-                  <SelectItem value="all">ყველა უბანი</SelectItem>
+                  <SelectItem value="all">{lang === "en" ? "All districts" : lang === "ru" ? "Все районы" : "ყველა უბანი"}</SelectItem>
                   {(districts.length ? districts : tbilisiDistricts).map((d) => (
-                    <SelectItem key={d} value={d}>{d}</SelectItem>
+                    <SelectItem key={d} value={d}>{translateDistrict(d)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -277,17 +288,17 @@ const ModernServiceFilters = ({
           <div className="flex flex-col sm:flex-row gap-3">
             <div className="space-y-1.5 flex-1">
               <Label className="text-xs font-medium text-muted-foreground flex items-center gap-1">
-                <Star className="h-3 w-3" /> რეიტინგი
+                <Star className="h-3 w-3" /> {lang === "en" ? "Rating" : lang === "ru" ? "Рейтинг" : "რეიტინგი"}
               </Label>
               <Select
                 value={minRating?.toString() || "all"}
                 onValueChange={(v) => setMinRating(v === "all" ? null : parseInt(v))}
               >
                 <SelectTrigger className="h-10 border-primary/20 text-sm" style={{ touchAction: "manipulation" }}>
-                  <SelectValue placeholder="ყველა" />
+                  <SelectValue placeholder={lang === "en" ? "Any" : lang === "ru" ? "Любой" : "ყველა"} />
                 </SelectTrigger>
                 <SelectContent className="z-50">
-                  <SelectItem value="all">ყველა</SelectItem>
+                  <SelectItem value="all">{lang === "en" ? "Any" : lang === "ru" ? "Любой" : "ყველა"}</SelectItem>
                   <SelectItem value="4">4+ ★</SelectItem>
                   <SelectItem value="3">3+ ★</SelectItem>
                   <SelectItem value="2">2+ ★</SelectItem>
@@ -304,7 +315,7 @@ const ModernServiceFilters = ({
                 />
                 <span className="text-sm flex items-center gap-1.5">
                   <CheckCircle className="h-3.5 w-3.5" />
-                  ადგილზე მისვლა
+                  {t.onSite}
                 </span>
               </label>
             </div>
@@ -314,7 +325,7 @@ const ModernServiceFilters = ({
           <div className="flex gap-2 pt-1">
             <Button onClick={handleFilterSearch} className="flex-1 h-10">
               <Search className="h-4 w-4 mr-1.5" />
-              გაფილტვრა
+              {lang === "en" ? "Apply Filters" : lang === "ru" ? "Применить" : "გაფილტვრა"}
             </Button>
             {hasActiveFilters && (
               <Button variant="outline" onClick={handleReset} className="h-10 px-3 text-muted-foreground hover:text-destructive">

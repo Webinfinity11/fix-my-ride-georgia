@@ -86,3 +86,36 @@ export const getFuelStationColor = (brand: FuelBrand): string => {
 export const getFuelStationLogo = (brand: FuelBrand): string => {
   return brandLogos[brand] || '';
 };
+
+export const getFuelTypeLabel = (type: string, lang: 'ka' | 'en' | 'ru' = 'ka'): string => {
+  if (type === 'diesel') {
+    return lang === 'en' ? 'Diesel' : lang === 'ru' ? 'Дизель' : 'დიზელი';
+  }
+  return fuelTypeLabels[type] || type;
+};
+
+const BRAND_DISPLAY_EN: Record<FuelBrand, string> = {
+  SOCAR: 'SOCAR',
+  WISSOL: 'Wissol',
+  ROMPETROL: 'Rompetrol',
+  GULF: 'Gulf',
+  PORTAL: 'Portal',
+};
+
+export const formatStationName = (name: string, brand: FuelBrand, lang: 'ka' | 'en' | 'ru' = 'ka'): string => {
+  if (lang === 'ka') return name;
+  let cleaned = (name || '')
+    .replace(/სოკარი/gi, 'SOCAR')
+    .replace(/ვისოლი/gi, 'Wissol')
+    .replace(/რომპეტროლი/gi, 'Rompetrol')
+    .replace(/გალფი/gi, 'Gulf')
+    .replace(/პორტალი/gi, 'Portal')
+    .replace(/ბენზინგასამართი სადგური/gi, lang === 'en' ? 'Gas Station' : 'АЗС')
+    .trim();
+  if (/[ა-ჰ]/.test(cleaned)) {
+    const numMatch = cleaned.match(/#\s*\d+|\d+/);
+    const suffix = numMatch ? ` ${numMatch[0]}` : '';
+    return `${BRAND_DISPLAY_EN[brand] || brand}${suffix}`;
+  }
+  return cleaned || BRAND_DISPLAY_EN[brand] || brand;
+};

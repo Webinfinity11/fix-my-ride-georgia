@@ -13,6 +13,7 @@ import { getOptimizedImageUrl } from "@/utils/imageCompression";
 import { VIPBadge } from "./VIPBadge";
 import { VIPPlanType } from "@/hooks/useVIPRequests";
 import { useLanguage } from "@/i18n/useLanguage";
+import { transliterateGeorgianName } from "@/i18n/translations";
 import { useServiceTranslation } from "@/i18n/serviceTranslations";
 
 interface ServiceType {
@@ -65,11 +66,15 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
   const aiTrans = useServiceTranslation(service.id, lang);
 
   const localizedCategory = service.category ? translateCategory(service.category.name) : "";
+  const mechanicDisplayName = transliterateGeorgianName(
+    `${service.mechanic.first_name || ""} ${service.mechanic.last_name || ""}`.trim(),
+    lang,
+  );
   const localizedName =
     lang === "en"
-      ? service.name_en || aiTrans?.name_en || (localizedCategory ? `${localizedCategory} — ${service.mechanic.first_name || "FixUp"}` : service.name)
+      ? service.name_en || aiTrans?.name_en || (localizedCategory ? `${localizedCategory} — ${mechanicDisplayName || "FixUp"}` : service.name)
       : lang === "ru"
-      ? service.name_ru || aiTrans?.name_ru || (localizedCategory ? `${localizedCategory} — ${service.mechanic.first_name || "FixUp"}` : service.name)
+      ? service.name_ru || aiTrans?.name_ru || (localizedCategory ? `${localizedCategory} — ${mechanicDisplayName || "FixUp"}` : service.name)
       : service.name;
   const localizedDescription =
     lang === "en"
@@ -164,7 +169,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
             <div className="aspect-[4/3] overflow-hidden">
               <LazyImage
                 src={getOptimizedImageUrl(mainPhoto, 400, 300, 70, { cropToFit: true })}
-                alt={`${service.name} - ${service.category?.name || 'ავტოსერვისი'} | Fixup.ge`}
+                alt={`${localizedName} - ${localizedCategory || (lang === 'en' ? 'Auto Service' : lang === 'ru' ? 'Автосервис' : 'ავტოსერვისი')} | Fixup.ge`}
                 width={400}
                 height={300}
                 priority={priorityImage}
@@ -177,7 +182,9 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
                 <ImageOff size={48} />
               </div>
               <div className="text-primary/60 text-sm font-medium">Fixup.ge</div>
-              <div className="text-primary/40 text-xs mt-1">სერვისის ფოტო</div>
+              <div className="text-primary/40 text-xs mt-1">
+                {lang === "en" ? "Service Photo" : lang === "ru" ? "Фото сервиса" : "სერვისის ფოტო"}
+              </div>
             </div>
           )}
         </div>
@@ -214,7 +221,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
             <div className="flex items-center space-x-2">
               <div>
                 <p className="text-sm font-medium text-gray-900">
-                  {service.mechanic.first_name} {service.mechanic.last_name}
+                  {mechanicDisplayName}
                 </p>
                 {service.mechanic.rating && (
                   <div className="flex items-center space-x-1">
@@ -276,7 +283,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
         <PhoneRevealDialog
           open={phoneOpen}
           onOpenChange={setPhoneOpen}
-          name={`${service.mechanic.first_name} ${service.mechanic.last_name}`.trim()}
+          name={mechanicDisplayName}
           city={service.city}
           phone={service.mechanic.phone_number}
         />

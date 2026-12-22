@@ -36,6 +36,32 @@ export const chargerTypeLabels: Record<string, string> = {
   'fast_charger': 'სწრაფი დამტენი',
 };
 
+export const chargerTypeLabelsEn: Record<string, string> = {
+  'hotel': 'Hotel',
+  'shopping': 'Shopping Mall',
+  'gas_station': 'Gas Station',
+  'business': 'Business Center',
+  'clinic': 'Clinic',
+  'hospital': 'Hospital',
+  'recreation': 'Park / Recreation',
+  'university': 'University',
+  'charger': 'EV Charger',
+  'fast_charger': 'DC Fast Charger',
+};
+
+export const chargerTypeLabelsRu: Record<string, string> = {
+  'hotel': 'Отель',
+  'shopping': 'Торговый центр',
+  'gas_station': 'АЗС',
+  'business': 'Бизнес-центр',
+  'clinic': 'Клиника',
+  'hospital': 'Больница',
+  'recreation': 'Парк / отдых',
+  'university': 'Университет',
+  'charger': 'EV зарядка',
+  'fast_charger': 'Быстрая зарядка',
+};
+
 // Colors for different charger types
 export const chargerTypeColors: Record<string, string> = {
   'fast_charger': '#16A34A', // Green for fast chargers
@@ -56,6 +82,15 @@ export const getChargerColor = (type: string): string => {
 };
 
 // Get label for charger type
-export const getChargerTypeLabel = (type: string): string => {
+export const getChargerTypeLabel = (type: string, lang: 'ka' | 'en' | 'ru' = 'ka'): string => {
+  if (lang === 'en') return chargerTypeLabelsEn[type] || chargerTypeLabels[type] || type;
+  if (lang === 'ru') return chargerTypeLabelsRu[type] || chargerTypeLabelsEn[type] || chargerTypeLabels[type] || type;
   return chargerTypeLabels[type] || type;
+};
+
+export const getChargerDisplayName = (charger: Pick<ChargerLocation, 'name_ka' | 'name_en'>, lang: 'ka' | 'en' | 'ru' = 'ka'): string => {
+  if (lang !== 'ka' && charger.name_en && charger.name_en.trim().length > 0) {
+    return charger.name_en;
+  }
+  return charger.name_ka || charger.name_en || '';
 };

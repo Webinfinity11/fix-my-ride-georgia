@@ -8,6 +8,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLanguage } from '@/i18n/useLanguage';
 
 interface ServiceShareButtonsProps {
   serviceName: string;
@@ -20,6 +21,7 @@ export const ServiceShareButtons = ({
   serviceUrl,
   serviceDescription 
 }: ServiceShareButtonsProps) => {
+  const { lang } = useLanguage();
   const [copied, setCopied] = useState(false);
 
   const shareText = `${serviceName} - FixUp.ge`;
@@ -30,10 +32,10 @@ export const ServiceShareButtons = ({
     try {
       await navigator.clipboard.writeText(serviceUrl);
       setCopied(true);
-      toast.success('ლინკი დაკოპირდა');
+      toast.success(lang === 'en' ? 'Link copied' : lang === 'ru' ? 'Ссылка скопирована' : 'ლინკი დაკოპირდა');
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      toast.error('ლინკის კოპირება ვერ მოხერხდა');
+      toast.error(lang === 'en' ? 'Failed to copy link' : lang === 'ru' ? 'Не удалось скопировать ссылку' : 'ლინკის კოპირება ვერ მოხერხდა');
     }
   };
 
@@ -91,7 +93,7 @@ export const ServiceShareButtons = ({
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm">
             <Share2 className="h-4 w-4 mr-2" />
-            გაზიარება
+            {lang === 'en' ? 'Share' : lang === 'ru' ? 'Поделиться' : 'გაზიარება'}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-48">
@@ -112,12 +114,12 @@ export const ServiceShareButtons = ({
             {copied ? (
               <>
                 <Check className="h-4 w-4 mr-2 text-green-600" />
-                დაკოპირდა
+                {lang === 'en' ? 'Copied' : lang === 'ru' ? 'Скопировано' : 'დაკოპირდა'}
               </>
             ) : (
               <>
                 <Copy className="h-4 w-4 mr-2" />
-                ლინკის კოპირება
+                {lang === 'en' ? 'Copy link' : lang === 'ru' ? 'Скопировать ссылку' : 'ლინკის კოპირება'}
               </>
             )}
           </DropdownMenuItem>

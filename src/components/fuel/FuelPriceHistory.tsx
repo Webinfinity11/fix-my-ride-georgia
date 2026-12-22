@@ -6,21 +6,36 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { useFuelImporters } from "@/hooks/useFuelImporters";
 import { useFuelHistory, supportsHistoricalData, getDateRangeOptions } from "@/hooks/useFuelHistory";
 import type { CompanyName } from "@/services/fuelPricesApi";
+import { useLanguage } from "@/i18n/useLanguage";
+import { formatFuelProductLabel } from "@/i18n/solutionTranslations";
 
-const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", companyOnly = false }: { selfService?: boolean; initialCompany?: CompanyName; companyOnly?: boolean }) => {
+const FuelPriceHistory = ({
+  selfService = false,
+  initialCompany = "wissol",
+  companyOnly = false,
+}: {
+  selfService?: boolean;
+  initialCompany?: CompanyName;
+  companyOnly?: boolean;
+}) => {
+  const { lang } = useLanguage();
   const [selectedCompany, setSelectedCompany] = useState<CompanyName>(initialCompany);
   const [selectedFuelType, setSelectedFuelType] = useState<string>("");
-  const [dateRange, setDateRange] = useState<number>(() => getDateRangeOptions(initialCompany).find(option => option.value === 30)?.value ?? getDateRangeOptions(initialCompany)[0].value);
+  const [dateRange, setDateRange] = useState<number>(
+    () =>
+      getDateRangeOptions(initialCompany).find((option) => option.value === 30)?.value ??
+      getDateRangeOptions(initialCompany)[0].value,
+  );
 
-  // Fetch available companies
   const { data: importers = [] } = useFuelImporters({ english: true });
 
-  // Filter companies that support historical data
   const companiesWithHistory = useMemo(() => {
-    return importers.filter((importer) => supportsHistoricalData(importer.name) && (!companyOnly || importer.name.toLowerCase() === initialCompany));
+    return importers.filter(
+      (importer) =>
+        supportsHistoricalData(importer.name) && (!companyOnly || importer.name.toLowerCase() === initialCompany),
+    );
   }, [importers, companyOnly, initialCompany]);
 
-  // Get fuel types for selected company
   const selectedImporter = useMemo(() => {
     return importers.find((imp) => imp.name.toLowerCase() === selectedCompany);
   }, [importers, selectedCompany]);
@@ -29,40 +44,36 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
     return selectedImporter?.fuelPrices || [];
   }, [selectedImporter]);
 
-  // Set default fuel type when company changes
   useMemo(() => {
     if (fuelTypes.length > 0 && !selectedFuelType) {
       setSelectedFuelType(fuelTypes[0].fuelType);
     }
   }, [fuelTypes, selectedFuelType]);
 
-  // Fetch historical data
   const { data: historyData, isLoading, error } = useFuelHistory(
     selectedCompany,
     selectedFuelType,
     dateRange,
     Boolean(selectedFuelType),
-    selfService
+    selfService,
   );
 
-  // Format chart data
+  const dateLocale = lang === "en" ? "en-US" : lang === "ru" ? "ru-RU" : "ka-GE";
+
   const chartData = useMemo(() => {
     if (!historyData?.data?.historicalPrices) return [];
-
     return historyData.data.historicalPrices.map((record) => ({
-      date: new Date(record.date).toLocaleDateString("ka-GE", {
+      date: new Date(record.date).toLocaleDateString(dateLocale, {
         month: "short",
         day: "numeric",
       }),
       price: record.price,
       fullDate: record.date,
     }));
-  }, [historyData]);
+  }, [historyData, dateLocale]);
 
-  // Calculate price trend
   const priceTrend = useMemo(() => {
     if (!historyData?.data?.priceChange) return null;
-
     const change = historyData.data.priceChange;
     return {
       amount: change.amount,
@@ -71,31 +82,53 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
     };
   }, [historyData]);
 
-  // Get date range options
   const dateRangeOptions = getDateRangeOptions(selectedCompany);
+  const formatRangeLabel = (val: number, kaLabel: string) => {
+    if (lang === "ka") return kaLabel;
+    if (val >= 3650) return lang === "en" ? "All Time" : "За всё время";
+    if (val === 365) return lang === "en" ? "1 Year" : "1 год";
+    return lang === "en" ? `${val} Days` : `${val} дней`;
+  };
+
+  const selectedFuelObj = fuelTypes.find((f) => f.fuelType === selectedFuelType);
+  const displaySelectedFuel = selectedFuelObj
+    ? formatFuelProductLabel(selectedFuelObj.fuelType, selectedFuelObj.fuelTypeEnglish, lang)
+    : selectedFuelType;
 
   return (
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <TrendingUp className="w-5 h-5 text-primary" />
-          ფასების ისტორია
-          <span className="text-sm font-normal">{selfService ? "თვითმომსახურება" : "სტანდარტული"}</span>
+          {lang === "en" ? "Price History" : lang === "ru" ? "История цен" : "ფასების ისტორია"}
+          <span className="text-sm font-normal">
+            {selfService
+              ? lang === "en"
+                ? "Self-Service"
+                : lang === "ru"
+                  ? "Самообслуживание"
+                  : "თვითმომსახურება"
+              : lang === "en"
+                ? "Standard"
+                : lang === "ru"
+                  ? "Стандарт"
+                  : "სტანდარტული"}
+          </span>
         </CardTitle>
       </CardHeader>
       <CardContent className="space-y-6">
-        {/* Controls */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Company Selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">კომპანია</label>
+            <label className="text-sm font-medium">
+              {lang === "en" ? "Company" : lang === "ru" ? "Сеть АЗС" : "კომპანია"}
+            </label>
             <Select
               value={selectedCompany}
               onValueChange={(value) => {
                 setSelectedCompany(value as CompanyName);
                 const options = getDateRangeOptions(value as CompanyName);
-                setDateRange(options.find(option => option.value === 30)?.value ?? options[0].value);
-                setSelectedFuelType(""); // Reset fuel type
+                setDateRange(options.find((option) => option.value === 30)?.value ?? options[0].value);
+                setSelectedFuelType("");
               }}
             >
               <SelectTrigger>
@@ -111,37 +144,40 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
             </Select>
           </div>
 
-          {/* Fuel Type Selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">საწვავის ტიპი</label>
+            <label className="text-sm font-medium">
+              {lang === "en" ? "Fuel Type" : lang === "ru" ? "Вид топлива" : "საწვავის ტიპი"}
+            </label>
             <Select value={selectedFuelType} onValueChange={setSelectedFuelType}>
               <SelectTrigger>
-                <SelectValue placeholder="აირჩიეთ საწვავი..." />
+                <SelectValue
+                  placeholder={
+                    lang === "en" ? "Select fuel..." : lang === "ru" ? "Выберите топливо..." : "აირჩიეთ საწვავი..."
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {fuelTypes.map((fuel, index) => (
                   <SelectItem key={index} value={fuel.fuelType}>
-                    {fuel.fuelTypeEnglish || fuel.fuelType}
+                    {formatFuelProductLabel(fuel.fuelType, fuel.fuelTypeEnglish, lang)}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          {/* Date Range Selector */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">პერიოდი</label>
-            <Select
-              value={dateRange.toString()}
-              onValueChange={(value) => setDateRange(parseInt(value))}
-            >
+            <label className="text-sm font-medium">
+              {lang === "en" ? "Period" : lang === "ru" ? "Период" : "პერიოდი"}
+            </label>
+            <Select value={dateRange.toString()} onValueChange={(value) => setDateRange(parseInt(value))}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {dateRangeOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value.toString()}>
-                    {option.label}
+                    {formatRangeLabel(option.value, option.label)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -149,23 +185,21 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
           </div>
         </div>
 
-        {/* Price Trend Indicator */}
         {priceTrend && (
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 p-3 sm:p-4 bg-muted rounded-lg">
             <div className="flex items-center gap-2">
-              {priceTrend.direction === "up" && (
-                <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />
-              )}
-              {priceTrend.direction === "down" && (
-                <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-green-500" />
-              )}
+              {priceTrend.direction === "up" && <TrendingUp className="w-4 h-4 sm:w-5 sm:h-5 text-red-500" />}
+              {priceTrend.direction === "down" && <TrendingDown className="w-4 h-4 sm:w-5 sm:h-5 text-green-500" />}
               {priceTrend.direction === "stable" && (
                 <Minus className="w-4 h-4 sm:w-5 sm:h-5 text-muted-foreground" />
               )}
               <span className="text-xs sm:text-sm font-medium">
-                {priceTrend.direction === "up" && "ზრდა"}
-                {priceTrend.direction === "down" && "კლება"}
-                {priceTrend.direction === "stable" && "სტაბილური"}
+                {priceTrend.direction === "up" &&
+                  (lang === "en" ? "Increase" : lang === "ru" ? "Рост" : "ზრდა")}
+                {priceTrend.direction === "down" &&
+                  (lang === "en" ? "Decrease" : lang === "ru" ? "Снижение" : "კლება")}
+                {priceTrend.direction === "stable" &&
+                  (lang === "en" ? "Unchanged" : lang === "ru" ? "Без изменений" : "სტაბილური")}
               </span>
             </div>
             <div className="text-xs sm:text-sm">
@@ -174,19 +208,24 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
                   priceTrend.direction === "up"
                     ? "text-red-500"
                     : priceTrend.direction === "down"
-                    ? "text-green-500"
-                    : "text-muted-foreground"
+                      ? "text-green-500"
+                      : "text-muted-foreground"
                 }
               >
                 {priceTrend.amount > 0 ? "+" : ""}
                 {priceTrend.amount.toFixed(2)} GEL ({priceTrend.percentage.toFixed(1)}%)
               </span>
-              <span className="text-muted-foreground ml-1 sm:ml-2">შერჩეულ პერიოდში</span>
+              <span className="text-muted-foreground ml-1 sm:ml-2">
+                {lang === "en"
+                  ? "over selected period"
+                  : lang === "ru"
+                    ? "за выбранный период"
+                    : "შერჩეულ პერიოდში"}
+              </span>
             </div>
           </div>
         )}
 
-        {/* Chart */}
         <div className="h-[300px] sm:h-[350px] md:h-[400px] w-full">
           {isLoading ? (
             <div className="flex items-center justify-center h-full">
@@ -196,14 +235,22 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
               <AlertCircle className="w-8 h-8 sm:w-12 sm:h-12 text-destructive mb-2 sm:mb-4" />
               <p className="text-xs sm:text-sm text-muted-foreground">
-                ისტორიული მონაცემების ჩატვირთვისას მოხდა შეცდომა
+                {lang === "en"
+                  ? "Failed to load historical price data"
+                  : lang === "ru"
+                    ? "Не удалось загрузить историю цен"
+                    : "ისტორიული მონაცემების ჩატვირთვისას მოხდა შეცდომა"}
               </p>
             </div>
           ) : chartData.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center px-4">
               <TrendingUp className="w-8 h-8 sm:w-12 sm:h-12 text-muted-foreground/40 mb-2 sm:mb-4" />
               <p className="text-xs sm:text-sm text-muted-foreground">
-                ისტორიული მონაცემები არ არის ხელმისაწვდომი
+                {lang === "en"
+                  ? "Historical price data is not available"
+                  : lang === "ru"
+                    ? "Исторические данные недоступны"
+                    : "ისტორიული მონაცემები არ არის ხელმისაწვდომი"}
               </p>
             </div>
           ) : (
@@ -220,7 +267,7 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
                   tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 10 }}
                   width={40}
                   label={{
-                    value: "ფასი",
+                    value: lang === "en" ? "Price" : lang === "ru" ? "Цена" : "ფასი",
                     angle: -90,
                     position: "insideLeft",
                     style: { fill: "hsl(var(--muted-foreground))", fontSize: 11 },
@@ -239,7 +286,7 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
                 <Line
                   type="monotone"
                   dataKey="price"
-                  name="ფასი (GEL)"
+                  name={lang === "en" ? "Price (GEL)" : lang === "ru" ? "Цена (GEL)" : "ფასი (GEL)"}
                   stroke="hsl(var(--primary))"
                   strokeWidth={2}
                   dot={{ fill: "hsl(var(--primary))", r: 3 }}
@@ -250,11 +297,14 @@ const FuelPriceHistory = ({ selfService = false, initialCompany = "wissol", comp
           )}
         </div>
 
-        {/* Info */}
         {historyData && (
           <div className="text-xs text-muted-foreground text-center">
-            მონაცემები: {historyData.data.totalRecords} ჩანაწერი •{" "}
-            {selectedImporter?.name} • {selectedFuelType}
+            {lang === "en"
+              ? `Observations: ${historyData.data.totalRecords} records`
+              : lang === "ru"
+                ? `Данные: ${historyData.data.totalRecords} записей`
+                : `მონაცემები: ${historyData.data.totalRecords} ჩანაწერი`}{" "}
+            • {selectedImporter?.name} • {displaySelectedFuel}
           </div>
         )}
       </CardContent>

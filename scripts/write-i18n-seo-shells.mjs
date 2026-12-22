@@ -677,15 +677,15 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
     <meta name="description" content="${esc(meta.description)}" />
     <meta name="robots" content="index, follow" />
     <meta name="language" content="${lang}" />
-    <link rel="canonical" href="${esc(meta.canonical)}" />
-    <link rel="alternate" hreflang="ka-ge" href="${esc(kaUrl)}" />
-    <link rel="alternate" hreflang="en" href="${esc(enUrl)}" />
-    <link rel="alternate" hreflang="ru" href="${esc(ruUrl)}" />
-    <link rel="alternate" hreflang="x-default" href="${esc(kaUrl)}" />
-    <meta property="og:title" content="${esc(meta.title)}" />
-    <meta property="og:description" content="${esc(meta.description)}" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="${esc(meta.canonical)}" />
+    <link rel="canonical" href="${esc(meta.canonical)}" data-rh="true" />
+    <link rel="alternate" hreflang="ka-ge" href="${esc(kaUrl)}" data-rh="true" />
+    <link rel="alternate" hreflang="en" href="${esc(enUrl)}" data-rh="true" />
+    <link rel="alternate" hreflang="ru" href="${esc(ruUrl)}" data-rh="true" />
+    <link rel="alternate" hreflang="x-default" href="${esc(kaUrl)}" data-rh="true" />
+    <meta property="og:title" content="${esc(meta.title)}" data-rh="true" />
+    <meta property="og:description" content="${esc(meta.description)}" data-rh="true" />
+    <meta property="og:type" content="website" data-rh="true" />
+    <meta property="og:url" content="${esc(meta.canonical)}" data-rh="true" />
     <meta property="og:image" content="https://fixup.ge/fixup-og-image.jpg" />
     <meta property="og:site_name" content="FixUp.ge" />
     <meta property="og:locale" content="${ogLocale}" />

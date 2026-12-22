@@ -173,9 +173,21 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
     const html = renderStaticI18nHtml(meta, basePath, lang, sampleAssets);
     assertPageDocument(html);
     assertRouteDocument(html, meta.route);
+    assert.equal((html.match(/<link\b[^>]*\brel="canonical"/gi) || []).length, 1, 'Exactly 1 canonical tag in static shell');
+    assert.equal((html.match(/<link\b[^>]*\bhreflang="/gi) || []).length, 4, 'Exactly 4 hreflang tags in static shell');
     assert.ok(html.includes(`hreflang="ka-ge"`));
     assert.ok(html.includes(`hreflang="en"`));
     assert.ok(html.includes(`hreflang="ru"`));
     assert.ok(html.includes(`hreflang="x-default"`));
   }
+
+  // Live QA dictionary regressions: DB typo category, Tbilisi sub-districts, and fuel grades
+  assert.equal(tr.translateCategoryName('კონდინციონერი (ფრეონი)', 'en'), 'Car A/C Recharge (Freon) & Repair');
+  assert.equal(tr.translateCategoryName('კონდინციონერი (ფრეონი)', 'ru'), 'Заправка и ремонт автокондиционеров');
+  assert.equal(tr.translateDistrictName('ვაზისუბანი', 'en'), 'Vazisubani');
+  assert.equal(tr.translateDistrictName('ვაზისუბანი', 'ru'), 'Вазисубани');
+  assert.equal(tr.translateDistrictName('ავლაბარი', 'en'), 'Avlabari');
+  assert.equal(solutionTranslations.formatFuelProductLabel('ეფექტ სუპერი', undefined, 'en'), 'Efix Super');
+  assert.equal(solutionTranslations.formatFuelProductLabel('ეფექტ სუპერი', undefined, 'ru'), 'Efix Супер');
+  assert.equal(solutionTranslations.formatFuelProductLabel('ევრო დიზელი', undefined, 'en'), 'Euro Diesel');
 });

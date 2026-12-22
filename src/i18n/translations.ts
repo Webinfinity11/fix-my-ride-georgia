@@ -352,7 +352,14 @@ export const CATEGORY_TRANSLATIONS_BY_SLUG: Record<
 };
 
 const CATEGORY_BY_KA_NAME = new Map(
-  Object.entries(CATEGORY_TRANSLATIONS_BY_SLUG).map(([slug, val]) => [val.ka, { slug, ...val }]),
+  Object.entries(CATEGORY_TRANSLATIONS_BY_SLUG).flatMap(([slug, val]) => {
+    const pairs: [string, { slug: string } & typeof val][] = [[val.ka, { slug, ...val }]];
+    if (slug === "kondintsioneri-preoni") {
+      pairs.push(["კონდინციონერი (ფრეონი)", { slug, ...val }]);
+      pairs.push(["კონდიციონერი (ფრეონი)", { slug, ...val }]);
+    }
+    return pairs;
+  }),
 );
 
 export function translateCategoryName(kaNameOrSlug: string | undefined | null, lang: SiteLang): string {
@@ -416,9 +423,11 @@ export function translateCityLocative(slugOrKa: string | undefined | null, lang:
 export const DISTRICT_TRANSLATIONS: Record<string, { ka: string; en: string; ru: string }> = {
   "ვაკე": { ka: "ვაკე", en: "Vake", ru: "Ваке" },
   "საბურთალო": { ka: "საბურთალო", en: "Saburtalo", ru: "Сабуртало" },
+  "ვერე": { ka: "ვერე", en: "Vere", ru: "Вере" },
   "გლდანი": { ka: "გლდანი", en: "Gldani", ru: "Глдани" },
   "ვარკეთილი": { ka: "ვარკეთილი", en: "Varketili", ru: "Варкетили" },
   "დიღომი": { ka: "დიღომი", en: "Dighomi", ru: "Дигоми" },
+  "დიდი დიღომი": { ka: "დიდი დიღომი", en: "Didi Dighomi", ru: "Диди Дигоми" },
   "დიდუბე": { ka: "დიდუბე", en: "Didube", ru: "Дидубе" },
   "ნაძალადევი": { ka: "ნაძალადევი", en: "Nadzaladevi", ru: "Надзаладеви" },
   "სამგორი": { ka: "სამგორი", en: "Samgori", ru: "Самгори" },
@@ -427,6 +436,23 @@ export const DISTRICT_TRANSLATIONS: Record<string, { ka: string; en: string; ru:
   "ორთაჭალა": { ka: "ორთაჭალა", en: "Ortachala", ru: "Ортачала" },
   "ავჭალა": { ka: "ავჭალა", en: "Avchala", ru: "Авчала" },
   "ფონიჭალა": { ka: "ფონიჭალა", en: "Ponichala", ru: "Поничала" },
+  "ვაზისუბანი": { ka: "ვაზისუბანი", en: "Vazisubani", ru: "Вазисубани" },
+  "ავლაბარი": { ka: "ავლაბარი", en: "Avlabari", ru: "Авлабари" },
+  "ძველი თბილისი": { ka: "ძველი თბილისი", en: "Old Tbilisi", ru: "Старый Тбилиси" },
+  "აბანოთუბანი": { ka: "აბანოთუბანი", en: "Abanotubani", ru: "Абанотубани" },
+  "ვაშლიჯვარი": { ka: "ვაშლიჯვარი", en: "Vashlijvari", ru: "Вашлиджвари" },
+  "მთაწმინდა": { ka: "მთაწმინდა", en: "Mtatsminda", ru: "Мтацминда" },
+  "კრწანისი": { ka: "კრწანისი", en: "Krtsanisi", ru: "Крцаниси" },
+  "ლილო": { ka: "ლილო", en: "Lilo", ru: "Лило" },
+  "სანზონა": { ka: "სანზონა", en: "Sanzona", ru: "Санзона" },
+  "თემქა": { ka: "თემქა", en: "Temka", ru: "Темка" },
+  "მუხიანი": { ka: "მუხიანი", en: "Mukhiani", ru: "Мухиани" },
+  "სოლოლაკი": { ka: "სოლოლაკი", en: "Sololaki", ru: "Сололаки" },
+  "ნუცუბიძე": { ka: "ნუცუბიძე", en: "Nutsubidze", ru: "Нуцубидзе" },
+  "ბაგები": { ka: "ბაგები", en: "Bagebi", ru: "Багеби" },
+  "აფრიკა": { ka: "აფრიკა", en: "Afrika", ru: "Африка" },
+  "ზაჰესი": { ka: "ზაჰესი", en: "Zahesi", ru: "Загеси" },
+  "წყნეთი": { ka: "წყნეთი", en: "Tskneti", ru: "Цхнети" },
 };
 
 export function translateDistrictName(kaName: string | undefined | null, lang: SiteLang): string {
@@ -586,3 +612,32 @@ export const UI_STRINGS = {
     rightsReserved: "Все права защищены.",
   },
 } as const;
+
+const KA_TO_EN: Record<string, string> = {
+  ა: "a", ბ: "b", გ: "g", დ: "d", ე: "e", ვ: "v", ზ: "z", თ: "t", ი: "i", კ: "k",
+  ლ: "l", მ: "m", ნ: "n", ო: "o", პ: "p", ჟ: "zh", რ: "r", ს: "s", ტ: "t", უ: "u",
+  ფ: "p", ქ: "k", ღ: "gh", ყ: "k", შ: "sh", ჩ: "ch", ც: "ts", ძ: "dz", წ: "ts",
+  ჭ: "ch", ხ: "kh", ჯ: "j", ჰ: "h",
+};
+
+const KA_TO_RU: Record<string, string> = {
+  ა: "а", ბ: "б", გ: "г", დ: "д", ე: "е", ვ: "в", ზ: "ზ".replace("ზ", "з"), თ: "т", ი: "и", კ: "к",
+  ლ: "л", მ: "м", ნ: "н", ო: "о", პ: "п", ჟ: "ж", რ: "р", ს: "с", ტ: "т", უ: "у",
+  ფ: "п", ქ: "к", ღ: "г", ყ: "к", შ: "ш", ჩ: "ч", ც: "ц", ძ: "дз", წ: "ц",
+  ჭ: "ч", ხ: "х", ჯ: "дж", ჰ: "х",
+};
+
+export function transliterateGeorgianName(name: string | null | undefined, lang: SiteLang): string {
+  const raw = (name ?? "").trim();
+  if (!raw || lang === "ka" || !/[ა-ჰ]/.test(raw)) return raw;
+  const table = lang === "en" ? KA_TO_EN : KA_TO_RU;
+  return raw
+    .split(/\s+/)
+    .map((word) => {
+      const mapped = Array.from(word)
+        .map((ch) => table[ch] ?? ch)
+        .join("");
+      return mapped.charAt(0).toUpperCase() + mapped.slice(1);
+    })
+    .join(" ");
+}

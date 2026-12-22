@@ -1,7 +1,8 @@
-import { ChargerLocation, getChargerTypeLabel, getChargerColor } from "@/types/charger";
+import { ChargerLocation, getChargerTypeLabel, getChargerColor, getChargerDisplayName } from "@/types/charger";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Zap, BatteryCharging } from "lucide-react";
+import { Zap, BatteryCharging } from "lucide-react";
+import { useLanguage } from "@/i18n/useLanguage";
 
 interface ChargerCardProps {
   charger: ChargerLocation;
@@ -10,8 +11,10 @@ interface ChargerCardProps {
 }
 
 export const ChargerCard = ({ charger, onClick, isSelected }: ChargerCardProps) => {
+  const { lang } = useLanguage();
   const isFastCharger = charger.type === 'fast_charger' || charger.status === 'fast';
   const typeColor = getChargerColor(charger.type);
+  const fastBadgeLabel = lang === 'en' ? '⚡ Fast' : lang === 'ru' ? '⚡ Быстрая' : '⚡ სწრაფი';
 
   return (
     <Card 
@@ -37,7 +40,7 @@ export const ChargerCard = ({ charger, onClick, isSelected }: ChargerCardProps) 
           {/* Content */}
           <div className="flex-1 min-w-0">
             <h3 className="font-medium text-sm line-clamp-2 mb-1">
-              {charger.name_ka}
+              {getChargerDisplayName(charger, lang)}
             </h3>
             
             <div className="flex flex-wrap gap-1 mb-1">
@@ -50,12 +53,12 @@ export const ChargerCard = ({ charger, onClick, isSelected }: ChargerCardProps) 
                   borderColor: typeColor
                 }}
               >
-                {getChargerTypeLabel(charger.type)}
+                {getChargerTypeLabel(charger.type, lang)}
               </Badge>
               
               {isFastCharger && (
                 <Badge className="text-xs bg-green-100 text-green-700 border-green-300">
-                  ⚡ სწრაფი
+                  {fastBadgeLabel}
                 </Badge>
               )}
             </div>
