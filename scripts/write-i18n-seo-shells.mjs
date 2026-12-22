@@ -65,6 +65,9 @@ async function loadI18nModules() {
 
   const brands = JSON.parse(await readFile(new URL('src/data/brand-pages.json', root), 'utf8'));
   const fuelCompanies = JSON.parse(await readFile(new URL('src/data/fuel-companies.json', root), 'utf8'));
+  const serviceTranslations = existsSync(new URL('src/data/service-translations.json', root))
+    ? JSON.parse(await readFile(new URL('src/data/service-translations.json', root), 'utf8'))
+    : {};
 
   return {
     translations: transMod.exports,
@@ -72,6 +75,7 @@ async function loadI18nModules() {
     solutionTranslations: solTransMod.exports,
     brandsBySlug: new Map(brands.map((b) => [b.slug, b])),
     fuelCompaniesBySlug: new Map(fuelCompanies.map((c) => [c.slug, c])),
+    serviceTranslations,
   };
 }
 
@@ -121,6 +125,42 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
         lang === 'en'
           ? 'Search and filter 550+ verified auto repair shops and mechanics across Tbilisi, Batumi, Kutaisi & Georgia by category, city, car brand, price, and rating.'
           : 'Поиск и фильтрация 550+ проверенных автосервисов и мастеров в Тбилиси, Батуми, Кутаиси и по всей Грузии по категории, городу, марке авто, цене и рейтингу.',
+      crumbs,
+    };
+  }
+
+  // 2b. /service/:id-:slug (Individual AI-translated mechanic service listings)
+  const serviceMatch = basePath.match(/^\/service\/(\d+)(?:-(.+))?$/);
+  if (serviceMatch) {
+    const [, idStr, rawSlug = ''] = serviceMatch;
+    const tr = (ctx.serviceTranslations || {})[idStr];
+    const fallbackName = rawSlug ? rawSlug.replace(/-/g, ' ') : `Auto Service #${idStr}`;
+    const serviceName =
+      lang === 'en'
+        ? tr?.name_en || fallbackName
+        : tr?.name_ru || fallbackName;
+    const serviceDesc =
+      lang === 'en'
+        ? tr?.description_en || ''
+        : tr?.description_ru || '';
+    crumbs.push({ name: ui.services, url: `https://fixup.ge${prefix}/services` }, { name: serviceName, url: canonical });
+    return {
+      route,
+      canonical,
+      title:
+        lang === 'en'
+          ? `${serviceName} — Verified Auto Service in Georgia | FixUp`
+          : `${serviceName} — проверенный автосервис в Грузии | FixUp`,
+      h1: serviceName,
+      description:
+        lang === 'en'
+          ? (serviceDesc
+              ? `${serviceDesc.slice(0, 150)} Book or call on FixUp.ge (+995 574 04 79 94).`
+              : `${serviceName} — verified automotive repair service on FixUp.ge. Compare GEL prices, location, reviews, and call directly (+995 574 04 79 94).`)
+          : (serviceDesc
+              ? `${serviceDesc.slice(0, 150)} Контакты мастера и запись на FixUp.ge (+995 574 04 79 94).`
+              : `${serviceName} — проверенный автосервис на платформе FixUp.ge. Цены, контакты мастера, отзывы и бесплатный подбор (+995 574 04 79 94).`),
+      fullDescription: serviceDesc,
       crumbs,
     };
   }
@@ -686,7 +726,7 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
         </nav>
         <section class="space-y-3">
           <h1 class="text-2xl font-extrabold text-foreground md:text-4xl">${esc(meta.h1)}</h1>
-          <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base">${esc(meta.description)}</p>
+          <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base">${esc(meta.fullDescription || meta.description)}</p>
         </section>
         <section class="rounded-2xl border bg-card p-5 space-y-3">
           <h2 class="text-lg font-bold text-foreground">${

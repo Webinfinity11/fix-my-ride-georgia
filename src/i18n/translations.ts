@@ -28,6 +28,7 @@ export function hasMultilingualAlternate(rawPath: string): boolean {
     /^\/category\/[a-z0-9-]+\/city\/[a-z0-9-]+$/,
     /^\/city\/[a-z0-9-]+$/,
     /^\/brand\/[a-z0-9-]+$/,
+    /^\/service\/[a-z0-9-]+$/,
     /^\/fuel-prices\/.+$/,
     /^\/map\/(chargers|stations)$/,
   ];

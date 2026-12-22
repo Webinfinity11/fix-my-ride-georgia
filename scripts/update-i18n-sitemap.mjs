@@ -37,7 +37,7 @@ async function readPathnamesFromSitemap(relXmlPath) {
 }
 
 export async function computeMultilingualBasePaths() {
-  const [citiesRaw, brandsRaw, fuelLandingsRaw, fuelCompaniesRaw, solutionsMod, categoryPaths, cityPaths] =
+  const [citiesRaw, brandsRaw, fuelLandingsRaw, fuelCompaniesRaw, solutionsMod, categoryPaths, cityPaths, servicePaths] =
     await Promise.all([
       readFile(new URL('src/data/cities.json', root), 'utf8'),
       readFile(new URL('src/data/brand-pages.json', root), 'utf8'),
@@ -46,6 +46,7 @@ export async function computeMultilingualBasePaths() {
       loadTsModule('src/data/seo-solutions.ts'),
       readPathnamesFromSitemap('public/category-sitemap.xml'),
       readPathnamesFromSitemap('public/city-sitemap.xml'),
+      readPathnamesFromSitemap('public/service-sitemap.xml'),
     ]);
 
   const cities = JSON.parse(citiesRaw);
@@ -60,6 +61,8 @@ export async function computeMultilingualBasePaths() {
   const activeLocations = cityPaths.filter(
     (p) => /^\/city\/[a-z0-9-]+$/.test(p) || /^\/category\/[a-z0-9-]+\/city\/[a-z0-9-]+$/.test(p),
   );
+  // All indexable individual service detail pages from service-sitemap.xml
+  const activeServices = servicePaths.filter((p) => /^\/service\/[a-z0-9-]+$/.test(p));
 
   const candidates = [
     '/',
@@ -82,6 +85,7 @@ export async function computeMultilingualBasePaths() {
     '/request',
     '/about',
     '/contact',
+    ...activeServices,
   ];
 
   const seen = new Set();

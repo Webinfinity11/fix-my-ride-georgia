@@ -67,15 +67,19 @@ import { getOptimizedImageUrl } from "@/utils/imageCompression";
 
 import type { ServiceType } from "@/types/service";
 import { readServiceSnapshot } from "@/lib/serviceSnapshot";
+import { useLanguage } from "@/i18n/useLanguage";
+import { useServiceTranslation } from "@/i18n/serviceTranslations";
 
 const ServiceDetail = () => {
+  const { lang, t, lPath, translateCategory, translateCity, translateDistrict } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const handleBack = () => {
     if ((window.history.state?.idx ?? 0) > 0 || (document.referrer && window.history.length > 1)) navigate(-1);
-    else navigate("/services", { replace: true });
+    else navigate(lPath("/services"), { replace: true });
   };
   const [service, setService] = useState<ServiceType | null>(() => readServiceSnapshot());
+  const aiTrans = useServiceTranslation(service?.id ?? 0, lang);
   const [loading, setLoading] = useState(() => !readServiceSnapshot());
   const serviceRequest = useRef(0);
   // "?review=1" (from the review prompt) opens the page at the reviews.
@@ -181,7 +185,7 @@ const ServiceDetail = () => {
         if (!serviceError && serviceData && (idSlugMatch || isNumericId)) {
           const correctSlug = `${serviceData.id}-${createSlug(serviceData.name)}`;
           if (needsCanonicalRedirect(slugOrId, correctSlug)) {
-            performRedirect(navigate, `/service/${correctSlug}`, { permanent: true });
+            performRedirect(navigate, lPath(`/service/${correctSlug}`), { permanent: true });
             return; // Stop processing to prevent double navigation
           }
         }
@@ -214,7 +218,7 @@ const ServiceDetail = () => {
             
             // Redirect to canonical ID-slug format for SEO
             const newSlug = `${foundService.id}-${createSlug(foundService.name)}`;
-            performRedirect(navigate, `/service/${newSlug}`, { permanent: true });
+            performRedirect(navigate, lPath(`/service/${newSlug}`), { permanent: true });
             return; // Stop processing to prevent double navigation
           } else {
             serviceError = { message: "Service not found" };
@@ -460,25 +464,57 @@ const ServiceDetail = () => {
     );
   }
 
-  // SEO metadata
-  const pageTitle = seoData?.meta_title || generateSEOTitle('service', {
-    name: service.name,
-    city: service.city,
-    mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` }
-  });
-  
-  const pageDescription = seoData?.meta_description || generateSEODescription('service', {
-    name: service.name,
-    city: service.city,
-    mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` },
-    rating: service.rating,
-    description: service.description
-  });
+  const localizedCatName = service.category ? translateCategory(service.category.name) : "";
+  const localizedCity = translateCity(service.city);
+  const localizedDistrict = translateDistrict(service.district);
+  const displayName =
+    lang === "en"
+      ? aiTrans?.name_en || (localizedCatName ? `${localizedCatName} — ${service.mechanic.first_name}` : service.name)
+      : lang === "ru"
+        ? aiTrans?.name_ru || (localizedCatName ? `${localizedCatName} — ${service.mechanic.first_name}` : service.name)
+        : service.name;
+  const displayDescription =
+    lang === "en"
+      ? aiTrans?.description_en ?? ""
+      : lang === "ru"
+        ? aiTrans?.description_ru ?? ""
+        : service.description ?? "";
 
-  const canonicalUrl = generateCanonicalURL('service', {
+  // SEO metadata
+  const baseCanonical = generateCanonicalURL('service', {
     id: service.id,
     name: service.name
   });
+  const canonicalPath = new URL(baseCanonical).pathname;
+  const canonicalUrl = lang === "ka" ? baseCanonical : `https://fixup.ge${lPath(canonicalPath)}`;
+
+  const pageTitle =
+    lang === "en"
+      ? `${displayName}${localizedCity ? ` in ${localizedCity}` : ""} — ${service.mechanic.first_name} ${service.mechanic.last_name} | FixUp`
+      : lang === "ru"
+        ? `${displayName}${localizedCity ? ` (${localizedCity})` : ""} — ${service.mechanic.first_name} ${service.mechanic.last_name} | FixUp`
+        : seoData?.meta_title || generateSEOTitle('service', {
+            name: service.name,
+            city: service.city,
+            mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` }
+          });
+
+  const pageDescription =
+    lang === "en"
+      ? (displayDescription
+          ? `${displayDescription.slice(0, 145)} Book or call ${service.mechanic.first_name} on FixUp.ge.`
+          : `${displayName}${localizedCity ? ` in ${localizedCity}` : ""} by verified specialist ${service.mechanic.first_name} ${service.mechanic.last_name} on FixUp.ge.`)
+      : lang === "ru"
+        ? (displayDescription
+            ? `${displayDescription.slice(0, 145)} Контакты и запись к мастеру на FixUp.ge.`
+            : `${displayName}${localizedCity ? ` (${localizedCity})` : ""} — мастер ${service.mechanic.first_name} ${service.mechanic.last_name} на платформе FixUp.ge.`)
+        : seoData?.meta_description || generateSEODescription('service', {
+            name: service.name,
+            city: service.city,
+            mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` },
+            rating: service.rating,
+            description: service.description
+          });
 
   // Thin listings (no description AND no photo, or missing category) render
   // noindex,follow so they don't dilute the sitemap. Keep in sync with the
@@ -486,12 +522,20 @@ const ServiceDetail = () => {
   const serviceIndexable = isServiceIndexable(service);
 
   // Generate breadcrumb items for SEO
-  const breadcrumbItems = [
-    { name: 'მთავარი', url: 'https://fixup.ge/' },
-    { name: 'სერვისები', url: 'https://fixup.ge/services' },
-    ...(service.category ? [{ name: service.category.name, url: `https://fixup.ge/category/${createCategorySlug(service.category.name)}` }] : []),
-    { name: service.name, url: canonicalUrl }
-  ];
+  const breadcrumbItems =
+    lang === "ka"
+      ? [
+          { name: 'მთავარი', url: 'https://fixup.ge/' },
+          { name: 'სერვისები', url: 'https://fixup.ge/services' },
+          ...(service.category ? [{ name: service.category.name, url: `https://fixup.ge/category/${createCategorySlug(service.category.name)}` }] : []),
+          { name: service.name, url: canonicalUrl }
+        ]
+      : [
+          { name: t.home, url: `https://fixup.ge${lPath('/')}` },
+          { name: t.services, url: `https://fixup.ge${lPath('/services')}` },
+          ...(service.category ? [{ name: localizedCatName, url: `https://fixup.ge${lPath(`/category/${createCategorySlug(service.category.name)}`)}` }] : []),
+          { name: displayName, url: canonicalUrl }
+        ];
 
   // Contact Card Component
   const ContactCard = ({ className = "" }: { className?: string }) => (
@@ -689,31 +733,78 @@ const ServiceDetail = () => {
   };
 
   // Generate FAQ data for schema
-  const serviceFAQs = [
-    {
-      question: `რა არის ${service.name}-ის ფასი?`,
-      answer: formatPrice(service.price_from, service.price_to) || 'ფასი შეთანხმებით'
-    },
-    {
-      question: `რამდენი დრო სჭირდება ${service.name}-ს?`,
-      answer: service.estimated_hours ? `დაახლოებით ${service.estimated_hours} საათი` : 'დრო შეთანხმებით'
-    },
-    {
-      question: `სად მდებარეობს ${service.name} სერვისი?`,
-      answer: `${service.city}${service.district ? `, ${service.district} რაიონი` : ''}${service.address ? `, ${service.address}` : ''}`
-    },
-    ...(service.on_site_service ? [{
-      question: 'არის თუ არა ადგილზე მომსახურება?',
-      answer: 'დიახ, ხელოსანი შეასრულებს სამუშაოს თქვენი მისამართით.'
-    }] : []),
-    {
-      question: `რა გადახდის მეთოდებს იღებს ${service.mechanic.first_name} ${service.mechanic.last_name}?`,
-      answer: [
-        service.accepts_cash_payment ? 'ნაღდი' : null,
-        service.accepts_card_payment ? 'საბანკო ბარათი' : null
-      ].filter(Boolean).join(', ') || 'ნაღდი გადახდა'
-    }
-  ];
+  const serviceFAQs =
+    lang === "en"
+      ? [
+          {
+            question: `How much does ${displayName} cost?`,
+            answer: formatPrice(service.price_from, service.price_to) || "Price on request",
+          },
+          {
+            question: `How long does ${displayName} take?`,
+            answer: service.estimated_hours ? `Approximately ${service.estimated_hours} hours` : "Duration agreed upon inspection",
+          },
+          {
+            question: `Where is this workshop located?`,
+            answer: [localizedCity, localizedDistrict].filter(Boolean).join(", ") || "Georgia",
+          },
+          ...(service.on_site_service
+            ? [
+                {
+                  question: "Is mobile on-site service available?",
+                  answer: "Yes, this technician provides mobile on-site service at your location.",
+                },
+              ]
+            : []),
+        ]
+      : lang === "ru"
+        ? [
+            {
+              question: `Сколько стоит «${displayName}»?`,
+              answer: formatPrice(service.price_from, service.price_to) || "Цена по договорённости",
+            },
+            {
+              question: `Сколько времени занимает «${displayName}»?`,
+              answer: service.estimated_hours ? `Около ${service.estimated_hours} ч.` : "По согласованию после осмотра",
+            },
+            {
+              question: `Где находится автосервис?`,
+              answer: [localizedCity, localizedDistrict].filter(Boolean).join(", ") || "Грузия",
+            },
+            ...(service.on_site_service
+              ? [
+                  {
+                    question: "Возможен ли выезд мастера на место?",
+                    answer: "Да, мастер оказывает услугу с выездом по вашему адресу.",
+                  },
+                ]
+              : []),
+          ]
+        : [
+            {
+              question: `რა არის ${service.name}-ის ფასი?`,
+              answer: formatPrice(service.price_from, service.price_to) || 'ფასი შეთანხმებით'
+            },
+            {
+              question: `რამდენი დრო სჭირდება ${service.name}-ს?`,
+              answer: service.estimated_hours ? `დაახლოებით ${service.estimated_hours} საათი` : 'დრო შეთანხმებით'
+            },
+            {
+              question: `სად მდებარეობს ${service.name} სერვისი?`,
+              answer: `${service.city}${service.district ? `, ${service.district} რაიონი` : ''}${service.address ? `, ${service.address}` : ''}`
+            },
+            ...(service.on_site_service ? [{
+              question: 'არის თუ არა ადგილზე მომსახურება?',
+              answer: 'დიახ, ხელოსანი შეასრულებს სამუშაოს თქვენი მისამართით.'
+            }] : []),
+            {
+              question: `რა გადახდის მეთოდებს იღებს ${service.mechanic.first_name} ${service.mechanic.last_name}?`,
+              answer: [
+                service.accepts_cash_payment ? 'ნაღდი' : null,
+                service.accepts_card_payment ? 'საბანკო ბარათი' : null
+              ].filter(Boolean).join(', ') || 'ნაღდი გადახდა'
+            }
+          ];
 
   return (
     <Layout>
@@ -730,11 +821,11 @@ const ServiceDetail = () => {
         
         {/* Rich Product Schema for better Google Rich Results */}
         <ProductSchema
-          name={service.name}
-          description={service.description || `${service.name} - პროფესიონალური ავტოსერვისი ${service.city}-ში`}
+          name={displayName}
+          description={displayDescription || (lang === "ka" ? `${service.name} - პროფესიონალური ავტოსერვისი ${service.city}-ში` : `${displayName} — FixUp.ge`)}
           image={service.photos || undefined}
-          brand="ავტოხელოსანი"
-          category={service.category?.name}
+          brand={lang === "ka" ? "ავტოხელოსანი" : "FixUp.ge"}
+          category={lang === "ka" ? service.category?.name : localizedCatName}
           offers={{
             price: service.price_from || undefined,
             priceCurrency: "GEL",
@@ -758,8 +849,8 @@ const ServiceDetail = () => {
         
         {/* Service Schema for compatibility */}
         <ServiceSchema
-          name={service.name}
-          description={service.description || `${service.name} - ავტოსერვისი`}
+          name={displayName}
+          description={displayDescription || (lang === "ka" ? `${service.name} - ავტოსერვისი` : displayName)}
           provider={{
             name: `${service.mechanic.first_name} ${service.mechanic.last_name}`,
             telephone: service.mechanic.phone,
@@ -805,11 +896,20 @@ const ServiceDetail = () => {
         const priceDisplay = formatPrice(service.price_from, service.price_to);
         const mechName = `${service.mechanic.first_name} ${service.mechanic.last_name}`.trim();
         const initials = `${service.mechanic.first_name?.charAt(0) || ""}${service.mechanic.last_name?.charAt(0) || ""}`.toUpperCase();
-        const locationText = [service.city, service.district].filter(Boolean).join(" · ") || "მდებარეობა შეთანხმებით";
-        const paymentText = [service.accepts_cash_payment && "ნაღდი", service.accepts_card_payment && "ბარათი"].filter(Boolean).join(", ") || "ნაღდი";
+        const locationText =
+          lang === "ka"
+            ? [service.city, service.district].filter(Boolean).join(" · ") || "მდებარეობა შეთანხმებით"
+            : [localizedCity, localizedDistrict].filter(Boolean).join(" · ") || t.locationNotSet;
+        const paymentText =
+          lang === "en"
+            ? [service.accepts_cash_payment && "Cash", service.accepts_card_payment && "Card"].filter(Boolean).join(", ") || "Cash"
+            : lang === "ru"
+              ? [service.accepts_cash_payment && "Наличные", service.accepts_card_payment && "Карта"].filter(Boolean).join(", ") || "Наличные"
+              : [service.accepts_cash_payment && "ნაღდი", service.accepts_card_payment && "ბარათი"].filter(Boolean).join(", ") || "ნაღდი";
+        const allBrandsLabel = lang === "en" ? "All Brands" : lang === "ru" ? "Все марки" : "ყველა ბრენდი";
         const carText = service.car_brands && service.car_brands.length > 0
-          ? (service.car_brands.length >= 15 ? "ყველა ბრენდი" : service.car_brands.join(", "))
-          : "ყველა ბრენდი";
+          ? (service.car_brands.length >= 15 ? allBrandsLabel : service.car_brands.join(", "))
+          : allBrandsLabel;
         const hasProfile = isValidUUID(service.mechanic.id);
         const mechanicHref = `/mechanic/${createMechanicSlug(service.mechanic.display_id || 0, service.mechanic.first_name, service.mechanic.last_name)}`;
         const doCall = () => { window.location.href = `tel:${service.mechanic.phone}`; };
@@ -828,15 +928,15 @@ const ServiceDetail = () => {
             <div className="relative max-w-[1280px] mx-auto px-4 lg:px-8 pt-5 pb-7">
               {/* Breadcrumb */}
               <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-[11px] text-ink-500 overflow-x-auto whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                <a href="/" className="hover:text-ink-900 inline-flex items-center gap-1 shrink-0"><Home className="h-3 w-3" />მთავარი</a>
+                <a href={lPath("/")} className="hover:text-ink-900 inline-flex items-center gap-1 shrink-0"><Home className="h-3 w-3" />{lang === "ka" ? "მთავარი" : t.home}</a>
                 <span className="text-ink-300 shrink-0">/</span>
-                <a href="/services" className="hover:text-ink-900 shrink-0">სერვისები</a>
+                <a href={lPath("/services")} className="hover:text-ink-900 shrink-0">{lang === "ka" ? "სერვისები" : t.services}</a>
                 {service.category && (<>
                   <span className="text-ink-300 shrink-0">/</span>
-                  <a href={`/category/${createCategorySlug(service.category.name)}`} className="hover:text-ink-900 shrink-0">{service.category.name}</a>
+                  <a href={lPath(`/category/${createCategorySlug(service.category.name)}`)} className="hover:text-ink-900 shrink-0">{lang === "ka" ? service.category.name : localizedCatName}</a>
                 </>)}
                 <span className="text-ink-300 shrink-0">/</span>
-                <span aria-current="page" className="text-ink-900 font-semibold truncate">{service.name}</span>
+                <span aria-current="page" className="text-ink-900 font-semibold truncate">{displayName}</span>
               </nav>
 
               {/* Title — single line, horizontal scroll with right fade mask */}
@@ -846,28 +946,28 @@ const ServiceDetail = () => {
                   style={{ maskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 0%, black 88%, transparent 100%)" }}
                 >
                   <h1 className="text-[22px] md:text-[30px] lg:text-[40px] font-bold tracking-[-0.02em] leading-[1.1] text-ink-900 whitespace-nowrap">
-                    {seoData?.h1_title || service.name}<span className="text-accent-500">.</span>
+                    {lang === "ka" ? (seoData?.h1_title || service.name) : displayName}<span className="text-accent-500">.</span>
                   </h1>
                 </div>
-                {seoData?.h2_description && (
+                {lang === "ka" && seoData?.h2_description && (
                   <p className="mt-2 text-[14px] md:text-[15px] text-ink-500 leading-relaxed">{seoData.h2_description}</p>
                 )}
                 <div className="mt-3 flex items-center justify-between gap-3 flex-wrap">
                   {/* Actions — min 40px tap targets + spacing for mobile */}
                   <div className="flex items-center gap-2">
-                    <button type="button" onClick={handleBack} className="h-10 px-3.5 rounded-pill bg-white/80 backdrop-blur border border-ink-200/60 hover:border-ink-300 text-ink-700 text-[12px] font-semibold inline-flex items-center gap-1.5"><ArrowLeft className="h-4 w-4" />უკან</button>
+                    <button type="button" onClick={handleBack} className="h-10 px-3.5 rounded-pill bg-white/80 backdrop-blur border border-ink-200/60 hover:border-ink-300 text-ink-700 text-[12px] font-semibold inline-flex items-center gap-1.5"><ArrowLeft className="h-4 w-4" />{lang === "en" ? "Back" : lang === "ru" ? "Назад" : "უკან"}</button>
                     <SaveServiceButton serviceId={service.id} />
-                    <ServiceShareButtons serviceName={service.name} serviceUrl={canonicalUrl} serviceDescription={service.description || undefined} />
-                    <button type="button" onClick={() => setReportOpen(true)} className="h-10 w-10 rounded-pill bg-white/80 hover:bg-white backdrop-blur border border-ink-200/60 hover:border-ink-300 text-ink-500 grid place-items-center" aria-label="დააფიქსირე პრობლემა"><Flag className="h-4 w-4" /></button>
+                    <ServiceShareButtons serviceName={displayName} serviceUrl={canonicalUrl} serviceDescription={displayDescription || undefined} />
+                    <button type="button" onClick={() => setReportOpen(true)} className="h-10 w-10 rounded-pill bg-white/80 hover:bg-white backdrop-blur border border-ink-200/60 hover:border-ink-300 text-ink-500 grid place-items-center" aria-label={lang === "en" ? "Report issue" : lang === "ru" ? "Пожаловаться" : "დააფიქსირე პრობლემა"}><Flag className="h-4 w-4" /></button>
                   </div>
                   {/* Meta — single line, horizontal scroll with right fade mask */}
                   <div
                     className="flex items-center gap-x-4 text-[12.5px] text-ink-600 overflow-x-auto whitespace-nowrap lg:justify-end max-w-full [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                     style={{ maskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 0%, black 90%, transparent 100%)" }}
                   >
-                    <span className="inline-flex items-center gap-1.5 shrink-0"><MapPin className="h-3.5 w-3.5 text-ink-500" />{locationText}{service.address ? ` · ${service.address}` : ""}</span>
+                    <span className="inline-flex items-center gap-1.5 shrink-0"><MapPin className="h-3.5 w-3.5 text-ink-500" />{locationText}{lang === "ka" && service.address ? ` · ${service.address}` : ""}</span>
                     <span className="text-ink-300 shrink-0">·</span>
-                    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-ink-500 shrink-0">განცხადება #{service.id}</span>
+                    <span className="inline-flex items-center gap-1.5 font-mono tabular-nums text-ink-500 shrink-0">{lang === "en" ? `Listing #${service.id}` : lang === "ru" ? `Объявление #${service.id}` : `განცხადება #${service.id}`}</span>
                   </div>
                 </div>
               </div>
@@ -911,13 +1011,13 @@ const ServiceDetail = () => {
                   {/* Price + provider */}
                   <div className="col-span-2 lg:col-span-1 rounded-2xl bg-white/85 backdrop-blur-xl border border-ink-200/60 shadow-card p-4">
                     <div className="flex items-baseline justify-between gap-3">
-                      <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500">ფასი</div>
-                      <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-success-700"><span className="h-1.5 w-1.5 rounded-full bg-success-500" />აქტიური</span>
+                      <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500">{lang === "en" ? "Price" : lang === "ru" ? "Цена" : "ფასი"}</div>
+                      <span className="inline-flex items-center gap-1 text-[10.5px] font-semibold text-success-700"><span className="h-1.5 w-1.5 rounded-full bg-success-500" />{lang === "en" ? "Active" : lang === "ru" ? "Активно" : "აქტიური"}</span>
                     </div>
-                    <div className="mt-1 text-[22px] font-bold tracking-tight text-ink-900 leading-tight">{priceDisplay || "შეთანხმებით"}</div>
+                    <div className="mt-1 text-[22px] font-bold tracking-tight text-ink-900 leading-tight">{priceDisplay || (lang === "en" ? "On request" : lang === "ru" ? "По договорённости" : "შეთანხმებით")}</div>
 
                     <div className="mt-4 pt-4 border-t border-ink-100">
-                      <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-2">გამოაქვეყნა</div>
+                      <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-2">{lang === "en" ? "Specialist" : lang === "ru" ? "Мастер" : "გამოაქვეყნა"}</div>
                       <div className="flex items-center gap-2.5">
                         <div className="h-10 w-10 rounded-xl bg-brand-500 text-white grid place-items-center text-[13px] font-bold tracking-wider shrink-0">{initials || "?"}</div>
                         <div className="min-w-0 flex-1">
@@ -926,47 +1026,47 @@ const ServiceDetail = () => {
                             <button type="button" onClick={openPhone} className="mt-1.5 w-full group flex items-center justify-between gap-2 rounded-xl border border-accent-200 bg-accent-50/50 hover:bg-accent-50 px-3 py-2 transition">
                               <span className="text-[16px] font-bold font-mono tabular-nums tracking-tight text-ink-900">{formatMaskedPhone(service.mechanic.phone)}</span>
                               <span className="inline-flex items-center gap-1 px-2.5 h-7 rounded-pill bg-accent-700 text-white text-[11px] font-bold animate-phone-glow shrink-0">
-                                <Eye className="h-3.5 w-3.5" />ჩვენება
+                                <Eye className="h-3.5 w-3.5" />{lang === "en" ? "Show" : lang === "ru" ? "Показать" : "ჩვენება"}
                               </span>
                             </button>
                           )}
                         </div>
                       </div>
                       {service.mechanic.phone ? (
-                        <button type="button" onClick={openPhone} className="mt-3 w-full h-11 rounded-btn bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"><Phone className="h-4 w-4" />დაურეკე ხელოსანს</button>
+                        <button type="button" onClick={openPhone} className="mt-3 w-full h-11 rounded-btn bg-brand-500 hover:bg-brand-600 text-white text-[13px] font-bold inline-flex items-center justify-center gap-2"><Phone className="h-4 w-4" />{lang === "en" ? "Call Mechanic" : lang === "ru" ? "Позвонить мастеру" : "დაურეკე ხელოსანს"}</button>
                       ) : (
-                        <div className="mt-3 w-full h-11 rounded-btn bg-ink-100 text-ink-500 text-[12.5px] font-semibold inline-flex items-center justify-center">ნომერი მიუწვდომელია</div>
+                        <div className="mt-3 w-full h-11 rounded-btn bg-ink-100 text-ink-500 text-[12.5px] font-semibold inline-flex items-center justify-center">{lang === "en" ? "Phone unavailable" : lang === "ru" ? "Номер недоступен" : "ნომერი მიუწვდომელია"}</div>
                       )}
                       {hasProfile ? (
-                        <Link to={mechanicHref} className="mt-2 block w-full text-center text-[11.5px] text-ink-600 hover:text-ink-900 underline underline-offset-2 decoration-ink-200">სრული პროფილი</Link>
+                        <Link to={mechanicHref} className="mt-2 block w-full text-center text-[11.5px] text-ink-600 hover:text-ink-900 underline underline-offset-2 decoration-ink-200">{lang === "en" ? "Full Profile" : lang === "ru" ? "Профиль мастера" : "სრული პროფილი"}</Link>
                       ) : null}
                     </div>
                   </div>
 
                   {/* Details chips */}
                   <div className="col-span-2 lg:col-span-1 rounded-2xl bg-white/85 backdrop-blur-xl border border-ink-200/60 shadow-card p-4">
-                    <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3">სამუშაო დეტალები</div>
+                    <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-ink-500 mb-3">{lang === "en" ? "Service Details" : lang === "ru" ? "Детали услуги" : "სამუშაო დეტალები"}</div>
                     <dl className="space-y-2.5 text-[12.5px]">
                       <div className="flex items-start justify-between gap-3">
-                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><Clock className="h-3.5 w-3.5 text-ink-500" />დრო</dt>
-                        <dd className="text-ink-900 font-semibold text-right">{service.estimated_hours ? `${service.estimated_hours} საათი` : "შეთანხმებით"}</dd>
+                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><Clock className="h-3.5 w-3.5 text-ink-500" />{lang === "en" ? "Duration" : lang === "ru" ? "Время" : "დრო"}</dt>
+                        <dd className="text-ink-900 font-semibold text-right">{service.estimated_hours ? (lang === "en" ? `${service.estimated_hours} hrs` : lang === "ru" ? `${service.estimated_hours} ч.` : `${service.estimated_hours} საათი`) : (lang === "en" ? "Flexible" : lang === "ru" ? "По договорённости" : "შეთანხმებით")}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-3 border-t border-ink-100 pt-2.5">
-                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><MapPin className="h-3.5 w-3.5 text-ink-500" />ლოკაცია</dt>
+                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><MapPin className="h-3.5 w-3.5 text-ink-500" />{lang === "en" ? "Location" : lang === "ru" ? "Локация" : "ლოკაცია"}</dt>
                         <dd className="text-ink-900 font-semibold text-right">{locationText}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-3 border-t border-ink-100 pt-2.5">
-                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><CreditCard className="h-3.5 w-3.5 text-ink-500" />გადახდა</dt>
+                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><CreditCard className="h-3.5 w-3.5 text-ink-500" />{lang === "en" ? "Payment" : lang === "ru" ? "Оплата" : "გადახდა"}</dt>
                         <dd className="text-ink-900 font-semibold text-right">{paymentText}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-3 border-t border-ink-100 pt-2.5">
-                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><Car className="h-3.5 w-3.5 text-ink-500" />მანქანა</dt>
+                        <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><Car className="h-3.5 w-3.5 text-ink-500" />{lang === "en" ? "Car Brands" : lang === "ru" ? "Марки авто" : "მანქანა"}</dt>
                         <dd className="text-ink-900 font-semibold text-right">{carText}</dd>
                       </div>
                       {service.on_site_service && (
                         <div className="flex items-start justify-between gap-3 border-t border-ink-100 pt-2.5">
-                          <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><CheckCircle className="h-3.5 w-3.5 text-ink-500" />ადგილზე</dt>
-                          <dd className="text-success-700 font-semibold text-right">კი</dd>
+                          <dt className="inline-flex items-center gap-1.5 text-ink-500 shrink-0"><CheckCircle className="h-3.5 w-3.5 text-ink-500" />{lang === "en" ? "Mobile / On-site" : lang === "ru" ? "Выезд на место" : "ადგილზე"}</dt>
+                          <dd className="text-success-700 font-semibold text-right">{lang === "en" ? "Yes" : lang === "ru" ? "Да" : "კი"}</dd>
                         </div>
                       )}
                     </dl>
@@ -982,12 +1082,20 @@ const ServiceDetail = () => {
               <div className="col-span-12 lg:col-span-8 space-y-5">
                 {/* Description */}
                 <div className="rounded-2xl bg-white border border-ink-200/60 p-6">
-                  <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500">აღწერა</div>
-                  <h2 className="mt-1 text-[20px] font-bold tracking-tight text-ink-900 mb-3">{service.name}</h2>
+                  <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-ink-500">{lang === "en" ? "Description" : lang === "ru" ? "Описание" : "აღწერა"}</div>
+                  <h2 className="mt-1 text-[20px] font-bold tracking-tight text-ink-900 mb-3">{displayName}</h2>
                   <p className="text-[14px] leading-[1.75] text-ink-700 whitespace-pre-wrap">
-                    {service.description && service.description.trim().length >= 40
-                      ? service.description
-                      : `${service.description ? `${service.description.trim()}\n\n` : ""}${service.name}${service.category?.name ? ` (${service.category.name})` : ""} — ავტოსერვისი მდებარეობით: ${locationText}. სპეციალისტი: ${mechName || "ავტოხელოსანი"}. ემსახურება მარკებს: ${carText}. გადახდა: ${paymentText}.${service.on_site_service ? " ხელმისაწვდომია ადგილზე გამოძახებით მომსახურებაც." : ""} დეტალებისა და თავისუფალი დროის დასაზუსტებლად დაუკავშირდით მითითებულ ნომერზე.`}
+                    {lang === "ka"
+                      ? (service.description && service.description.trim().length >= 40
+                          ? service.description
+                          : `${service.description ? `${service.description.trim()}\n\n` : ""}${service.name}${service.category?.name ? ` (${service.category.name})` : ""} — ავტოსერვისი მდებარეობით: ${locationText}. სპეციალისტი: ${mechName || "ავტოხელოსანი"}. ემსახურება მარკებს: ${carText}. გადახდა: ${paymentText}.${service.on_site_service ? " ხელმისაწვდომია ადგილზე გამოძახებით მომსახურებაც." : ""} დეტალებისა და თავისუფალი დროის დასაზუსტებლად დაუკავშირდით მითითებულ ნომერზე.`)
+                      : lang === "en"
+                        ? (displayDescription && displayDescription.trim().length >= 30
+                            ? displayDescription
+                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — verified auto service located in ${locationText}. Specialist: ${mechName}. Brands serviced: ${carText}. Payment: ${paymentText}.${service.on_site_service ? " Mobile on-site service is also available." : ""} Need English assistance? Call the mechanic directly or contact FixUp's concierge at +995 574 04 79 94.`)
+                        : (displayDescription && displayDescription.trim().length >= 30
+                            ? displayDescription
+                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — проверенный автосервис (${locationText}). Мастер: ${mechName}. Марки авто: ${carText}. Оплата: ${paymentText}.${service.on_site_service ? " Доступен выезд мастера на место." : ""} Для записи свяжитесь напрямую или позвоните на горячую линию FixUp: +995 574 04 79 94.`)}
                   </p>
                 </div>
 
@@ -1032,7 +1140,7 @@ const ServiceDetail = () => {
                 {/* Visible FAQ matching FAQSchema JSON-LD */}
                 <details className="rounded-2xl bg-white border border-ink-200/60 p-6">
                   <summary className="cursor-pointer text-[15px] font-bold text-ink-900">
-                    ხშირად დასმული კითხვები — {service.name}
+                    {lang === "en" ? `Frequently Asked Questions — ${displayName}` : lang === "ru" ? `Частые вопросы — ${displayName}` : `ხშირად დასმული კითხვები — ${service.name}`}
                   </summary>
                   <dl className="mt-4 space-y-3 border-t border-ink-100 pt-4 text-[13.5px]">
                     {serviceFAQs.map((faq) => (
@@ -1086,18 +1194,20 @@ const ServiceDetail = () => {
               )}
               {brandsForService(service.car_brands).length > 0 && (
                 <div>
-                  <h2 className="text-xl md:text-2xl font-bold mb-4">იპოვე ხელოსანი მარკის მიხედვით</h2>
+                  <h2 className="text-xl md:text-2xl font-bold mb-4">
+                    {lang === "en" ? "Find Mechanics by Car Brand" : lang === "ru" ? "Найти мастера по марке авто" : "იპოვე ხელოსანი მარკის მიხედვით"}
+                  </h2>
                   <div className="flex flex-wrap gap-2.5">
                     {brandsForService(service.car_brands).map((b) => (
                       <Link
                         key={b.slug}
-                        to={`/brand/${b.slug}`}
+                        to={lPath(`/brand/${b.slug}`)}
                         className="inline-flex items-center gap-2 rounded-full border border-ink-200 bg-white px-4 py-2 text-sm font-medium hover:border-primary hover:text-primary transition-colors"
                       >
                         {CAR_BRAND_LOGOS[b.name] && (
-                          <img src={CAR_BRAND_LOGOS[b.name]} alt={`${b.nameKa} ლოგო`} loading="lazy" className="h-5 w-5 object-contain" />
+                          <img src={CAR_BRAND_LOGOS[b.name]} alt={`${lang === "ka" ? b.nameKa : b.name} logo`} loading="lazy" className="h-5 w-5 object-contain" />
                         )}
-                        {b.nameKa}
+                        {lang === "ka" ? b.nameKa : b.name}
                       </Link>
                     ))}
                   </div>

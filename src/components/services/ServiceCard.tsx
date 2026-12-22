@@ -61,7 +61,7 @@ interface ServiceCardProps {
 const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCardProps) => {
   const navigate = useNavigate();
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const { lang, t, translateCategory, translateCity, translateDistrict } = useLanguage();
+  const { lang, t, lPath, translateCategory, translateCity, translateDistrict } = useLanguage();
   const aiTrans = useServiceTranslation(service.id, lang);
 
   const localizedCategory = service.category ? translateCategory(service.category.name) : "";
@@ -80,8 +80,8 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
 
   const handleViewDetails = useCallback(() => {
     const slug = createServiceSlug(service.id, service.name);
-    navigate(`/service/${slug}`);
-  }, [service.id, service.name, navigate]);
+    navigate(lPath(`/service/${slug}`));
+  }, [service.id, service.name, navigate, lPath]);
 
   const handleViewMechanic = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -266,7 +266,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
 
             {/* Details Button */}
             <Button asChild className="flex-1 bg-primary hover:bg-primary-light transition-colors">
-              <Link onClick={e => e.stopPropagation()} to={`/service/${createServiceSlug(service.id, service.name)}`}>{t.details}</Link>
+              <Link onClick={e => e.stopPropagation()} to={lPath(`/service/${createServiceSlug(service.id, service.name)}`)}>{t.details}</Link>
             </Button>
           </div>
         </div>

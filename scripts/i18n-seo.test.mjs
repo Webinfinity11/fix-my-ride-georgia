@@ -61,8 +61,9 @@ test('language detection, path localization, and 4-way hreflang keep Georgian de
   assert.equal(tr.localizePath('/evakuatori/batumi', 'en'), '/en/evakuatori/batumi');
   assert.equal(tr.localizePath('/evakuatori/batumi', 'ru'), '/ru/evakuatori/batumi');
 
-  // Stage-1 single-locale detail pages (/service/:id, /blog/:slug, /category/:slug/:district) do not emit broken /en or /ru links
-  assert.equal(tr.localizePath('/service/123-dzravis-sheketeba', 'en'), '/service/123-dzravis-sheketeba');
+  // Individual service pages now also localize to /en/service/... and /ru/service/...
+  assert.equal(tr.localizePath('/service/123-dzravis-sheketeba', 'en'), '/en/service/123-dzravis-sheketeba');
+  assert.equal(tr.localizePath('/service/123-dzravis-sheketeba', 'ru'), '/ru/service/123-dzravis-sheketeba');
   assert.equal(tr.localizePath('/blog/some-article', 'ru'), '/blog/some-article');
   assert.equal(tr.localizePath('/category/vulkanizatsia/gldani', 'en'), '/category/vulkanizatsia/gldani');
 
@@ -73,6 +74,11 @@ test('language detection, path localization, and 4-way hreflang keep Georgian de
   });
   assert.deepEqual({ ...tr.getHreflangAlternates('https://fixup.ge/service/55-test') }, {
     ka: 'https://fixup.ge/service/55-test',
+    en: 'https://fixup.ge/en/service/55-test',
+    ru: 'https://fixup.ge/ru/service/55-test',
+  });
+  assert.deepEqual({ ...tr.getHreflangAlternates('https://fixup.ge/blog/some-article') }, {
+    ka: 'https://fixup.ge/blog/some-article',
   });
 });
 
@@ -108,11 +114,21 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   const { solutions, solutionTranslations } = await loadSolutionsAndTranslations(tr);
   const brands = JSON.parse(await readFile(new URL('../src/data/brand-pages.json', import.meta.url), 'utf8'));
   const fuelCompanies = JSON.parse(await readFile(new URL('../src/data/fuel-companies.json', import.meta.url), 'utf8'));
+  const serviceTranslations = JSON.parse(
+    await readFile(new URL('../src/data/service-translations.json', import.meta.url), 'utf8'),
+  );
+
+  const translatedIds = Object.keys(serviceTranslations);
+  assert.ok(translatedIds.length >= 550, `Expected >=550 translated services, got ${translatedIds.length}`);
+  for (const id of translatedIds) {
+    assert.ok(serviceTranslations[id].name_en?.length >= 2, `Missing name_en for service ${id}`);
+    assert.ok(serviceTranslations[id].name_ru?.length >= 2, `Missing name_ru for service ${id}`);
+  }
 
   const basePaths = await computeMultilingualBasePaths();
   const entries = await computeI18nSitemapEntries();
 
-  assert.ok(entries.length >= 500, `Expected >=500 i18n URLs, got ${entries.length}`);
+  assert.ok(entries.length >= 1600, `Expected >=1600 i18n URLs including services, got ${entries.length}`);
   assert.equal(entries.length, basePaths.length * 2);
 
   const locs = entries.map((e) => e.loc);
@@ -123,6 +139,8 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   assert.ok(locs.includes('https://fixup.ge/ru/evakuatori/batumi'));
   assert.ok(locs.includes('https://fixup.ge/en/category/vulkanizatsia'));
   assert.ok(locs.includes('https://fixup.ge/ru/fuel-prices/company/socar'));
+  assert.ok(locs.some((l) => l.startsWith('https://fixup.ge/en/service/')));
+  assert.ok(locs.some((l) => l.startsWith('https://fixup.ge/ru/service/')));
 
   // Verify static SEO shell passes prerender assertions (canonical, H1, >=5000 bytes, hreflang)
   const ctx = {
@@ -131,6 +149,7 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
     solutionTranslations,
     brandsBySlug: new Map(brands.map((b) => [b.slug, b])),
     fuelCompaniesBySlug: new Map(fuelCompanies.map((c) => [c.slug, c])),
+    serviceTranslations,
   };
   const sampleAssets = {
     headAssets: '<link rel="stylesheet" crossorigin href="/assets/index-test.css">\n    <script type="module" crossorigin src="/assets/index-test.js"></script>',
@@ -140,6 +159,8 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   for (const [basePath, lang] of [
     ['/', 'en'],
     ['/', 'ru'],
+    ['/service/538-dazianebuli-salonis-sruli-aghdgena-chokhataurshi', 'en'],
+    ['/service/538-dazianebuli-salonis-sruli-aghdgena-chokhataurshi', 'ru'],
     ['/category/vulkanizatsia', 'en'],
     ['/category/dzravis-sheketeba/city/batumi', 'ru'],
     ['/evakuatori/tbilisi', 'ru'],

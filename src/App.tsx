@@ -118,6 +118,7 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                   <Route path="/ru" element={<EnglishServiceLanding />} />
                   {["/en", "/ru"].flatMap((prefix) => [
                     <Route key={`${prefix}/services`} path={`${prefix}/services`} element={<ServicesDetail />} />,
+                    <Route key={`${prefix}/service`} path={`${prefix}/service/:id`} element={<ServicePage />} />,
                     <Route key={`${prefix}/city`} path={`${prefix}/city/:citySlug`} element={<LocationLanding />} />,
                     <Route key={`${prefix}/cat-city`} path={`${prefix}/category/:categorySlug/city/:citySlug`} element={<LocationLanding />} />,
                     <Route key={`${prefix}/category`} path={`${prefix}/category`} element={<CategoryList />} />,
