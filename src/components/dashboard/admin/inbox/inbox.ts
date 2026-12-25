@@ -86,6 +86,8 @@ const TYPE_LABELS: Record<string, string> = {
 export type Item = {
   key: string; source: Source; id: string; createdAt: string; status: string;
   name: string; phone: string; title: string; details: string;
+  /** The database row, for the tools only one section has. */
+  row: Row;
 };
 
 const join = (...parts: unknown[]) => parts.filter(Boolean).join(" · ");
@@ -93,7 +95,7 @@ const join = (...parts: unknown[]) => parts.filter(Boolean).join(" · ");
 export function toItem(source: Source, row: Row): Item {
   const base = {
     key: `${source}:${row.id}`, source, id: String(row.id), createdAt: row.created_at, status: row.status ?? "new",
-    name: row.full_name ?? "", phone: row.phone ?? "", title: "", details: "",
+    name: row.full_name ?? "", phone: row.phone ?? "", title: "", details: "", row,
   };
   switch (source) {
     case "vip":

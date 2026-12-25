@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
+import { useConfirm } from "./useConfirm";
 
 type Props = {
   onSelect?: (room: AdminChatRoom) => void;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const { data: rooms, isLoading, error, refetch } = useAdminChatRooms();
   const deleteChatRoom = useDeleteChatRoom();
   const { toast } = useToast();
@@ -36,7 +38,7 @@ export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => 
       return;
     }
 
-    if (window.confirm(`დარწმუნებული ხართ, რომ გსურთ ${selectedRooms.length} ჩატის წაშლა?`)) {
+    if (await confirm(`დარწმუნებული ხართ, რომ გსურთ ${selectedRooms.length} ჩატის წაშლა?`)) {
       for (const roomId of selectedRooms) {
         try {
           await deleteChatRoom.mutateAsync(roomId);
@@ -99,6 +101,7 @@ export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => 
 
   return (
     <Card className="p-3 flex flex-col gap-4 w-full h-full max-w-xs bg-background shadow-none">
+      {confirmDialog}
       {/* ბალკ ოპერაციების ჰედერი */}
       <div className="flex items-center justify-between">
         <Button

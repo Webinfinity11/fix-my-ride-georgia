@@ -444,7 +444,7 @@ const ServiceManagement = () => {
       <div className="flex items-center justify-between">
         <h2 className="text-xl md:text-2xl font-bold flex items-center gap-2">
           <Settings className="h-5 w-5 md:h-6 md:w-6" />
-          <span className="hidden sm:inline">სერვისის დეტალები</span>
+          <span className="hidden sm:inline">ცნობარები</span>
           <span className="sm:hidden">დეტალები</span>
         </h2>
       </div>

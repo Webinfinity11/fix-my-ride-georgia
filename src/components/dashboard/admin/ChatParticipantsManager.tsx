@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Trash2, UserMinus, RefreshCw, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { useConfirm } from "./useConfirm";
 
 type Props = {
   roomId: string;
@@ -14,11 +15,12 @@ type Props = {
 };
 
 export const ChatParticipantsManager: React.FC<Props> = ({ roomId, roomName }) => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const { data: participants, isLoading, error, refetch } = useChatParticipants(roomId);
   const removeParticipant = useRemoveParticipant();
 
   const handleRemoveParticipant = async (participant: ChatParticipant) => {
-    if (window.confirm(`დარწმუნებული ხართ, რომ გსურთ ${participant.profile.first_name} ${participant.profile.last_name}-ის წაშლა ამ ჩატიდან?`)) {
+    if (await confirm(`დარწმუნებული ხართ, რომ გსურთ ${participant.profile.first_name} ${participant.profile.last_name}-ის წაშლა ამ ჩატიდან?`)) {
       try {
         await removeParticipant.mutateAsync({ 
           participantId: participant.id, 
@@ -70,6 +72,7 @@ export const ChatParticipantsManager: React.FC<Props> = ({ roomId, roomName }) =
 
   return (
     <Card>
+      {confirmDialog}
       <CardHeader>
         <CardTitle className="flex items-center justify-between">
           <span>მონაწილეები ({participants?.length || 0})</span>

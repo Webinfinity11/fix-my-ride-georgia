@@ -20,11 +20,13 @@ import { Plus, Pencil, Trash2, MapPin } from "lucide-react";
 import { DriveForm } from "@/components/forms/DriveForm";
 import { useDrives, useCreateDrive, useUpdateDrive, useDeleteDrive } from "@/hooks/useDrives";
 import type { Database } from "@/integrations/supabase/types";
+import { useConfirm } from "./useConfirm";
 
 type Drive = Database["public"]["Tables"]["drives"]["Row"];
 type DriveInsert = Database["public"]["Tables"]["drives"]["Insert"];
 
 export const DriveManagement = () => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingDrive, setEditingDrive] = useState<Drive | null>(null);
 
@@ -45,7 +47,7 @@ export const DriveManagement = () => {
   };
 
   const handleDelete = async (id: number) => {
-    if (confirm("დარწმუნებული ხართ რომ გსურთ წაშლა?")) {
+    if (await confirm("დარწმუნებული ხართ რომ გსურთ წაშლა?")) {
       await deleteMutation.mutateAsync(id);
     }
   };
@@ -56,6 +58,7 @@ export const DriveManagement = () => {
 
   return (
     <div className="space-y-4">
+      {confirmDialog}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-2xl font-bold">დრაივების მართვა</h2>
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

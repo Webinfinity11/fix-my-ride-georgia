@@ -12,8 +12,10 @@ import { useDeleteChatRoom } from "@/hooks/useDeleteChatRoom";
 import { useChatStatistics } from "@/hooks/useChatStatistics";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
+import { useConfirm } from "./useConfirm";
 
 const ChatManagement = () => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [selectedRoom, setSelectedRoom] = useState<AdminChatRoom | null>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const deleteChatRoom = useDeleteChatRoom();
@@ -26,7 +28,7 @@ const ChatManagement = () => {
   };
 
   const handleDelete = async () => {
-    if (selectedRoom && window.confirm("დარწმუნებული ხართ, რომ გსურთ ამ ჩატის წაშლა?")) {
+    if (selectedRoom && await confirm("დარწმუნებული ხართ, რომ გსურთ ამ ჩატის წაშლა?")) {
       deleteChatRoom.mutate(selectedRoom.id);
       setSelectedRoom(null);
     }
@@ -34,6 +36,7 @@ const ChatManagement = () => {
 
   return (
     <div className="flex flex-col lg:flex-row gap-4 h-full min-h-[600px]">
+      {confirmDialog}
       {/* მარცხენა მხარე — სია */}
       <div className="w-full lg:w-80">
         <div className="space-y-3">

@@ -1,13 +1,15 @@
 import { useEffect, useRef } from "react";
 import { NavLink, useLocation } from "react-router-dom";
-import { useInboxCounts } from "@/hooks/useInboxCounts";
+import { useSeen, useUnseenCounts } from "@/hooks/useSeen";
+import { SOURCE_IDS, SOURCES } from "./admin/inbox/inbox";
 import { cn } from "@/lib/utils";
 import { sectionOf } from "./adminSections";
 
 /** The pages of the current admin menu entry, above the page itself. */
 const AdminSectionTabs = () => {
   const { pathname } = useLocation();
-  const counts = useInboxCounts(true);
+  const counts = useUnseenCounts(true);
+  const { markSources } = useSeen();
   const bar = useRef<HTMLElement>(null);
   const section = sectionOf(pathname);
 
@@ -16,6 +18,17 @@ const AdminSectionTabs = () => {
     const active = bar.current?.querySelector<HTMLElement>("[aria-current=page]");
     if (bar.current && active) bar.current.scrollLeft = active.offsetLeft - bar.current.offsetLeft - 24;
   }, [pathname]);
+
+  // Opening a kind's own page and staying a moment is looking at its list.
+  const opened = SOURCE_IDS.find((id) => SOURCES[id].page === pathname.replace(/\/$/, ""));
+  const waiting = opened ? counts[opened] : 0;
+  useEffect(() => {
+    if (!opened || !waiting) return;
+    const timer = window.setTimeout(() => { if (!document.hidden) markSources([opened]); }, 2000);
+    return () => window.clearTimeout(timer);
+    // markSources is a new function each render; only these two should restart the wait.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened, waiting]);
 
   if (!section || section.pages.length < 2) return null;
 

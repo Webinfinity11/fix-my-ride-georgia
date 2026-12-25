@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { useInboxCounts } from "@/hooks/useInboxCounts";
+import { useUnseenCounts } from "@/hooks/useSeen";
 import { ADMIN_SECTIONS, sectionOf } from "./adminSections";
 
 type IconType = typeof Settings;
@@ -35,13 +35,29 @@ const NavItem = ({ to, icon: Icon, label, badge, end, extraActive }: Item) => (
 const SectionLabel = ({ children }: { children: React.ReactNode }) => (
   <p className="px-3 pt-5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground/50 first:pt-1">{children}</p>
 );
-/** `compact`: the phone layout of the administrator, a bar that opens the menu. */
-const DashboardSidebar = ({ compact = false }: { compact?: boolean }) => {
+const TopItem = ({ to, icon: Icon, label, badge, end, extraActive }: Item) => (
+  <NavLink to={to} end={end}
+    className={({ isActive }) => cn(
+      "flex items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition-colors",
+      isActive || extraActive ? "bg-primary/10 font-medium text-primary" : "text-muted-foreground hover:bg-muted hover:text-foreground",
+    )}>
+    <Icon size={17} className="shrink-0" />
+    {label}
+    {badge ? <Badge variant="destructive" className="h-5 min-w-5 justify-center px-1.5 text-xs">{badge}</Badge> : null}
+  </NavLink>
+);
+
+/**
+ * `compact`: the phone layout of the administrator, a bar that opens the menu.
+ * `top`: the administrator on a computer, a row above the page.
+ */
+const DashboardSidebar = ({ compact = false, top = false }: { compact?: boolean; top?: boolean }) => {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [pathname]);
   const { user, signOut } = useAuth();
-  const counts = useInboxCounts(user?.role === "admin");
+  // Red numbers are what nobody has looked at, not everything still open.
+  const counts = useUnseenCounts(user?.role === "admin");
 
   const onAddService = typeof window !== "undefined" && window.location.pathname === "/add-service";
 
@@ -98,6 +114,21 @@ const DashboardSidebar = ({ compact = false }: { compact?: boolean }) => {
       </div>
     </div>
   );
+
+  if (top) {
+    return (
+      <nav aria-label="ადმინის მენიუ" className="flex flex-wrap items-center gap-1 rounded-xl border border-border/60 bg-background p-2 shadow-sm">
+        {adminItems.map((it) => <TopItem key={it.to} {...it} />)}
+        <div className="ml-auto flex flex-wrap items-center gap-1">
+          {baseItems.map((it) => <TopItem key={it.to} {...it} />)}
+          <button type="button" onClick={() => signOut()} aria-label="გასვლა" title="გასვლა"
+            className="rounded-lg p-2 text-destructive hover:bg-destructive/10">
+            <LogOut size={17} />
+          </button>
+        </div>
+      </nav>
+    );
+  }
 
   if (!compact) return menu;
 

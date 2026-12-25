@@ -24,6 +24,7 @@ const MechanicServices = lazy(() => import("@/components/dashboard/mechanic/Mech
 const MechanicVacancies = lazy(() => import("@/components/dashboard/mechanic/MechanicVacancies"));
 const CustomerBookings = lazy(() => import("@/components/dashboard/customer/CustomerBookings"));
 const MechanicBookings = lazy(() => import("@/components/dashboard/mechanic/MechanicBookings"));
+const AdminServices = lazy(() => import("@/components/dashboard/admin/AdminServices"));
 const AdminUsers = lazy(() => import("@/components/dashboard/admin/AdminUsers"));
 const ServiceManagement = lazy(() => import("@/components/dashboard/admin/ServiceManagement"));
 const ChatManagement = lazy(() => import("@/components/dashboard/admin/ChatManagement"));
@@ -130,10 +131,10 @@ const Dashboard = () => {
         {user.role === "mechanic" && <MechanicMobileHeader />}
 
         <main className="flex-grow flex bg-muted py-4 md:py-8 pb-[70px] md:pb-8">
-          <div className="container mx-auto px-2 md:px-4 flex flex-col md:flex-row gap-3 md:gap-6">
-            {/* Desktop Sidebar - only show on desktop */}
+          <div className={`container mx-auto px-2 md:px-4 flex flex-col gap-3 ${user.role === "admin" ? "md:gap-4" : "md:flex-row md:gap-6"}`}>
+            {/* Desktop menu: the administrator's runs across the top, leaving the width to the page. */}
             <div className="hidden md:block">
-              <DashboardSidebar />
+              <DashboardSidebar top={user.role === "admin"} />
             </div>
             
             {/* Mobile Sidebar - only show on mobile */}
@@ -245,6 +246,10 @@ const Dashboard = () => {
                       <Navigate to="/dashboard" replace />
                     )
                   }
+                />
+                <Route
+                  path="/admin/services"
+                  element={user.role === "admin" ? <AdminServices /> : <Navigate to="/dashboard" replace />}
                 />
                 <Route
                   path="/admin/service-details"

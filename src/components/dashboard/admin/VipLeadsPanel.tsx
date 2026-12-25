@@ -1,20 +1,16 @@
 import { Link } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { listingId } from "@/lib/vipSearch";
+import { Item } from "./inbox/inbox";
+import { SectionList } from "./inbox/SectionList";
+import { useInboxActions } from "./inbox/useInbox";
 import { useConfirm } from "./useConfirm";
 import { clock, promoActive, useVipPricing } from "@/lib/vipPricing";
 
-const STATUSES = [
-  { id: "new", label: "ახალი" },
-  { id: "contacted", label: "დავურეკეთ" },
-  { id: "paid", label: "გადაიხადა" },
-  { id: "activated", label: "ჩაირთო" },
-  { id: "rejected", label: "უარი" },
-];
 const PROMO_HOURS = 24;
 
 export const VipLeadsPanel = () => {
@@ -23,21 +19,7 @@ export const VipLeadsPanel = () => {
   const { pricing, now } = useVipPricing({ real: true });
   const active = promoActive(pricing, now);
 
-  const leads = useQuery({
-    queryKey: ["vip-leads"],
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("vip_leads").select("*, mechanic_services(name)").order("created_at", { ascending: false }).limit(200);
-      if (error) throw error;
-      return data;
-    },
-  });
-
-  const refresh = () => {
-    client.invalidateQueries({ queryKey: ["vip-leads"] });
-    client.invalidateQueries({ queryKey: ["vip-leads-new-count"] });
-  };
+  const { refresh } = useInboxActions();
   const onError = (error: Error) => toast.error(`ვერ შესრულდა: ${error.message}`);
 
   const setPromo = useMutation({
@@ -47,15 +29,6 @@ export const VipLeadsPanel = () => {
       if (error) throw error;
     },
     onSuccess: () => client.invalidateQueries({ queryKey: ["vip-pricing"] }),
-    onError,
-  });
-
-  const setStatus = useMutation({
-    mutationFn: async ({ id, status }: { id: number; status: string }) => {
-      const { error } = await supabase.from("vip_leads").update({ status }).eq("id", id).select().single();
-      if (error) throw error;
-    },
-    onSuccess: refresh,
     onError,
   });
 
@@ -85,12 +58,39 @@ export const VipLeadsPanel = () => {
     }
   };
 
+  const tools = (item: Item) => {
+    const lead = item.row;
+    return (
+      <div className="flex flex-wrap items-center gap-2 border-t pt-2 text-sm">
+        {lead.service_id && (
+          <Link to={`/service/${lead.service_id}`} target="_blank" className="max-w-full truncate text-primary hover:underline">
+            განცხადების ნახვა №{lead.service_id}
+          </Link>
+        )}
+        {lead.email && <a href={`mailto:${lead.email}`} className="text-muted-foreground hover:underline">{lead.email}</a>}
+        {lead.status !== "activated" && (
+          <form className="ml-auto flex flex-wrap items-center gap-2" onSubmit={(e) => {
+            e.preventDefault();
+            const id = listingId(String(new FormData(e.currentTarget).get("listing") ?? ""));
+            if (!id) { toast.error("ჩაწერეთ განცხადების ნომერი ან ბმული"); return; }
+            activate.mutate({ id: lead.id, plan: lead.plan, service_id: id });
+          }}>
+            <input name="listing" aria-label="განცხადების ნომერი ან ბმული" placeholder="განცხადების № ან ბმული"
+              defaultValue={lead.service_id ?? ""} className="h-9 w-56 max-w-full rounded-md border border-input bg-background px-2" />
+            <Button type="submit" size="sm" disabled={activate.isPending}>VIP ჩართვა</Button>
+          </form>
+        )}
+      </div>
+    );
+  };
+
   return (
-    <Card className="mb-6">
+    <div className="mb-6 space-y-4">
+    <Card>
       {dialog}
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <div>
-          <CardTitle className="text-lg">მოთხოვნები /vip გვერდიდან</CardTitle>
+          <CardTitle className="text-lg">VIP აქცია</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">
             {active ? `აქცია მოქმედებს, დარჩა ${clock(pricing.promo_ends_at!, now)}` : "აქცია ამჟამად გამორთულია"}
           </p>
@@ -102,50 +102,8 @@ export const VipLeadsPanel = () => {
           <Button disabled={setPromo.isPending} onClick={startPromo}>{PROMO_HOURS}-საათიანი აქციის დაწყება</Button>
         )}
       </CardHeader>
-      <CardContent>
-        {leads.isError ? (
-          <p role="alert" className="text-sm text-red-600">მოთხოვნები ვერ ჩაიტვირთა. შეამოწმეთ, გაშვებულია თუ არა `vip_offers` მიგრაცია.</p>
-        ) : leads.isLoading ? (
-          <p className="text-sm text-muted-foreground">იტვირთება…</p>
-        ) : !leads.data?.length ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">მოთხოვნები ჯერ არ არის</p>
-        ) : (
-          <ul className="divide-y">
-            {leads.data.map((lead) => (
-              <li key={lead.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3 text-sm">
-                <span className="w-28 text-muted-foreground">{new Date(lead.created_at).toLocaleString("ka-GE", { dateStyle: "short", timeStyle: "short" })}</span>
-                <a href={`tel:+995${lead.phone}`} className="font-semibold text-primary hover:underline">{lead.phone}</a>
-                <a href={`https://wa.me/995${lead.phone}`} target="_blank" rel="noreferrer" className="font-medium text-green-700 hover:underline">WhatsApp</a>
-                <span className="font-medium">{lead.plan === "vip" ? "VIP" : "Super VIP"} · {lead.price_gel} ₾</span>
-                {lead.email && <a href={`mailto:${lead.email}`} className="text-muted-foreground hover:underline">{lead.email}</a>}
-                {lead.service_id && (
-                  <Link to={`/service/${lead.service_id}`} target="_blank" className="max-w-[260px] truncate hover:underline">
-                    {lead.mechanic_services?.name ?? `განცხადება #${lead.service_id}`}
-                  </Link>
-                )}
-                <span className="ml-auto flex flex-wrap items-center gap-2">
-                  <select aria-label="სტატუსი" value={lead.status} onChange={(e) => setStatus.mutate({ id: lead.id, status: e.target.value })}
-                    className="h-9 rounded-md border border-input bg-background px-2">
-                    {STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
-                  </select>
-                  {lead.status !== "activated" && (
-                    <form className="flex items-center gap-2" onSubmit={(e) => {
-                      e.preventDefault();
-                      const id = listingId(String(new FormData(e.currentTarget).get("listing") ?? ""));
-                      if (!id) { toast.error("ჩაწერეთ განცხადების ნომერი ან ბმული"); return; }
-                      activate.mutate({ id: lead.id, plan: lead.plan, service_id: id });
-                    }}>
-                      <input name="listing" aria-label="განცხადების ნომერი ან ბმული" placeholder="განცხადების № ან ბმული"
-                        defaultValue={lead.service_id ?? ""} className="h-9 w-48 rounded-md border border-input bg-background px-2" />
-                      <Button type="submit" size="sm" variant="outline" disabled={activate.isPending}>VIP ჩართვა</Button>
-                    </form>
-                  )}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
     </Card>
+    <SectionList source="vip" title="მოთხოვნები /vip გვერდიდან" extra={tools} />
+    </div>
   );
 };

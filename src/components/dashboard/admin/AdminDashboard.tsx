@@ -12,6 +12,7 @@ import { AreaChart, Area, XAxis, Tooltip, ResponsiveContainer } from "recharts";
 import AdminStats from "./AdminStats";
 import ServicePhoneViewsStats from "./ServicePhoneViewsStats";
 import { useInboxCounts } from "@/hooks/useInboxCounts";
+import { useUnseenCounts } from "@/hooks/useSeen";
 import { SOURCE_IDS, SOURCES, Source } from "./inbox/inbox";
 
 const ROLE_LABELS: Record<string, string> = { customer: "მომხმარებელი", mechanic: "ხელოსანი", admin: "ადმინი" };
@@ -25,11 +26,11 @@ const timeAgo = (iso: string) => {
 
 const AdminDashboard = () => {
   const counts = useInboxCounts(true);
+  const unseen = useUnseenCounts(true);
   const icons: Record<Source, typeof Mail> = { vip: Crown, driver: Car, request: FileText, lead: Mail, parts: Package, evacuator: Truck };
   const actions = SOURCE_IDS.map((id) => ({
-    label: SOURCES[id].label, count: counts[id], to: `/dashboard/admin/inbox?type=${id}`, icon: icons[id],
+    label: SOURCES[id].label, count: counts[id], fresh: unseen[id], to: `/dashboard/admin/inbox?type=${id}`, icon: icons[id],
   }));
-  const pendingTotal = counts.total;
 
   const { data: recentUsers, isLoading: usersLoading } = useQuery({
     queryKey: ["admin-recent-users"],
@@ -75,44 +76,39 @@ const AdminDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <BarChart3 className="h-6 w-6 text-primary" />
-          მიმოხილვა
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">პლატფორმის მდგომარეობა ერთ ეკრანზე</p>
-      </div>
+      <h1 className="flex items-center gap-2 text-xl font-bold md:text-2xl">
+        <BarChart3 className="h-6 w-6 text-primary" />
+        მიმოხილვა
+      </h1>
 
-      {/* Action needed */}
+      {/* What is waiting for an answer comes first. */}
       <section>
-        <div className="flex items-center gap-2 mb-3">
-          <h2 className="font-semibold">ყურადღება სჭირდება</h2>
-          {pendingTotal > 0 && <Badge variant="destructive" className="h-5">{pendingTotal}</Badge>}
+        <div className="mb-2 flex items-center gap-2">
+          <h2 className="text-base font-semibold md:text-base">პასუხს ელოდება · {counts.total}</h2>
+          {unseen.total > 0 && <Badge variant="destructive" className="h-5">{unseen.total} უნახავი</Badge>}
           <Link to="/dashboard/admin/inbox" className="ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-sm text-primary hover:underline">
             ყველა<ArrowRight className="h-4 w-4" />
           </Link>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">
-          {actions.map((a) => {
-            const has = a.count > 0;
-            return (
-              <Link key={a.to} to={a.to}
-                className={`group rounded-xl border p-4 transition-colors ${has ? "border-destructive/30 bg-destructive/5 hover:bg-destructive/10" : "bg-card hover:bg-muted/50"}`}>
-                <div className="flex items-center justify-between mb-2">
-                  <span className={`flex h-9 w-9 items-center justify-center rounded-lg ${has ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
-                    <a.icon className="h-4 w-4" />
-                  </span>
-                  <ArrowRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <div className={`text-2xl font-bold ${has ? "text-destructive" : ""}`}>{a.count}</div>
-                <div className="text-xs text-muted-foreground">{a.label}</div>
-              </Link>
-            );
-          })}
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
+          {actions.map((a) => (
+            <Link key={a.to} to={a.to}
+              className={`flex items-center gap-3 rounded-xl border p-3 transition-colors ${a.fresh > 0 ? "border-destructive/30 bg-destructive/5 hover:bg-destructive/10" : "bg-card hover:bg-muted/60"} ${a.count ? "" : "opacity-60"}`}>
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${a.fresh > 0 ? "bg-destructive/10 text-destructive" : "bg-muted text-muted-foreground"}`}>
+                <a.icon className="h-4 w-4" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-xl font-bold leading-none tabular-nums">{a.count}</span>
+                <span className="mt-1 block text-xs text-muted-foreground">
+                  {a.label}{a.fresh > 0 && <span className="font-medium text-destructive"> · {a.fresh} უნახავი</span>}
+                </span>
+              </span>
+              <ArrowRight className="hidden h-4 w-4 shrink-0 text-muted-foreground sm:block" />
+            </Link>
+          ))}
         </div>
       </section>
 
-      {/* Stats */}
       <AdminStats />
 
       {/* Signups chart */}
@@ -156,7 +152,7 @@ const AdminDashboard = () => {
           <CardContent className="space-y-1">
             {usersLoading ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
               : (recentUsers || []).map((u) => (
-                <div key={u.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                <div key={u.id} className="flex items-center justify-between gap-3 py-2 border-b last:border-0">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{u.first_name} {u.last_name}</p>
                     <p className="text-xs text-muted-foreground">{ROLE_LABELS[u.role] || u.role}</p>
@@ -172,19 +168,19 @@ const AdminDashboard = () => {
           <CardHeader className="pb-2">
             <CardTitle className="flex items-center justify-between text-base">
               <span className="flex items-center gap-2"><Wrench className="h-5 w-5 text-green-600" />ახალი სერვისები</span>
-              <Link to="/dashboard/admin/service-details" className="text-xs text-primary hover:underline">ყველა</Link>
+              <Link to="/dashboard/admin/services" className="text-xs text-primary hover:underline">ყველა</Link>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-1">
             {servicesLoading ? Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
               : (recentServices || []).map((s) => (
-                <div key={s.id} className="flex items-center justify-between py-2 border-b last:border-0">
+                <Link key={s.id} to={`/service/${s.id}`} target="_blank" className="-mx-2 flex items-center justify-between gap-3 rounded-md border-b px-2 py-2 last:border-0 hover:bg-muted/60">
                   <div className="min-w-0">
                     <p className="text-sm font-medium truncate">{s.name}</p>
                     <p className="text-xs text-muted-foreground">{s.city || "—"}</p>
                   </div>
                   <span className="text-xs text-muted-foreground shrink-0">{timeAgo(s.created_at)}</span>
-                </div>
+                </Link>
               ))}
             {!servicesLoading && (recentServices || []).length === 0 && <p className="text-sm text-muted-foreground py-3">ცარიელია</p>}
           </CardContent>

@@ -222,6 +222,21 @@ export function useApproveVIPRequest() {
         ? new Date(now.getTime() + params.durationDays * 24 * 60 * 60 * 1000)
         : null;
 
+      // VIP goes on first: if that fails, the request stays pending and can be retried.
+      // Update service with VIP status using database function (bypasses RLS)
+      const { error: serviceError } = await (supabase as any)
+        .rpc('update_service_vip_status', {
+          p_service_id: request.service_id,
+          p_vip_status: request.requested_plan,
+          p_vip_until: vipEndsAt?.toISOString() || null,
+          p_is_vip_active: true,
+        });
+
+      if (serviceError) {
+        console.error('Failed to update service VIP status:', serviceError);
+        throw new Error('სერვისის განახლება ვერ მოხერხდა');
+      }
+
       // Update VIP request
       const { error: updateError } = await (supabase as any)
         .from('vip_requests')
@@ -239,20 +254,6 @@ export function useApproveVIPRequest() {
       if (updateError) {
         console.error('Failed to update VIP request:', updateError);
         throw new Error('მოთხოვნის განახლება ვერ მოხერხდა');
-      }
-
-      // Update service with VIP status using database function (bypasses RLS)
-      const { error: serviceError } = await (supabase as any)
-        .rpc('update_service_vip_status', {
-          p_service_id: request.service_id,
-          p_vip_status: request.requested_plan,
-          p_vip_until: vipEndsAt?.toISOString() || null,
-          p_is_vip_active: true,
-        });
-
-      if (serviceError) {
-        console.error('Failed to update service VIP status:', serviceError);
-        throw new Error('სერვისის განახლება ვერ მოხერხდა');
       }
 
       return { requestId: params.requestId };

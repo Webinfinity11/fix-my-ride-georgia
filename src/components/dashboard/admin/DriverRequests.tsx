@@ -1,18 +1,17 @@
 import { useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { supabase } from "@/integrations/supabase/client";
 import { cityPattern } from "@/lib/cityNames";
-import { growthDb } from "@/lib/growthDb";
 import { isMobile, nationalDigits } from "@/lib/vipPhone";
+import { SectionList } from "./inbox/SectionList";
+import { useInboxActions } from "./inbox/useInbox";
 import { useConfirm } from "./useConfirm";
 
 const MAX = 10;
 type Request = { id: number; phone: string; city: string; car: string | null; problem: string; status: "new" | "sent" | "closed"; created_at: string; driver_request_sends: { mechanic_id: string }[] };
 type Provider = { id: string; name: string; phone: string; categories: string[] };
-const STATUS = { new: "ახალი", sent: "გაგზავნილი", closed: "დახურული" };
 
 async function findProviders(city: string): Promise<Provider[]> {
   const { data, error } = await supabase.from("mechanic_services")
@@ -82,63 +81,22 @@ const Forward = ({ request, onDone }: { request: Request; onDone: () => void }) 
   );
 };
 
-const DriverRequests = () => {
-  const client = useQueryClient();
-  const [open, setOpen] = useState<number | null>(null);
-  const requests = useQuery({
-    queryKey: ["driver-requests"],
-    refetchInterval: 60_000,
-    queryFn: async () => {
-      const { data, error } = await growthDb.from("driver_requests").select("*, driver_request_sends(mechanic_id)").order("created_at", { ascending: false }).limit(200);
-      if (error) throw error;
-      return data as Request[];
-    },
-  });
-  const refresh = () => client.invalidateQueries({ queryKey: ["driver-requests"] });
-  const close = useMutation({
-    mutationFn: async (id: number) => {
-      const { error } = await growthDb.from("driver_requests").update({ status: "closed" }).eq("id", id).select().single();
-      if (error) throw error;
-    },
-    onSuccess: refresh,
-    onError: (error: Error) => toast.error(`ვერ შესრულდა: ${error.message}`),
-  });
-
+const SendToMechanics = ({ request }: { request: Request }) => {
+  const [open, setOpen] = useState(false);
+  const { refresh } = useInboxActions();
+  const sent = request.driver_request_sends.length;
+  if (request.status === "closed") return sent ? <p className="text-xs text-muted-foreground">გაეგზავნა {sent} ხელოსანს</p> : null;
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-lg">მძღოლების განაცხადები</CardTitle></CardHeader>
-      <CardContent>
-        {requests.isError ? (
-          <p role="alert" className="text-sm text-red-600">ვერ ჩაიტვირთა. შეამოწმეთ, გაშვებულია თუ არა `growth` მიგრაცია.</p>
-        ) : requests.isLoading ? (
-          <p className="text-sm text-muted-foreground">იტვირთება…</p>
-        ) : !requests.data?.length ? (
-          <p className="py-4 text-center text-sm text-muted-foreground">განაცხადები ჯერ არ არის</p>
-        ) : (
-          <ul className="divide-y">
-            {requests.data.map((request) => (
-              <li key={request.id} className="py-3 text-sm">
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span className="text-muted-foreground">{new Date(request.created_at).toLocaleString("ka-GE", { dateStyle: "short", timeStyle: "short" })}</span>
-                  <a href={`tel:+995${request.phone}`} className="font-semibold text-primary hover:underline">{request.phone}</a>
-                  <span>{request.city}{request.car ? ` · ${request.car}` : ""}</span>
-                  <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{STATUS[request.status]}{request.driver_request_sends.length ? ` · ${request.driver_request_sends.length}` : ""}</span>
-                </div>
-                <p className="mt-1">{request.problem}</p>
-                {request.status !== "closed" && (
-                  <div className="mt-2 flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setOpen(open === request.id ? null : request.id)}>ხელოსნებთან გაგზავნა</Button>
-                    <Button size="sm" variant="ghost" onClick={() => close.mutate(request.id)}>დახურვა</Button>
-                  </div>
-                )}
-                {open === request.id && <Forward request={request} onDone={refresh} />}
-              </li>
-            ))}
-          </ul>
-        )}
-      </CardContent>
-    </Card>
+    <div className="border-t pt-2 text-sm">
+      <Button size="sm" variant="outline" onClick={() => setOpen(!open)} aria-expanded={open}>ხელოსნებთან გაგზავნა</Button>
+      {sent > 0 && <span className="ml-2 text-xs text-muted-foreground">უკვე გაეგზავნა {sent}-ს</span>}
+      {open && <Forward request={request} onDone={refresh} />}
+    </div>
   );
 };
+
+const DriverRequests = () => (
+  <SectionList source="driver" title="მძღოლების განაცხადები" extra={(item) => <SendToMechanics request={item.row as Request} />} />
+);
 
 export default DriverRequests;

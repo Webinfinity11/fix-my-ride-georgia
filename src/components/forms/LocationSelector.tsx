@@ -96,10 +96,11 @@ const LocationSelector = ({
 
   useEffect(() => {
     setShowDistrict(selectedCity === "თბილისი");
-    if (selectedCity !== "თბილისი") {
+    // Only when there is one to clear: callers pass a new callback every render.
+    if (selectedCity !== "თბილისი" && selectedDistrict) {
       onDistrictChange("");
     }
-  }, [selectedCity, onDistrictChange]);
+  }, [selectedCity, selectedDistrict, onDistrictChange]);
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

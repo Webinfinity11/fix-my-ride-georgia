@@ -1,6 +1,7 @@
 import { ModelSelector } from '@/components/forms/ModelSelector';
 import { normalizeModels, type ServiceModel } from '@/utils/serviceModels';
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -60,6 +61,7 @@ type ServiceType = {
   address?: string;
   latitude?: number;
   longitude?: number;
+  vehicle_models?: unknown;
 };
 
 type ServiceCategoryType = {
@@ -96,23 +98,10 @@ const commonCarBrands = [
   "Rivian", "Genesis", "Cadillac", "Lincoln", "Buick", "GMC", "Ram"
 ];
 
-const ServiceForm = ({ service, categories, onSubmit, onCancel }: ServiceFormProps) => {
+const ServiceFormFields = ({ service, categories, onSubmit, onCancel }: ServiceFormProps) => {
   const { user } = useAuth();
   const [loading, setLoading] = useState(false);
-  const [vehicleModels, setVehicleModels] = useState<ServiceModel[]>([]);
-  const [modelsReady, setModelsReady] = useState(!service);
-  useEffect(() => {
-    if (!service) return;
-    let active = true;
-    setModelsReady(false);
-    supabase.from('mechanic_services').select('vehicle_models').eq('id', service.id).single().then(({data,error}) => {
-      if (!active) return;
-      if (error) { toast.error('მოდელების ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა.'); return; }
-      setVehicleModels(normalizeModels(data?.vehicle_models));
-      setModelsReady(true);
-    });
-    return () => { active = false; };
-  }, [service?.id]);
+  const [vehicleModels, setVehicleModels] = useState<ServiceModel[]>(() => normalizeModels(service?.vehicle_models));
   const [formData, setFormData] = useState({
     name: service?.name || "",
     description: service?.description || "",
@@ -160,7 +149,6 @@ const ServiceForm = ({ service, categories, onSubmit, onCancel }: ServiceFormPro
       return;
     }
 
-    if (!modelsReady) { toast.error("დაელოდეთ მოდელების ჩატვირთვას"); return; }
     setLoading(true);
     try {
       // ახალი სერვისისთვის - ჯერ ვამოწმებთ mechanic_profiles არსებობას
@@ -189,7 +177,6 @@ const ServiceForm = ({ service, categories, onSubmit, onCancel }: ServiceFormPro
       }
 
       const serviceData = {
-        mechanic_id: user.id,
         name: formData.name,
         description: formData.description || null,
         category_id: formData.category_id ? parseInt(formData.category_id.toString()) : null,
@@ -214,19 +201,22 @@ const ServiceForm = ({ service, categories, onSubmit, onCancel }: ServiceFormPro
       };
 
       if (service) {
-        const { error } = await supabase
+        // The owner stays as is (an admin may be editing). Database rules decide
+        // who may update; no returned row means nothing was saved.
+        const { data: updated, error } = await supabase
           .from("mechanic_services")
           .update(serviceData)
           .eq("id", service.id)
-          .eq("mechanic_id", user.id);
+          .select("id");
 
         if (error) throw error;
+        if (!updated?.length) throw new Error("ცვლილებები არ შეინახა: ამ სერვისის რედაქტირების უფლება არ გაქვთ");
         toast.success("სერვისი წარმატებით განახლდა");
         onSubmit();
       } else {
         const { data, error } = await supabase
           .from("mechanic_services")
-          .insert([serviceData])
+          .insert([{ ...serviceData, mechanic_id: user.id }])
           .select()
           .single();
 
@@ -718,6 +708,36 @@ const ServiceForm = ({ service, categories, onSubmit, onCancel }: ServiceFormPro
         </form>
       </CardContent>
     </Card>
+  );
+};
+
+/**
+ * Lists pass only a few columns of a service. Saving writes every field, so an
+ * edit starts from the whole row; otherwise the missing ones are wiped.
+ */
+const ServiceForm = (props: ServiceFormProps) => {
+  const id = props.service?.id;
+  const { data, error } = useQuery({
+    queryKey: ["service-edit", id],
+    enabled: id !== undefined,
+    // Always read again on opening, and never swap the row under an open form.
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    queryFn: async () => {
+      const { data, error } = await supabase.from("mechanic_services").select("*").eq("id", id!).single();
+      if (error) throw error;
+      return data as unknown as ServiceType;
+    },
+  });
+
+  if (id === undefined) return <ServiceFormFields {...props} />;
+  if (data) return <ServiceFormFields key={data.id} {...props} service={data} />;
+  return (
+    <div className="space-y-3 py-8 text-center text-muted-foreground">
+      <p>{error ? "სერვისის ჩატვირთვა ვერ მოხერხდა. სცადეთ ხელახლა." : "სერვისი იტვირთება..."}</p>
+      {error && <Button type="button" variant="outline" onClick={props.onCancel}>დახურვა</Button>}
+    </div>
   );
 };
 

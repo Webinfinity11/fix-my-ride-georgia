@@ -45,6 +45,8 @@ interface Report {
 
 export function AdminCommunity() {
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
+  // Set when the deletion answers a report; it is closed after the post is hidden.
+  const [deleteReportId, setDeleteReportId] = useState<string | null>(null);
   const [selectedReport, setSelectedReport] = useState<Report | null>(null);
   const queryClient = useQueryClient();
   const togglePinMutation = useTogglePin();
@@ -140,6 +142,8 @@ export function AdminCommunity() {
       if (error) throw error;
     },
     onSuccess: () => {
+      if (deleteReportId) updateReportMutation.mutate({ reportId: deleteReportId, status: 'reviewed' });
+      setDeleteReportId(null);
       queryClient.invalidateQueries({ queryKey: ['admin-posts'] });
       queryClient.invalidateQueries({ queryKey: ['community-posts'] });
       toast.success('პოსტი წაიშალა');
@@ -304,11 +308,8 @@ export function AdminCommunity() {
                             variant="destructive"
                             size="sm"
                             onClick={() => {
+                              setDeleteReportId(report.id);
                               setDeletePostId(report.post_id);
-                              updateReportMutation.mutate({ 
-                                reportId: report.id, 
-                                status: 'reviewed' 
-                              });
                             }}
                           >
                             <Trash2 className="h-4 w-4 mr-1" />
@@ -333,11 +334,11 @@ export function AdminCommunity() {
           <AlertDialogHeader>
             <AlertDialogTitle>დარწმუნებული ხართ?</AlertDialogTitle>
             <AlertDialogDescription>
-              პოსტი წაიშლება და ვეღარ აღდგება.
+              პოსტი საიტიდან დაიმალება.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>გაუქმება</AlertDialogCancel>
+            <AlertDialogCancel onClick={() => setDeleteReportId(null)}>გაუქმება</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deletePostId && deletePostMutation.mutate(deletePostId)}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"

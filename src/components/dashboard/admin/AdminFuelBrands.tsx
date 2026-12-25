@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import { Plus, Trash2, Edit } from "lucide-react";
+import { useConfirm } from "./useConfirm";
 
 interface FuelBrand {
   id: string;
@@ -19,6 +20,7 @@ interface FuelBrand {
 }
 
 export const AdminFuelBrands = () => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [editingBrand, setEditingBrand] = useState<FuelBrand | null>(null);
@@ -64,6 +66,7 @@ export const AdminFuelBrands = () => {
       setOpen(false);
       resetForm();
     },
+    onError: (error: Error) => toast.error(`შენახვა ვერ მოხერხდა: ${error.message}`),
   });
 
   const deleteMutation = useMutation({
@@ -78,6 +81,7 @@ export const AdminFuelBrands = () => {
       queryClient.invalidateQueries({ queryKey: ["admin-fuel-brands"] });
       toast.success("ბრენდი წაიშალა");
     },
+    onError: (error: Error) => toast.error(`წაშლა ვერ მოხერხდა: ${error.message}`),
   });
 
   const resetForm = () => {
@@ -98,6 +102,7 @@ export const AdminFuelBrands = () => {
 
   return (
     <Card>
+      {confirmDialog}
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>საწვავის ბრენდების მართვა</CardTitle>
         <Dialog open={open} onOpenChange={setOpen}>
@@ -177,7 +182,7 @@ export const AdminFuelBrands = () => {
                 <Button 
                   variant="ghost" 
                   size="icon"
-                  onClick={() => deleteMutation.mutate(brand.id)}
+                  onClick={async () => { if (await confirm(`წაიშალოს ბრენდი „${brand.name}“?`)) deleteMutation.mutate(brand.id); }}
                 >
                   <Trash2 className="w-4 h-4 text-destructive" />
                 </Button>

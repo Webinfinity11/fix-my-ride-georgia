@@ -1,8 +1,8 @@
 
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Users, Wrench, Calendar, DollarSign, Clock, CheckCircle } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
 
 const AdminStats = () => {
   const { data: stats, isLoading } = useQuery({
@@ -14,66 +14,42 @@ const AdminStats = () => {
     },
   });
 
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Card key={i} className="animate-pulse">
-            <CardHeader className="pb-2">
-              <div className="h-4 bg-muted rounded w-1/2"></div>
-            </CardHeader>
-            <CardContent>
-              <div className="h-8 bg-muted rounded w-1/3"></div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-    );
-  }
+  if (isLoading) return <Skeleton className="h-24 w-full" />;
 
-  const statCards = [
-    { title: "მომხმარებლები", value: stats?.total_customers || 0, icon: Users, color: "text-blue-600", bg: "bg-blue-50" },
-    { title: "ხელოსნები", value: stats?.total_mechanics || 0, icon: Wrench, color: "text-green-600", bg: "bg-green-50" },
-    { title: "სერვისები", value: stats?.total_services || 0, icon: Wrench, color: "text-purple-600", bg: "bg-purple-50" },
-    { title: "ჯამური ჯავშნები", value: stats?.total_bookings || 0, icon: Calendar, color: "text-orange-600", bg: "bg-orange-50" },
-    { title: "მოლოდინში", value: stats?.pending_bookings || 0, icon: Clock, color: "text-amber-600", bg: "bg-amber-50" },
-    { title: "დასრულებული", value: stats?.completed_bookings || 0, icon: CheckCircle, color: "text-green-600", bg: "bg-green-50" },
+  const groups = [
+    { title: "პლატფორმა", cells: [
+      { label: "მომხმარებელი", value: stats?.total_customers, to: "/dashboard/admin/users" },
+      { label: "ხელოსანი", value: stats?.total_mechanics, to: "/dashboard/admin/users" },
+      { label: "სერვისი", value: stats?.total_services, to: "/dashboard/admin/services" },
+    ] },
+    { title: "ჯავშნები", cells: [
+      { label: "სულ", value: stats?.total_bookings, to: "/dashboard/bookings" },
+      { label: "მოლოდინში", value: stats?.pending_bookings, to: "/dashboard/bookings" },
+      { label: "დასრულებული", value: stats?.completed_bookings, to: "/dashboard/bookings" },
+    ] },
   ];
 
   return (
-    <>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4">
-        {statCards.map((stat, index) => (
-          <Card key={index} className="hover:shadow-md transition-shadow">
-            <CardContent className="flex flex-col items-start gap-2 p-3 sm:flex-row sm:items-center sm:gap-3 sm:p-4">
-              <span className={`flex h-9 w-9 sm:h-11 sm:w-11 shrink-0 items-center justify-center rounded-xl ${stat.bg} ${stat.color}`}>
-                <stat.icon className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <div className="text-2xl font-bold leading-none">{stat.value}</div>
-                <div className="mt-1 text-xs leading-tight text-muted-foreground">{stat.title}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {stats?.total_revenue && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <DollarSign className="h-5 w-5 text-green-600" />
-              ჯამური შემოსავალი
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold text-green-600">
-              ₾{Number(stats.total_revenue).toLocaleString()}
-            </div>
-          </CardContent>
-        </Card>
+    <div className="grid gap-3 xl:grid-cols-2">
+      {groups.map((group) => (
+        <section key={group.title} className="rounded-xl border bg-card p-3">
+          <h2 className="mb-1 px-2 text-xs font-medium text-muted-foreground md:text-xs">{group.title}</h2>
+          <div className="grid grid-cols-3 divide-x">
+            {group.cells.map((cell) => (
+              <Link key={cell.label} to={cell.to} className="min-w-0 px-2 py-1 hover:bg-muted/60">
+                <div className="text-xl font-bold tabular-nums md:text-2xl">{Number(cell.value ?? 0).toLocaleString("ka-GE")}</div>
+                <div className="text-[11px] leading-tight text-muted-foreground [overflow-wrap:anywhere] sm:text-xs">{cell.label}</div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ))}
+      {Number(stats?.total_revenue) > 0 && (
+        <p className="rounded-xl border bg-card p-3 text-sm xl:col-span-2">
+          ჯამური შემოსავალი <span className="ml-2 text-lg font-bold text-green-600">₾{Number(stats?.total_revenue).toLocaleString("ka-GE")}</span>
+        </p>
       )}
-    </>
+    </div>
   );
 };
 

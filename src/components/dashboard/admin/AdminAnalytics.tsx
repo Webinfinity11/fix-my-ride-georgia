@@ -10,6 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BarChart3, Eye, Phone, Repeat, Search, Info, Download, CalendarDays, ListFilter, ChartNoAxesColumn } from "lucide-react";
+import InsightsTab, { INSIGHT_TABS } from "./analytics/InsightsTab";
 import OverviewTab from "./analytics/OverviewTab";
 import {
   addDays, calendarDay, dailyCsv, downloadCsv, labelDM, Overview, TBILISI_OFFSET, tbilisiToday,
@@ -144,6 +145,7 @@ const AdminAnalytics = () => {
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="overview">მიმოხილვა</TabsTrigger>
+          {INSIGHT_TABS.map((t) => <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>)}
           <TabsTrigger value="activity">აქტივობა</TabsTrigger>
         </TabsList>
 
@@ -157,6 +159,12 @@ const AdminAnalytics = () => {
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-36 rounded-xl" />)}</div>
           ) : <OverviewTab data={overview.data} />}
         </TabsContent>
+
+        {INSIGHT_TABS.map((t) => (
+          <TabsContent key={t.id} value={t.id} className="pt-4">
+            <InsightsTab view={t.id} from={from} to={to} />
+          </TabsContent>
+        ))}
 
         <TabsContent value="activity" className="pt-4">
           {/* DRILL-DOWN: who viewed / called what */}

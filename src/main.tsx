@@ -3,6 +3,7 @@ import App from './App.tsx'
 import './index.css'
 import { readServiceSnapshot } from './lib/serviceSnapshot'
 import { claimRenderOrigin } from './lib/renderOrigin'
+import { recordVisitSource } from './utils/visitSource'
 
 const root = document.getElementById('root')!;
 const renderOrigin = claimRenderOrigin(root);
@@ -37,6 +38,8 @@ if (readServiceSnapshot() && document.documentElement.dataset.ssg === location.p
 } else {
   createRoot(root).render(<App />);
 }
+
+recordVisitSource();
 
 if (window.__fixupPrerenderCapture) {
   window.__fixupRenderServiceSnapshot = async () => {

@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useConfirm } from "./useConfirm";
 
 interface User {
   id: string;
@@ -43,6 +44,7 @@ interface FormData {
 }
 
 const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const queryClient = useQueryClient();
   const { register, handleSubmit, reset, formState: { errors } } = useForm<FormData>();
   const [selectedRole, setSelectedRole] = useState<string>('customer');
@@ -185,14 +187,14 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
     },
   });
 
-  const onSubmit = (data: FormData) => {
-    console.log('Form submitted with data:', data);
-    console.log('Selected role:', selectedRole);
+  const onSubmit = async (data: FormData) => {
+    if (selectedRole === 'admin' && user?.role !== 'admin'
+      && !await confirm(`${data.first_name} ${data.last_name} გახდება ადმინი და მიიღებს სრულ წვდომას. გავაგრძელო?`)) return;
     updateUserMutation.mutate(data);
   };
 
-  const handleDelete = () => {
-    if (window.confirm(`დარწმუნებული ხართ, რომ გსურთ ${user?.first_name} ${user?.last_name}-ის წაშლა?`)) {
+  const handleDelete = async () => {
+    if (await confirm(`წაიშალოს ${user?.first_name} ${user?.last_name}-ის პროფილი? მასთან დაკავშირებული მონაცემები შეიძლება წაიშალოს, შესვლის ანგარიში კი დარჩება.`)) {
       deleteUserMutation.mutate();
     }
   };
@@ -208,6 +210,7 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent className="max-w-md">
+        {confirmDialog}
         <DialogHeader>
           <DialogTitle>მომხმარებლის რედაქტირება</DialogTitle>
         </DialogHeader>
@@ -248,6 +251,7 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
                 }
               })}
             />
+            <p className="text-xs text-muted-foreground">იცვლება მხოლოდ პროფილში. შესასვლელი ელფოსტა იგივე რჩება.</p>
             {errors.email && (
               <p className="text-sm text-destructive">{errors.email.message}</p>
             )}

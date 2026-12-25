@@ -22,7 +22,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   ] },
   { label: "ანალიტიკა", icon: BarChart3, pages: [page("/analytics", "საიტი"), page("/sms", "SMS")] },
   { label: "შინაარსი", icon: FileEdit, pages: [
-    page("/service-details", "სერვისები"),
+    page("/services", "სერვისები"),
+    page("/service-details", "ცნობარები"),
     page("/blog", "ბლოგი"),
     page("/banners", "რეკლამები"),
     page("/seo", "SEO"),
