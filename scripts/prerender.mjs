@@ -26,6 +26,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join, extname } from 'node:path';
 import http from 'node:http';
 import { injectCategoryBootShells, injectCategoryInitialData } from './category-boot-shell.mjs';
+import { readPageHead } from './write-ka-seo-shells.mjs';
 import { cleanPrerenderResources, injectLcpImagePreload, assertPageDocument, assertRouteDocument, restoreCapturedHead } from './prerender-resources.mjs';
 import { getSnapshotCSS } from './snapshot-css.mjs';
 import { getServiceRoutes, prepareServiceSnapshot, assertServiceDocument } from './service-prerender.mjs';
@@ -314,6 +315,7 @@ async function main() {
     process.exit(0);
   }, budgetMs + 90 * 1000).unref();
   let skipped = 0;
+  let kept = 0;
   const renderRoute = async (route) => {
     if (Date.now() > deadline) { skipped++; return; }
     let page;
@@ -388,6 +390,26 @@ async function main() {
           { timeout: 8000 },
           `https://fixup.ge${route === '/' ? '' : route}`,
         );
+
+      // City, brand, model and mechanic pages set their canonical before the
+      // listings arrive, so an early capture can say "0 services" or noindex.
+      // The generated page already holds the settled values: wait for them, and
+      // keep that page if the live one never agrees.
+      const generated = !route.startsWith('/service/') && join(DIST, route.replace(/^\//, ''), 'index.html');
+      if (generated && route !== '/' && existsSync(generated)) {
+        const settled = await page.waitForFunction(expected => {
+          const clean = value => (value || '').replace(/\s+/g, ' ').trim();
+          const meta = name => [...document.querySelectorAll(`meta[name="${name}"]`)].pop()?.getAttribute('content');
+          return clean(document.title) === expected.title
+            && clean(meta('description')) === expected.description
+            && /noindex/.test(meta('robots') || '') === expected.noindex;
+        }, { timeout: 5000 }, readPageHead(readFileSync(generated, 'utf8'))).then(() => true, () => false);
+        if (!settled) {
+          console.warn(`[prerender] ${route}: live page differs from its generated page, keeping the generated one`);
+          kept++;
+          return;
+        }
+      }
 
       // Extra settle time so any final Helmet meta updates land.
       await new Promise((r) => setTimeout(r, 300));
@@ -624,7 +646,7 @@ async function main() {
   await browser.close();
   server.close();
 
-  console.log(`[prerender] done — ${ok} succeeded, ${fail} failed, ${skipped} skipped (time budget).`);
+  console.log(`[prerender] done — ${ok} succeeded, ${fail} failed, ${skipped} skipped (time budget), ${kept} generated pages kept.`);
   // A successful bundle with missing route HTML is not a successful publish.
   process.exit(fail > 10 ? 1 : 0);
 }

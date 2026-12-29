@@ -430,7 +430,9 @@ const ServiceCategory = () => {
             </div>
           ) : services.length > 0 ? (
             <>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {/* Fresh data rotates the card order. Remount the grid for a new order:
+                  moving the existing cards counts as a layout shift. */}
+              <div key={services.map(service => service.id).join("-")} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {services.map((service, index) => (
                   <Fragment key={service.id}>
                     <ServiceCard service={service} priorityImage={index === 0} />

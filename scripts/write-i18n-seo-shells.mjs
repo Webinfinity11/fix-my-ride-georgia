@@ -758,7 +758,7 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
   };
 }
 
-function extractDistAssets(distHtml) {
+export function extractDistAssets(distHtml) {
   const stylesheets = [...distHtml.matchAll(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="\/assets\/[^"]+"[^>]*>/gi)].map(
     (m) => m[0],
   );
@@ -769,8 +769,14 @@ function extractDistAssets(distHtml) {
     ...distHtml.matchAll(/<script\b[^>]*\btype="module"[^>]*\bsrc="\/assets\/[^"]+"[^>]*><\/script>/gi),
   ].map((m) => m[0]);
   const recoveryScript = distHtml.match(/<script id="app-update-recovery">[\s\S]*?<\/script>/i)?.[0] || '';
+  // index.html is the only place that loads Google Analytics: without this block
+  // a visit that starts on a generated page is never counted.
+  const analytics = [...distHtml.matchAll(/<script>[\s\S]*?<\/script>/gi)]
+    .map((m) => m[0])
+    .find((script) => script.includes("gtag('config'"));
+  if (!analytics) throw new Error('Google Analytics block not found in dist/index.html');
   return {
-    headAssets: [...new Set([...stylesheets, ...preloads, ...entryScripts])].join('\n    '),
+    headAssets: [...new Set([...stylesheets, ...preloads, ...entryScripts, analytics])].join('\n    '),
     recoveryScript,
   };
 }

@@ -34,7 +34,7 @@ const BRAND_ANGLE: Record<string, Angle> = {
   chevrolet:     { origin: 'ამერიკული ბაზრიდან, US-აუქციონებით ფართოდ წარმოდგენილი', faults: 'ავტომატური კოლოფი, ტაიმინგის ჯაჭვი, ელექტროსისტემა', links: [['დიაგნოსტიკა', '/category/diagnostika']] },
   buick:         { origin: 'ამერიკული ბაზრიდან შემოსული', faults: 'ძრავის ტაიმინგი, გადაცემათა კოლოფი, სავენტილაციო სისტემა', links: [['დიაგნოსტიკა', '/category/diagnostika']] },
   cadillac:      { origin: 'ამერიკული პრემიუმ ბაზრიდან, US-აუქციონებით', faults: 'Magnetic Ride დაკიდება, ელექტრონიკა, დიდი მოცულობის ძრავები', links: [['დიაგნოსტიკა', '/category/diagnostika']] },
-  gmc:           { origin: 'ამერიკული, ჯიპებისა და პიკაპების სეგმენტიდან', faults: 'დიზელის/ბენზინის დიდი ძრავები, ტრანსმისია, სავალი ნაწილი', links: [['სავალი ნაწილის შეკეთება', '/category/savali-natsili']] },
+  gmc:           { origin: 'ამერიკული, ჯიპებისა და პიკაპების სეგმენტიდან', faults: 'დიზელის/ბენზინის დიდი ძრავები, ტრანსმისია, სავალი ნაწილი', links: [['სავალი ნაწილის შეკეთება', '/category/savali-natsilis-sheketeba']] },
   toyota:        { origin: 'იაპონური, საიმედოობით ცნობილი', faults: 'ჰიბრიდული სისტემა, ტაიმინგი, სავალი ნაწილი', links: [['დიაგნოსტიკა', '/category/diagnostika'], ['ზეთის შეცვლა', '/category/zetis-shetsvla']] },
   lexus:         { origin: 'იაპონური პრემიუმ ბრენდი (Toyota-ს პრემიუმ ხაზი)', faults: 'ჰიბრიდული სისტემა, ელექტრონიკა, ხმაურის იზოლაცია', links: [['დიაგნოსტიკა', '/category/diagnostika']] },
   'mercedes-benz': { origin: 'გერმანული პრემიუმ ბრენდი', faults: 'რთული ელექტრონიკა, AIRMATIC დაკიდება, ინჟექტორები', links: [['დიაგნოსტიკა', '/category/diagnostika']] },

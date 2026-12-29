@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { computeI18nSitemapEntries, computeMultilingualBasePaths } from './update-i18n-sitemap.mjs';
-import { buildLocalizedRouteMeta, renderStaticI18nHtml } from './write-i18n-seo-shells.mjs';
+import { buildLocalizedRouteMeta, extractDistAssets, renderStaticI18nHtml } from './write-i18n-seo-shells.mjs';
 import { assertPageDocument, assertRouteDocument } from './prerender-resources.mjs';
 
 async function loadTranslations() {
@@ -206,4 +206,12 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   assert.equal(solutionTranslations.formatFuelProductLabel('ეფექტ სუპერი', undefined, 'en'), 'Efix Super');
   assert.equal(solutionTranslations.formatFuelProductLabel('ეფექტ სუპერი', undefined, 'ru'), 'Efix Супер');
   assert.equal(solutionTranslations.formatFuelProductLabel('ევრო დიზელი', undefined, 'en'), 'Euro Diesel');
+});
+
+test('localized pages keep the analytics block from index.html', async () => {
+  const indexHtml = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  const { headAssets } = extractDistAssets(indexHtml);
+  assert.equal(headAssets.split("gtag('config', 'G-SHBK1B237B')").length, 2);
+  assert.ok(headAssets.includes("zone !== 'Asia/Tbilisi'"), 'keeps the bot filter');
+  assert.throws(() => extractDistAssets('<html></html>'), /Analytics/);
 });
