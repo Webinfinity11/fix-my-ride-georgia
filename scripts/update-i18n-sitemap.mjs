@@ -37,23 +37,39 @@ async function readPathnamesFromSitemap(relXmlPath) {
 }
 
 export async function computeMultilingualBasePaths() {
-  const [citiesRaw, brandsRaw, fuelLandingsRaw, fuelCompaniesRaw, solutionsMod, categoryPaths, cityPaths, servicePaths] =
-    await Promise.all([
-      readFile(new URL('src/data/cities.json', root), 'utf8'),
-      readFile(new URL('src/data/brand-pages.json', root), 'utf8'),
-      readFile(new URL('src/data/fuel-landings.json', root), 'utf8'),
-      readFile(new URL('src/data/fuel-companies.json', root), 'utf8'),
-      loadTsModule('src/data/seo-solutions.ts'),
-      readPathnamesFromSitemap('public/category-sitemap.xml'),
-      readPathnamesFromSitemap('public/city-sitemap.xml'),
-      readPathnamesFromSitemap('public/service-sitemap.xml'),
-    ]);
+  const [
+    citiesRaw,
+    brandsRaw,
+    fuelLandingsRaw,
+    fuelCompaniesRaw,
+    solutionsMod,
+    popularModelsMod,
+    categoryPaths,
+    cityPaths,
+    modelPathsFromSitemap,
+    servicePaths,
+  ] = await Promise.all([
+    readFile(new URL('src/data/cities.json', root), 'utf8'),
+    readFile(new URL('src/data/brand-pages.json', root), 'utf8'),
+    readFile(new URL('src/data/fuel-landings.json', root), 'utf8'),
+    readFile(new URL('src/data/fuel-companies.json', root), 'utf8'),
+    loadTsModule('src/data/seo-solutions.ts'),
+    loadTsModule('src/data/popular-models-seo.ts'),
+    readPathnamesFromSitemap('public/category-sitemap.xml'),
+    readPathnamesFromSitemap('public/city-sitemap.xml'),
+    readPathnamesFromSitemap('public/model-sitemap.xml'),
+    readPathnamesFromSitemap('public/service-sitemap.xml'),
+  ]);
 
   const cities = JSON.parse(citiesRaw);
   const brands = JSON.parse(brandsRaw);
   const fuelLandings = JSON.parse(fuelLandingsRaw);
   const fuelCompanies = JSON.parse(fuelCompaniesRaw);
   const seoSolutions = solutionsMod.SEO_SOLUTIONS || [];
+  const popularModelPaths = popularModelsMod.getAllPopularModelPaths ? popularModelsMod.getAllPopularModelPaths() : [];
+  const dbModelPaths = modelPathsFromSitemap.filter((p) =>
+    /^\/brand\/[a-z0-9-]+\/model\/[a-z0-9]+(?:\/service\/[a-z0-9-]+)?$/.test(p),
+  );
 
   // Only parent /category/:slug pages (exclude 2-segment Tbilisi district subpages)
   const parentCategories = categoryPaths.filter((p) => /^\/category\/[a-z0-9-]+$/.test(p));
@@ -72,6 +88,8 @@ export async function computeMultilingualBasePaths() {
     ...activeLocations,
     '/brand',
     ...brands.map((b) => `/brand/${b.slug}`),
+    ...popularModelPaths,
+    ...dbModelPaths,
     '/evakuatori',
     ...cities.map((c) => `/evakuatori/${c.slug}`),
     '/servisi',

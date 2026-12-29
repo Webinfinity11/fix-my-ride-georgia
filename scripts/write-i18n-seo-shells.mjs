@@ -64,18 +64,42 @@ async function loadI18nModules() {
   );
 
   const brands = JSON.parse(await readFile(new URL('src/data/brand-pages.json', root), 'utf8'));
+  const cities = JSON.parse(await readFile(new URL('src/data/cities.json', root), 'utf8'));
   const fuelCompanies = JSON.parse(await readFile(new URL('src/data/fuel-companies.json', root), 'utf8'));
+  const popularModelsCode = await readFile(new URL('src/data/popular-models-seo.ts', root), 'utf8');
+  const popMod = { exports: {} };
+  vm.runInNewContext(
+    ts.transpileModule(popularModelsCode, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    }).outputText,
+    { exports: popMod.exports, module: popMod, require: () => ({}) },
+  );
   const serviceTranslations = existsSync(new URL('src/data/service-translations.json', root))
     ? JSON.parse(await readFile(new URL('src/data/service-translations.json', root), 'utf8'))
     : {};
+  const serviceSitemapXml = existsSync(new URL('public/service-sitemap.xml', root))
+    ? await readFile(new URL('public/service-sitemap.xml', root), 'utf8')
+    : '';
+  const allServicePaths = [...serviceSitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
+    .map((m) => {
+      try {
+        return new URL(m[1].trim()).pathname.replace(/\/+$/, '');
+      } catch {
+        return null;
+      }
+    })
+    .filter((p) => p && /^\/service\/\d+/.test(p));
 
   return {
     translations: transMod.exports,
     solutions: solDataMod.exports.SEO_SOLUTIONS || [],
     solutionTranslations: solTransMod.exports,
+    popularModelsSeo: popMod.exports,
+    cities,
     brandsBySlug: new Map(brands.map((b) => [b.slug, b])),
     fuelCompaniesBySlug: new Map(fuelCompanies.map((c) => [c.slug, c])),
     serviceTranslations,
+    allServicePaths,
   };
 }
 
@@ -144,6 +168,51 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
         ? tr?.description_en || ''
         : tr?.description_ru || '';
     crumbs.push({ name: ui.services, url: `https://fixup.ge${prefix}/services` }, { name: serviceName, url: canonical });
+
+    // Pick 6 deterministic neighboring translated services for dense crawlable mesh (prevents orphan/Crawled-not-indexed pages)
+    const svcList = ctx.allServicePaths || [];
+    const curIdx = svcList.indexOf(basePath);
+    const neighborPaths = [];
+    if (svcList.length > 0) {
+      const start = curIdx >= 0 ? curIdx + 1 : Number(idStr) % svcList.length;
+      for (let step = 0; step < Math.min(6, svcList.length - 1); step++) {
+        const np = svcList[(start + step) % svcList.length];
+        if (np && np !== basePath) neighborPaths.push(np);
+      }
+    }
+    const relatedLinks = neighborPaths.map((np) => {
+      const nId = np.match(/^\/service\/(\d+)/)?.[1] || '';
+      const nTr = (ctx.serviceTranslations || {})[nId];
+      const nTitle =
+        lang === 'en'
+          ? nTr?.name_en || `Auto Service #${nId}`
+          : nTr?.name_ru || `Автосервис #${nId}`;
+      return [`${prefix}${np}`, nTitle];
+    });
+
+    const faqs =
+      lang === 'en'
+        ? [
+            {
+              question: `How do I book or ask the price for "${serviceName}"?`,
+              answer: `Open this listing on FixUp.ge to call the mechanic directly or phone FixUp's English-friendly hotline at +995 574 04 79 94 for free appointment assistance.`,
+            },
+            {
+              question: `Is 24/7 towing available to this workshop if my car won't start?`,
+              answer: `Yes — FixUp operates 24/7 flatbed and crane tow trucks across Georgia (from 50 GEL) that deliver your vehicle straight to the workshop.`,
+            },
+          ]
+        : [
+            {
+              question: `Как уточнить стоимость и записаться на «${serviceName}»?`,
+              answer: `Откройте карточку услуги на FixUp.ge для прямого звонка мастеру или позвоните на горячую линию FixUp +995 574 04 79 94 для бесплатной записи.`,
+            },
+            {
+              question: `Можно ли вызвать эвакуатор 24/7 сразу до этого автосервиса?`,
+              answer: `Да, служба эвакуации FixUp работает 24/7 (от 50 ₾) и доставит автомобиль прямо к мастеру.`,
+            },
+          ];
+
     return {
       route,
       canonical,
@@ -161,6 +230,8 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
               ? `${serviceDesc.slice(0, 150)} Контакты мастера и запись на FixUp.ge (+995 574 04 79 94).`
               : `${serviceName} — проверенный автосервис на платформе FixUp.ge. Цены, контакты мастера, отзывы и бесплатный подбор (+995 574 04 79 94).`),
       fullDescription: serviceDesc,
+      faqs,
+      relatedLinks,
       crumbs,
     };
   }
@@ -281,10 +352,82 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
     };
   }
 
+  const brandModelMatch = basePath.match(/^\/brand\/([a-z0-9-]+)\/model\/([a-z0-9]+)(?:\/service\/([a-z0-9-]+))?$/);
+  if (brandModelMatch) {
+    const [, brandSlug, modelSlug, catSlug] = brandModelMatch;
+    const brand = brandsBySlug.get(brandSlug) || { name: brandSlug.toUpperCase(), nameKa: brandSlug };
+    const popSeo = ctx.popularModelsSeo;
+    const popularModel = popSeo?.getPopularModelSeo ? popSeo.getPopularModelSeo(brandSlug, modelSlug) : null;
+    const modelName = popularModel?.model || modelSlug.toUpperCase();
+    const content = popSeo?.buildLocalizedModelServiceSeoContent
+      ? popSeo.buildLocalizedModelServiceSeoContent(
+          {
+            brandName: brand.name,
+            brandKa: brand.nameKa || brand.name,
+            model: modelName,
+            popularModel,
+            categorySlug: catSlug,
+          },
+          lang,
+        )
+      : {
+          metaTitle: `${brand.name} ${modelName} Repair & Parts in Georgia | FixUp`,
+          h1: `${brand.name} ${modelName} — Service & Parts`,
+          leadKa: `${brand.name} ${modelName} specialist mechanics and parts in Georgia.`,
+          checklistKa: [],
+          faqs: [],
+        };
+
+    crumbs.push(
+      { name: ui.brands, url: `https://fixup.ge${prefix}/brand` },
+      { name: brand.name, url: `https://fixup.ge${prefix}/brand/${brandSlug}` },
+    );
+    if (catSlug) {
+      const catLabel = popSeo?.getModelServiceLabel ? popSeo.getModelServiceLabel(catSlug, lang) : catSlug;
+      crumbs.push(
+        { name: `${brand.name} ${modelName}`, url: `https://fixup.ge${prefix}/brand/${brandSlug}/model/${modelSlug}` },
+        { name: catLabel, url: canonical },
+      );
+    } else {
+      crumbs.push({ name: `${brand.name} ${modelName}`, url: canonical });
+    }
+
+    const svcSlugs = popularModel?.serviceSlugs || ['dashlilebi', 'diagnostika', 'dzravis-sheketeba', 'gadatsemata-kolopi'];
+    const relatedLinks = [
+      [`${prefix}/brand/${brandSlug}/model/${modelSlug}`, `${brand.name} ${modelName}`],
+      ...svcSlugs
+        .filter((s) => s !== catSlug)
+        .map((s) => [
+          `${prefix}/brand/${brandSlug}/model/${modelSlug}/service/${s}`,
+          `${brand.name} ${modelName} — ${popSeo?.getModelServiceLabel ? popSeo.getModelServiceLabel(s, lang) : s}`,
+        ]),
+    ];
+
+    return {
+      route,
+      canonical,
+      title: content.metaTitle,
+      h1: content.h1,
+      description: `${content.leadKa.slice(0, 155)} (+995 574 04 79 94)`,
+      fullDescription: content.leadKa,
+      checklist: content.checklistKa,
+      faqs: content.faqs,
+      relatedLinks,
+      crumbs,
+    };
+  }
+
   const brandMatch = basePath.match(/^\/brand\/([a-z0-9-]+)$/);
   if (brandMatch) {
     const [, brandSlug] = brandMatch;
     const brand = brandsBySlug.get(brandSlug) || { name: brandSlug.toUpperCase() };
+    const brandModels = ctx.popularModelsSeo?.getPopularModelsByBrandSlug
+      ? ctx.popularModelsSeo.getPopularModelsByBrandSlug(brandSlug)
+      : [];
+    const relatedLinks = brandModels.map((m) => [
+      `${prefix}/brand/${brandSlug}/model/${m.slug}`,
+      `${brand.name} ${m.model}`,
+    ]);
     crumbs.push({ name: ui.brands, url: `https://fixup.ge${prefix}/brand` }, { name: brand.name, url: canonical });
     return {
       route,
@@ -301,6 +444,7 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
         lang === 'en'
           ? `Find verified ${brand.name} specialist mechanics & auto repair shops in Tbilisi, Batumi, Kutaisi & Georgia. Transparent GEL pricing & concierge: +995 574 04 79 94.`
           : `Профильный ремонт и обслуживание ${brand.name} в Тбилиси, Батуми, Кутаиси и Грузии. Диагностика, запчасти, цены и запись на FixUp: +995 574 04 79 94.`,
+      relatedLinks,
       crumbs,
     };
   }
@@ -321,6 +465,43 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
     } else {
       crumbs.push({ name: ui.evacuator247, url: canonical });
     }
+    const relatedLinks = (ctx.cities || [])
+      .filter((c) => c.slug !== citySlug)
+      .slice(0, 8)
+      .map((c) => [
+        `${prefix}/evakuatori/${c.slug}`,
+        lang === 'en'
+          ? `24/7 Tow Truck ${translations.translateCityLocative(c.slug, 'en')}`
+          : `Эвакуатор 24/7 ${translations.translateCityLocative(c.slug, 'ru')}`,
+      ]);
+    if (citySlug) {
+      relatedLinks.unshift([
+        `${prefix}/city/${citySlug}`,
+        lang === 'en' ? `Auto Mechanics ${loc}` : `Автосервисы ${loc}`,
+      ]);
+    }
+    const faqs =
+      lang === 'en'
+        ? [
+            {
+              question: `How fast does a tow truck arrive ${loc}?`,
+              answer: `Average flatbed tow truck arrival time ${loc} is 20–35 minutes, 24/7. Call +995 574 04 79 94 for immediate dispatch.`,
+            },
+            {
+              question: `How much does towing cost ${loc}?`,
+              answer: `Standard city towing starts from 50–80 GEL for sedans, 70–120 GEL for SUVs/EVs, and 100–160 GEL for crane manipulator ('spider') recovery.`,
+            },
+          ]
+        : [
+            {
+              question: `За сколько минут приедет эвакуатор ${loc}?`,
+              answer: `Среднее время подачи эвакуатора ${loc} составляет 20–35 минут круглосуточно. Звоните: +995 574 04 79 94.`,
+            },
+            {
+              question: `Сколько стоит вызов эвакуатора ${loc}?`,
+              answer: `Эвакуация легкового автомобиля стоит от 50–80 ₾, кроссовера/электромобиля — 70–120 ₾, манипулятора («паук») — 100–160 ₾.`,
+            },
+          ];
     return {
       route,
       canonical,
@@ -344,6 +525,8 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
         lang === 'en'
           ? `Order a 24/7 emergency tow truck ${loc}. Standard flatbed & crane manipulator towing from 50 GEL, 20–35 min arrival + direct delivery to a verified repair shop. Call: +995 574 04 79 94.`
           : `Срочный вызов эвакуатора ${loc} 24/7. Эвакуатор-платформа и кран-манипулятор («паук») от 50 ₾, подача за 20–35 минут и подбор профильного СТО. Звоните: +995 574 04 79 94.`,
+      faqs,
+      relatedLinks,
       crumbs,
     };
   }
@@ -377,12 +560,20 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
     if (topic) {
       const loc = solutionTranslations.getLocalizedSolution(topic, lang);
       crumbs.push({ name: ui.emergency247, url: `https://fixup.ge${prefix}/servisi` }, { name: loc.shortTitle, url: canonical });
+      const relatedLinks = solutions
+        .filter((s) => s.slug !== topicSlug && s.group === topic.group)
+        .slice(0, 6)
+        .map((s) => [`${prefix}/servisi/${s.slug}`, solutionTranslations.getLocalizedSolution(s, lang).shortTitle]);
       return {
         route,
         canonical,
         title: loc.metaTitle,
         h1: loc.title,
         description: loc.metaDescription,
+        fullDescription: loc.intro,
+        checklist: loc.checklist,
+        faqs: loc.faqs,
+        relatedLinks,
         crumbs,
       };
     }
@@ -602,6 +793,19 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
     })),
   });
 
+  const faqSchema =
+    Array.isArray(meta.faqs) && meta.faqs.length > 0
+      ? JSON.stringify({
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: meta.faqs.map((f) => ({
+            '@type': 'Question',
+            name: f.question,
+            acceptedAnswer: { '@type': 'Answer', text: f.answer },
+          })),
+        })
+      : '';
+
   const navLinks =
     lang === 'en'
       ? [
@@ -697,6 +901,7 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/service-pin.png" />
     <link rel="preconnect" href="https://kwozniwtygkdoagjegom.supabase.co" crossorigin>
     <script type="application/ld+json">${breadcrumbSchema}</script>
+    ${faqSchema ? `<script type="application/ld+json">${faqSchema}</script>` : ''}
     ${assets.headAssets}
     <script id="vite-plugin-pwa:register-sw" src="/registerSW.js?v=public-documents-20261013" defer></script>
   </head>
@@ -728,6 +933,46 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
           <h1 class="text-2xl font-extrabold text-foreground md:text-4xl">${esc(meta.h1)}</h1>
           <p class="max-w-3xl text-sm leading-relaxed text-muted-foreground md:text-base">${esc(meta.fullDescription || meta.description)}</p>
         </section>
+        ${
+          Array.isArray(meta.checklist) && meta.checklist.length > 0
+            ? `<section class="rounded-2xl border bg-card p-5 space-y-2.5">
+          <h2 class="text-base font-bold text-foreground">${lang === 'en' ? 'What Is Included' : 'Что входит в услугу'}</h2>
+          <ul class="list-disc pl-5 space-y-1.5 text-sm text-foreground">
+            ${meta.checklist.map((item) => `<li>${esc(item)}</li>`).join('\n            ')}
+          </ul>
+        </section>`
+            : ''
+        }
+        ${
+          Array.isArray(meta.faqs) && meta.faqs.length > 0
+            ? `<section class="rounded-2xl border bg-card p-5 space-y-3">
+          <h2 class="text-base font-bold text-foreground">${lang === 'en' ? 'Frequently Asked Questions' : 'Частые вопросы'}</h2>
+          <dl class="space-y-2.5 text-sm">
+            ${meta.faqs
+              .map(
+                (f) =>
+                  `<div><dt class="font-semibold text-foreground">${esc(f.question)}</dt><dd class="mt-0.5 text-muted-foreground">${esc(f.answer)}</dd></div>`,
+              )
+              .join('\n            ')}
+          </dl>
+        </section>`
+            : ''
+        }
+        ${
+          Array.isArray(meta.relatedLinks) && meta.relatedLinks.length > 0
+            ? `<section class="space-y-2.5">
+          <h2 class="text-base font-bold text-foreground">${lang === 'en' ? 'Related Services & Models' : 'Связанные услуги и модели'}</h2>
+          <ul class="flex flex-wrap gap-2 text-xs">
+            ${meta.relatedLinks
+              .map(
+                ([href, label]) =>
+                  `<li><a href="${esc(href)}" class="inline-block rounded-lg border px-3 py-1.5 font-medium">${esc(label)}</a></li>`,
+              )
+              .join('\n            ')}
+          </ul>
+        </section>`
+            : ''
+        }
         <section class="rounded-2xl border bg-card p-5 space-y-3">
           <h2 class="text-lg font-bold text-foreground">${
             lang === 'en' ? '24/7 Concierge & Mechanic Matching Hotline' : 'Горячая линия подбора автомеханика и эвакуатора 24/7'

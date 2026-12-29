@@ -43,9 +43,14 @@ const PulseDot = ({ color = "accent" }: { color?: "success" | "accent" | "info" 
 
 const VERTICALS = [
   { l: "ავტოსერვისები", v: "550+ სერვისი", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/services" },
+  { l: "ევაკუატორი 24/7", v: "50₾-დან", i: ICar, c: "bg-accent-50 text-accent-700", to: "/evakuatori" },
+  { l: "ვულკანიზაცია 24/7", v: "გამოძახებით", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/servisi/modzravi-vulkanizacia" },
   { l: "საწვავის ფასები", v: "დღეს · Live", i: IFuel, c: "bg-accent-50 text-accent-700", to: "/fuel-importers" },
+  { l: "გაზის ფასი (LPG)", v: "Live ტარიფი", i: IFuel, c: "bg-success-50 text-success-700", to: "/fuel-prices/lpg" },
   { l: "EV დამტენები", v: `${mapLayerCounts.chargers}+ ლოკაცია`, i: IBolt, c: "bg-success-50 text-success-700", to: "/map/chargers" },
   { l: "სადგურების რუკა", v: `${mapLayerCounts.stations}+ სადგური`, i: IMap, c: "bg-accent-50 text-accent-700", to: "/map/stations" },
+  { l: "24/7 ავტოდახმარება", v: "50+ სერვისი", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/servisi" },
+  { l: "დაშლილები", v: "მეორადი ნაწილი", i: IPart, c: "bg-iris-50 text-iris-700", to: "/category/dashlilebi" },
   { l: "ხელოსნები", v: "კატალოგი", i: IWrench, c: "bg-brand-50 text-brand-700", to: "/mechanic" },
   { l: "ავტონაწილი", v: "შეკვეთა 24სთ", i: IPart, c: "bg-iris-50 text-iris-700", to: "/order-parts" },
   { l: "სამრეცხაოები", v: "რუკა", i: ICar, c: "bg-info-50 text-info-700", to: "/laundries" },
@@ -229,6 +234,29 @@ const LandingHero = () => {
               <CategoryNavigation twoRows search={<HomeSearch />} />
               <HomeQuickFilters />
             </div>
+
+            {/* Crawlable high-intent 24/7 & city hub shortcuts */}
+            <nav aria-label="24/7 სწრაფი სერვისები" className="mt-3 flex flex-wrap items-center gap-1.5 text-[11px]">
+              {[
+                ["/evakuatori/tbilisi", "ევაკუატორი თბილისი 24/7"],
+                ["/evakuatori/batumi", "ევაკუატორი ბათუმი"],
+                ["/servisi/vulkanizacia-24-saati", "24სთ ვულკანიზაცია"],
+                ["/servisi/modzravi-vulkanizacia", "მოძრავი ვულკანიზაცია"],
+                ["/servisi/gazis-aparaturis-montazhi-regulireba", "გაზის ხელოსანი"],
+                ["/city/tbilisi", "თბილისი"],
+                ["/city/batumi", "ბათუმი"],
+                ["/city/kutaisi", "ქუთაისი"],
+                ["/city/rustavi", "რუსთავი"],
+              ].map(([href, label]) => (
+                <Link
+                  key={href}
+                  to={href}
+                  className="rounded-full border border-ink-200 md:border-white/20 bg-white/90 md:bg-white/10 px-2.5 py-1 font-medium text-ink-700 md:text-white/90 hover:border-accent-400 hover:text-ink-900 md:hover:bg-white/20 transition"
+                >
+                  {label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
           {/* B · Map / Fuel tile */}

@@ -137,22 +137,22 @@ export default function EvacuatorLanding() {
           ? `Эвакуатор ${locative} 24/7 недорого (от 50 ₾) — подача 20–30 мин | FixUp`
           : "Эвакуатор 24/7 в Тбилиси и Грузии — дёшево, платформа и манипулятор | FixUp"
         : city
-          ? `ევაკუატორი ${city.locative} 24/7 იაფად — გამოძახება 20-30 წუთში | FixUp`
-          : "ევაკუატორი 24/7 თბილისში და საქართველოში — იაფად, ობობა, პლატფორმა | FixUp";
+          ? `ევაკუატორი ${city.locative} 24/7 (50₾-დან) — გამოძახება 20-30 წუთში | FixUp`
+          : "ევაკუატორი 24/7 თბილისში და საქართველოში (50₾-დან) — ობობა, პლატფორმა | FixUp";
 
   const metaDescription =
     lang === "en"
       ? `Order a 24/7 emergency tow truck ${locative}. Standard flatbed & crane manipulator towing from 50 GEL, 20–35 min arrival + direct delivery to a verified repair shop. Call: ${OFFICIAL_PHONE_DISPLAY}.`
       : lang === "ru"
         ? `Срочный вызов эвакуатора ${locative} 24/7. Эвакуатор-платформа и кран-манипулятор («паук») от 50 ₾, подача за 20–35 минут и подбор профильного СТО. Звоните: ${OFFICIAL_PHONE_DISPLAY}.`
-        : `სასწრაფო ევაკუატორის გამოძახება ${locative} 24/7 რეჟიმში. სტანდარტული და ობობა ევაკუატორი 50₾-დან, სწრაფი მისვლა და პირდაპირ სახელოსნოში მიყვანა. დარეკეთ: ${OFFICIAL_PHONE_DISPLAY}.`;
+        : `სასწრაფო ევაკუატორის გამოძახება (evakuatori 24/7) ${locative}. სტანდარტული და ობობა ევაკუატორი 50₾-დან, 20–30 წთ-ში მისვლა და სახელოსნოს უფასო შერჩევა. ტელ: ${OFFICIAL_PHONE_DISPLAY}.`;
 
   const keywords =
     lang === "en"
       ? `tow truck ${cityDisplay || "tbilisi"}, 24/7 towing georgia, flatbed tow truck ${cityDisplay || "tbilisi"}, roadside assistance georgia`
       : lang === "ru"
         ? `эвакуатор ${cityDisplay || "тбилиси"}, эвакуатор 24/7 грузия, вызвать эвакуатор ${locative}, манипулятор паук тбилиси`
-        : `ევაკუატორი ${city ? city.name : "თბილისი"}, ევაკუატორი 24/7, ევაკუატორი იაფად, ობობა ევაკუატორი, ევაკუატორის გამოძახება ${city ? city.locative : "საქართველოში"}`;
+        : `ევაკუატორი ${city ? city.name : "თბილისი"}, evakuatori 24/7, evakuatori gamodzaxebit, ევაკუატორი 24/7, ევაკუატორი იაფად, ობობა ევაკუატორი, ევაკუატორის გამოძახება ${city ? city.locative : "საქართველოში"}`;
 
   const breadcrumbs = [
     { name: t.home, url: `https://fixup.ge${lPath("/")}` },

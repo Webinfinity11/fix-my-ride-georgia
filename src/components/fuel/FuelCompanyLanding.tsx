@@ -11,6 +11,7 @@ import FuelCompanyLinks from './FuelCompanyLinks';
 import HorizontalScroll from './HorizontalScroll';
 import { useLanguage } from '@/i18n/useLanguage';
 import { formatFuelProductLabel } from '@/i18n/solutionTranslations';
+import { fuelTier, type FuelTier } from '@/lib/fuelTypes';
 
 const FuelPriceHistory = lazy(() => import('./FuelPriceHistory'));
 
@@ -49,6 +50,47 @@ export default function FuelCompanyLanding({
   const products = importer?.fuelPrices ?? [];
   const validProducts = products.filter((p) => typeof p.price === 'number' && Number.isFinite(p.price) && p.price > 0);
   const minPrice = validProducts.length ? Math.min(...validProducts.map((p) => p.price)) : null;
+
+  // Pick representative tier prices (Regular, Premium, Diesel, LPG/CNG) so the SERP <title> shows real GEL numbers upfront.
+  const coTierPrice: Partial<Record<FuelTier, number>> = {};
+  for (const p of validProducts) {
+    const tier = fuelTier(`${p.fuelType} ${p.fuelTypeEnglish ?? ''}`);
+    if (!tier) continue;
+    if (coTierPrice[tier] === undefined || p.price < coTierPrice[tier]!) {
+      coTierPrice[tier] = p.price;
+    }
+  }
+  const compactGradesKa = [
+    coTierPrice.regular ? `რეგულარი ${coTierPrice.regular.toFixed(2)}₾` : null,
+    coTierPrice.premium ? `პრემიუმი ${coTierPrice.premium.toFixed(2)}₾` : null,
+    coTierPrice.diesel ? `დიზელი ${coTierPrice.diesel.toFixed(2)}₾` : null,
+    !coTierPrice.regular && coTierPrice.lpg ? `LPG ${coTierPrice.lpg.toFixed(2)}₾` : null,
+    !coTierPrice.regular && coTierPrice.cng ? `CNG ${coTierPrice.cng.toFixed(2)}₾` : null,
+  ]
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ');
+  const compactGradesEn = [
+    coTierPrice.regular ? `Regular ${coTierPrice.regular.toFixed(2)} GEL` : null,
+    coTierPrice.premium ? `Premium ${coTierPrice.premium.toFixed(2)}` : null,
+    coTierPrice.diesel ? `Diesel ${coTierPrice.diesel.toFixed(2)}` : null,
+    !coTierPrice.regular && coTierPrice.lpg ? `LPG ${coTierPrice.lpg.toFixed(2)}` : null,
+    !coTierPrice.regular && coTierPrice.cng ? `CNG ${coTierPrice.cng.toFixed(2)}` : null,
+  ]
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ');
+  const compactGradesRu = [
+    coTierPrice.regular ? `Регуляр ${coTierPrice.regular.toFixed(2)}₾` : null,
+    coTierPrice.premium ? `Премиум ${coTierPrice.premium.toFixed(2)}₾` : null,
+    coTierPrice.diesel ? `Дизель ${coTierPrice.diesel.toFixed(2)}₾` : null,
+    !coTierPrice.regular && coTierPrice.lpg ? `LPG ${coTierPrice.lpg.toFixed(2)}₾` : null,
+    !coTierPrice.regular && coTierPrice.cng ? `CNG ${coTierPrice.cng.toFixed(2)}₾` : null,
+  ]
+    .filter(Boolean)
+    .slice(0, 3)
+    .join(', ');
+
   const priceSnippet = validProducts
     .slice(0, 4)
     .map(
@@ -63,12 +105,10 @@ export default function FuelCompanyLanding({
 
   const seoTitle =
     lang === 'en'
-      ? `${company.name} Fuel Prices Today in Georgia${minPrice ? ` — From ${minPrice.toFixed(2)} GEL/L` : ''} | FixUp`
+      ? `${company.name} Fuel Prices Today${compactGradesEn ? `: ${compactGradesEn}` : minPrice ? ` — From ${minPrice.toFixed(2)} GEL/L` : ''} | FixUp`
       : lang === 'ru'
-        ? `Цены на бензин и дизель ${company.name} в Грузии сегодня${minPrice ? ` — от ${minPrice.toFixed(2)} ₾/л` : ''} | FixUp`
-        : `${genitive} ფასები დღეს (${company.label} / ${company.name})${
-            minPrice ? ` — ${minPrice.toFixed(2)}₾-დან` : ''
-          } | FixUp`;
+        ? `Цены ${company.name} сегодня в Грузии${compactGradesRu ? `: ${compactGradesRu}` : minPrice ? ` — от ${minPrice.toFixed(2)} ₾/л` : ''} | FixUp`
+        : `${genitive} ფასები დღეს${compactGradesKa ? `: ${compactGradesKa}` : minPrice ? ` — ${minPrice.toFixed(2)}₾-დან` : ''} (${company.label}) | FixUp`;
 
   const seoDescription =
     lang === 'en'
@@ -80,8 +120,8 @@ export default function FuelCompanyLanding({
           ? `Актуальные цены на топливо ${company.name} в Грузии сегодня: ${priceSnippet}. Полная таблица тарифов (стандарт и самообслуживание) на FixUp.`
           : `Цены на топливо на АЗС ${company.name} в Грузии сегодня — бензин, дизель, газ, колонки самообслуживания и история цен.`
         : priceSnippet
-          ? `${genitive} საწვავის ფასები დღეს (${company.name}): ${priceSnippet}. იხილეთ ${company.label}-ს ბენზინის, დიზელის, სტანდარტული და თვითმომსახურების ტარიფების ცხრილი FixUp-ზე.`
-          : `${genitive} (${company.name}) საწვავის ფასები დღეს — ბენზინის, დიზელისა და გაზის ტარიფები, თვითმომსახურების ფასები და ფასების ისტორია საქართველოში.`;
+          ? `${company.label} საწვავი და ${genitive} ფასები დღეს (${company.name}): ${priceSnippet}. შეადარეთ ${company.label} სტანდარტული და თვითმომსახურების ტარიფები ლაივში.`
+          : `${company.label} საწვავი — ${genitive} (${company.name}) საწვავის ფასები დღეს: ბენზინის, დიზელისა და გაზის ტარიფები, თვითმომსახურების ფასები და ისტორია.`;
 
   const companyFaqs =
     lang === 'en'

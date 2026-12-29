@@ -125,6 +125,8 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                     <Route key={`${prefix}/category-slug`} path={`${prefix}/category/:categorySlug`} element={<ServiceCategory />} />,
                     <Route key={`${prefix}/brand`} path={`${prefix}/brand`} element={<BrandIndex />} />,
                     <Route key={`${prefix}/brand-slug`} path={`${prefix}/brand/:brandSlug`} element={<BrandLanding />} />,
+                    <Route key={`${prefix}/model`} path={`${prefix}/brand/:brandSlug/model/:modelSlug`} element={<ModelLanding />} />,
+                    <Route key={`${prefix}/model-cat`} path={`${prefix}/brand/:brandSlug/model/:modelSlug/service/:categorySlug`} element={<ModelLanding />} />,
                     <Route key={`${prefix}/evakuatori`} path={`${prefix}/evakuatori`} element={<EvacuatorLanding />} />,
                     <Route key={`${prefix}/evakuatori-city`} path={`${prefix}/evakuatori/:citySlug`} element={<EvacuatorLanding />} />,
                     <Route key={`${prefix}/servisi`} path={`${prefix}/servisi`} element={<SeoSolutionLanding />} />,

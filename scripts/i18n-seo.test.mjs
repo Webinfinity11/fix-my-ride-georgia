@@ -61,9 +61,11 @@ test('language detection, path localization, and 4-way hreflang keep Georgian de
   assert.equal(tr.localizePath('/evakuatori/batumi', 'en'), '/en/evakuatori/batumi');
   assert.equal(tr.localizePath('/evakuatori/batumi', 'ru'), '/ru/evakuatori/batumi');
 
-  // Individual service pages now also localize to /en/service/... and /ru/service/...
+  // Individual service & car model×service pages localize to /en/... and /ru/...
   assert.equal(tr.localizePath('/service/123-dzravis-sheketeba', 'en'), '/en/service/123-dzravis-sheketeba');
   assert.equal(tr.localizePath('/service/123-dzravis-sheketeba', 'ru'), '/ru/service/123-dzravis-sheketeba');
+  assert.equal(tr.localizePath('/brand/volkswagen/model/id4/service/dashlilebi', 'en'), '/en/brand/volkswagen/model/id4/service/dashlilebi');
+  assert.equal(tr.localizePath('/brand/toyota/model/priusv', 'ru'), '/ru/brand/toyota/model/priusv');
   assert.equal(tr.localizePath('/blog/some-article', 'ru'), '/blog/some-article');
   assert.equal(tr.localizePath('/category/vulkanizatsia/gldani', 'en'), '/category/vulkanizatsia/gldani');
 
@@ -113,7 +115,14 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   const tr = await loadTranslations();
   const { solutions, solutionTranslations } = await loadSolutionsAndTranslations(tr);
   const brands = JSON.parse(await readFile(new URL('../src/data/brand-pages.json', import.meta.url), 'utf8'));
+  const cities = JSON.parse(await readFile(new URL('../src/data/cities.json', import.meta.url), 'utf8'));
   const fuelCompanies = JSON.parse(await readFile(new URL('../src/data/fuel-companies.json', import.meta.url), 'utf8'));
+  const popCode = await readFile(new URL('../src/data/popular-models-seo.ts', import.meta.url), 'utf8');
+  const popMod = { exports: {} };
+  vm.runInNewContext(
+    ts.transpileModule(popCode, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText,
+    { exports: popMod.exports, module: popMod, require: () => ({}) },
+  );
   const serviceTranslations = JSON.parse(
     await readFile(new URL('../src/data/service-translations.json', import.meta.url), 'utf8'),
   );
@@ -128,7 +137,7 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   const basePaths = await computeMultilingualBasePaths();
   const entries = await computeI18nSitemapEntries();
 
-  assert.ok(entries.length >= 1600, `Expected >=1600 i18n URLs including services, got ${entries.length}`);
+  assert.ok(entries.length >= 2800, `Expected >=2800 i18n URLs including services & models, got ${entries.length}`);
   assert.equal(entries.length, basePaths.length * 2);
 
   const locs = entries.map((e) => e.loc);
@@ -139,6 +148,8 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
   assert.ok(locs.includes('https://fixup.ge/ru/evakuatori/batumi'));
   assert.ok(locs.includes('https://fixup.ge/en/category/vulkanizatsia'));
   assert.ok(locs.includes('https://fixup.ge/ru/fuel-prices/company/socar'));
+  assert.ok(locs.includes('https://fixup.ge/en/brand/volkswagen/model/id4/service/dashlilebi'));
+  assert.ok(locs.includes('https://fixup.ge/ru/brand/toyota/model/priusv'));
   assert.ok(locs.some((l) => l.startsWith('https://fixup.ge/en/service/')));
   assert.ok(locs.some((l) => l.startsWith('https://fixup.ge/ru/service/')));
 
@@ -147,9 +158,12 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
     translations: tr,
     solutions,
     solutionTranslations,
+    popularModelsSeo: popMod.exports,
+    cities,
     brandsBySlug: new Map(brands.map((b) => [b.slug, b])),
     fuelCompaniesBySlug: new Map(fuelCompanies.map((c) => [c.slug, c])),
     serviceTranslations,
+    allServicePaths: ['/service/538-dazianebuli-salonis-sruli-aghdgena-chokhataurshi', '/service/500-radiatoris-sheketeba'],
   };
   const sampleAssets = {
     headAssets: '<link rel="stylesheet" crossorigin href="/assets/index-test.css">\n    <script type="module" crossorigin src="/assets/index-test.js"></script>',
@@ -166,6 +180,8 @@ test('i18n sitemap generates 500+ unique EN & RU URLs with zero cross-sitemap du
     ['/evakuatori/tbilisi', 'ru'],
     ['/servisi/modzravi-vulkanizacia', 'en'],
     ['/brand/tesla', 'ru'],
+    ['/brand/volkswagen/model/id4/service/dashlilebi', 'en'],
+    ['/brand/toyota/model/priusv', 'ru'],
     ['/fuel-prices/company/socar', 'en'],
     ['/map/chargers', 'ru'],
   ]) {

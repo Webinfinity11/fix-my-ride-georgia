@@ -16,14 +16,16 @@ import { getPublicServiceCategories } from '@/lib/serviceMetadata';
 import { createCategorySlug, createServiceSlug } from '@/utils/slugUtils';
 import { modelPath, modelsForBrand, modelSlug as toModelSlug } from '@/utils/serviceModels';
 import {
-  buildModelServiceSeoContent,
+  buildLocalizedModelServiceSeoContent,
   getPopularModelSeo,
-  MODEL_SERVICE_LABELS,
+  getModelServiceLabel,
 } from '@/data/popular-models-seo';
 import { ModelLinks } from '@/components/seo/ModelLinks';
 import { catalogueContainerClassName } from '@/components/services/catalogueLayout';
+import { useLanguage } from '@/i18n/useLanguage';
 
 export default function ModelLanding() {
+  const { lang, t, lPath, translateCategory } = useLanguage();
   const { brandSlug, modelSlug, categorySlug, district } = useParams();
   const brand = getBrandBySlug(brandSlug);
   const districtInfo = getDistrictBySlug(district);
@@ -89,17 +91,23 @@ export default function ModelLanding() {
     modelSlug!;
 
   const modelKaLabel = popularModel?.modelKa || `${brand.nameKa} ${model}`;
-  const seoContent = buildModelServiceSeoContent({
-    brandName: brand.name,
-    brandKa: brand.nameKa,
-    model,
-    popularModel,
-    categorySlug,
-    categoryName: category?.name,
-    districtLocative: districtInfo?.nameLocative,
-  });
+  const modelDisplayLabel = lang === 'ka' ? modelKaLabel : `${brand.name} ${model}`;
+  const localizedCatName = category ? translateCategory(category.name) : categorySlug ? getModelServiceLabel(categorySlug, lang) : '';
+  const seoContent = buildLocalizedModelServiceSeoContent(
+    {
+      brandName: brand.name,
+      brandKa: brand.nameKa,
+      model,
+      popularModel,
+      categorySlug,
+      categoryName: category?.name,
+      districtLocative: districtInfo?.nameLocative,
+    },
+    lang,
+  );
 
-  const path = modelPath(brand.slug, modelSlug!, categorySlug, district);
+  const basePath = modelPath(brand.slug, modelSlug!, categorySlug, district);
+  const path = lPath(basePath);
   const canonical = `https://fixup.ge${path}`;
   const metadataError = Boolean(categorySlug && isError);
   const pending = !metadataError && (loading || Boolean(categorySlug && categoriesLoading));
@@ -110,18 +118,28 @@ export default function ModelLanding() {
   const isKnownModelPage = !district && Boolean(popularModel || catalogModel);
   const shouldNoindex = isError || (!pending && exactServices.length === 0 && !isKnownModelPage);
 
-  const description = displayedServices.length > 0
-    ? `${seoContent.h1}: ${displayedServices.length} შესაბამისი სერვისი FixUp-ზე. ${seoContent.leadKa.slice(0, 110)} ტელ: +995 574 04 79 94.`
-    : `${seoContent.leadKa.slice(0, 135)} დაგვირეკეთ FixUp-ის ცხელ ხაზზე: +995 574 04 79 94.`;
+  const description =
+    lang === 'en'
+      ? displayedServices.length > 0
+        ? `${seoContent.h1}: ${displayedServices.length} verified services on FixUp.ge. ${seoContent.leadKa.slice(0, 110)} Hotline: +995 574 04 79 94.`
+        : `${seoContent.leadKa.slice(0, 135)} Call FixUp's concierge: +995 574 04 79 94.`
+      : lang === 'ru'
+        ? displayedServices.length > 0
+          ? `${seoContent.h1}: ${displayedServices.length} проверенных сервисов на FixUp.ge. ${seoContent.leadKa.slice(0, 110)} Тел.: +995 574 04 79 94.`
+          : `${seoContent.leadKa.slice(0, 135)} Горячая линия FixUp: +995 574 04 79 94.`
+        : displayedServices.length > 0
+          ? `${seoContent.h1}: ${displayedServices.length} შესაბამისი სერვისი FixUp-ზე. ${seoContent.leadKa.slice(0, 110)} ტელ: +995 574 04 79 94.`
+          : `${seoContent.leadKa.slice(0, 135)} დაგვირეკეთ FixUp-ის ცხელ ხაზზე: +995 574 04 79 94.`;
 
+  const brandDisplayName = lang === 'ka' ? brand.nameKa : brand.name;
   const breadcrumbs = [
-    { name: 'მთავარი', url: 'https://fixup.ge/' },
-    { name: 'მარკები', url: 'https://fixup.ge/brand' },
-    { name: brand.nameKa, url: `https://fixup.ge/brand/${brand.slug}` },
-    ...(category
+    { name: t.home, url: `https://fixup.ge${lPath('/')}` },
+    { name: t.brands, url: `https://fixup.ge${lPath('/brand')}` },
+    { name: brandDisplayName, url: `https://fixup.ge${lPath(`/brand/${brand.slug}`)}` },
+    ...(category || categorySlug
       ? [
-          { name: `${brand.name} ${model}`, url: `https://fixup.ge${modelPath(brand.slug, modelSlug!)}` },
-          { name: category.name, url: canonical },
+          { name: `${brand.name} ${model}`, url: `https://fixup.ge${lPath(modelPath(brand.slug, modelSlug!))}` },
+          { name: localizedCatName, url: canonical },
         ]
       : [{ name: `${brand.name} ${model}`, url: canonical }]),
   ];
@@ -141,7 +159,14 @@ export default function ModelLanding() {
         title={seoContent.metaTitle}
         description={description}
         canonical={canonical}
-        keywords={`${modelKaLabel}, ${brand.name} ${model} ${category?.name || 'ხელოსანი'}, ${modelKaLabel} ${category?.name || 'სერვისი'}, ${modelKaLabel} დაშლილები, ${brand.name} ${model} დიაგნოსტიკა`}
+        url={canonical}
+        keywords={
+          lang === 'en'
+            ? `${brand.name} ${model} repair georgia, ${brand.name} ${model} mechanic tbilisi, ${brand.name} ${model} ${localizedCatName || 'parts'}`
+            : lang === 'ru'
+              ? `ремонт ${brand.name} ${model} тбилиси, разборка ${brand.name} ${model} грузия, сервис ${brand.name} ${model}`
+              : `${modelKaLabel}, ${brand.name} ${model} ${category?.name || 'ხელოსანი'}, ${modelKaLabel} ${category?.name || 'სერვისი'}, ${modelKaLabel} დაშლილები, ${brand.name} ${model} დიაგნოსტიკა`
+        }
         noindex={shouldNoindex}
       />
       <BreadcrumbSchema items={breadcrumbs} />
@@ -153,7 +178,7 @@ export default function ModelLanding() {
           numberOfItems={displayedServices.length}
           itemList={displayedServices.slice(0, 20).map((s) => ({
             name: s.name,
-            url: `https://fixup.ge/service/${createServiceSlug(s.id, s.name)}`,
+            url: `https://fixup.ge${lPath(`/service/${createServiceSlug(s.id, s.name)}`)}`,
             image: s.photos?.[0],
             price: s.price_from || undefined,
           }))}
@@ -163,18 +188,18 @@ export default function ModelLanding() {
       <Header />
 
       <main className={`flex-grow ${catalogueContainerClassName} py-6 space-y-6`}>
-        <nav aria-label="გვერდის მდებარეობა" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <Link className="hover:text-primary" to="/">მთავარი</Link>
+        <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+          <Link className="hover:text-primary" to={lPath('/')}>{t.home}</Link>
           <span>›</span>
-          <Link className="hover:text-primary" to="/brand">მარკები</Link>
+          <Link className="hover:text-primary" to={lPath('/brand')}>{t.brands}</Link>
           <span>›</span>
-          <Link className="hover:text-primary" to={`/brand/${brand.slug}`}>{brand.nameKa}</Link>
+          <Link className="hover:text-primary" to={lPath(`/brand/${brand.slug}`)}>{brandDisplayName}</Link>
           <span>›</span>
-          {category ? (
+          {category || categorySlug ? (
             <>
-              <Link className="hover:text-primary" to={modelPath(brand.slug, modelSlug!)}>{model}</Link>
+              <Link className="hover:text-primary" to={lPath(modelPath(brand.slug, modelSlug!))}>{model}</Link>
               <span>›</span>
-              <span className="font-medium text-foreground">{category.name}</span>
+              <span className="font-medium text-foreground">{localizedCatName}</span>
             </>
           ) : (
             <span className="font-medium text-foreground">{model}</span>
@@ -189,50 +214,58 @@ export default function ModelLanding() {
         {/* Model-specific sub-service navigation pills */}
         <div className="flex flex-wrap gap-2">
           <Link
-            to={modelPath(brand.slug, modelSlug!)}
+            to={lPath(modelPath(brand.slug, modelSlug!))}
             className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
               !categorySlug
                 ? 'border-primary bg-primary text-primary-foreground'
                 : 'bg-card text-foreground hover:border-primary'
             }`}
           >
-            ყველა სერვისი
+            {t.allServices}
           </Link>
           {serviceTabs.map((slug) => (
             <Link
               key={slug}
-              to={modelPath(brand.slug, modelSlug!, slug)}
+              to={lPath(modelPath(brand.slug, modelSlug!, slug))}
               className={`rounded-full border px-3.5 py-1.5 text-xs font-medium transition ${
                 categorySlug === slug
                   ? 'border-primary bg-primary text-primary-foreground'
                   : 'bg-card text-foreground hover:border-primary'
               }`}
             >
-              {MODEL_SERVICE_LABELS[slug] || slug}
+              {getModelServiceLabel(slug, lang)}
             </Link>
           ))}
         </div>
 
         {metadataError ? (
           <div role="alert" className="rounded-lg border p-6">
-            <p>მონაცემები ვერ ჩაიტვირთა.</p>
+            <p>{lang === 'en' ? 'Failed to load data.' : lang === 'ru' ? 'Не удалось загрузить данные.' : 'მონაცემები ვერ ჩაიტვირთა.'}</p>
             <button className="text-primary underline" onClick={() => refetch()}>
-              ხელახლა ცდა
+              {lang === 'en' ? 'Try again' : lang === 'ru' ? 'Повторить' : 'ხელახლა ცდა'}
             </button>
           </div>
         ) : pending ? (
-          <p role="status" className="text-sm text-muted-foreground">მომსახურებები იტვირთება…</p>
+          <p role="status" className="text-sm text-muted-foreground">{t.loading}</p>
         ) : displayedServices.length > 0 ? (
           <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg md:text-xl font-bold">
-                {exactServices.length > 0
-                  ? `${modelKaLabel} — დადასტურებული სერვისები (${exactServices.length})`
-                  : `${brand.nameKaGen} სპეციალისტები${category ? ` (${category.name})` : ''} — ${displayedServices.length} სერვისი · ${providers} ხელოსანი`}
+                {lang === 'en'
+                  ? exactServices.length > 0
+                    ? `${modelDisplayLabel} — Verified Services (${exactServices.length})`
+                    : `${brand.name} Specialists${localizedCatName ? ` (${localizedCatName})` : ''} — ${displayedServices.length} Services · ${providers} Mechanics`
+                  : lang === 'ru'
+                    ? exactServices.length > 0
+                      ? `${modelDisplayLabel} — проверенные сервисы (${exactServices.length})`
+                      : `Специалисты по ${brand.name}${localizedCatName ? ` (${localizedCatName})` : ''} — ${displayedServices.length} услуг · ${providers} мастеров`
+                    : exactServices.length > 0
+                      ? `${modelKaLabel} — დადასტურებული სერვისები (${exactServices.length})`
+                      : `${brand.nameKaGen} სპეციალისტები${category ? ` (${category.name})` : ''} — ${displayedServices.length} სერვისი · ${providers} ხელოსანი`}
               </h2>
-              {category && (
-                <Link to={`/category/${categorySlug}`} className="text-xs font-semibold text-primary hover:underline">
-                  ყველა {category.name} →
+              {(category || categorySlug) && (
+                <Link to={lPath(`/category/${categorySlug}`)} className="text-xs font-semibold text-primary hover:underline">
+                  {lang === 'en' ? `All ${localizedCatName} →` : lang === 'ru' ? `Все: ${localizedCatName} →` : `ყველა ${category?.name || localizedCatName} →`}
                 </Link>
               )}
             </div>
@@ -242,16 +275,16 @@ export default function ModelLanding() {
               ))}
             </div>
             <FixupConciergeCard
-              topic={`${modelKaLabel} — ${category?.name || 'ხელოსანი'}`}
-              locationLocative={districtInfo?.nameLocative}
+              topic={`${modelDisplayLabel} — ${localizedCatName || (lang === 'en' ? 'Mechanic' : lang === 'ru' ? 'Автомеханик' : 'ხელოსანი')}`}
+              locationLocative={lang === 'ka' ? districtInfo?.nameLocative : undefined}
               carLabel={`${brand.name} ${model}`}
               variant="assist"
             />
           </div>
         ) : (
           <FixupConciergeCard
-            topic={`${modelKaLabel} — ${category?.name || 'ხელოსანი'}`}
-            locationLocative={districtInfo?.nameLocative}
+            topic={`${modelDisplayLabel} — ${localizedCatName || (lang === 'en' ? 'Mechanic' : lang === 'ru' ? 'Автомеханик' : 'ხელოსანი')}`}
+            locationLocative={lang === 'ka' ? districtInfo?.nameLocative : undefined}
             carLabel={`${brand.name} ${model}`}
             variant="empty"
           />
@@ -261,7 +294,11 @@ export default function ModelLanding() {
         <section className="grid gap-5 lg:grid-cols-12">
           <div className="rounded-2xl border bg-card p-5 md:p-6 space-y-3 lg:col-span-7">
             <h2 className="text-base md:text-lg font-bold">
-              რას მოიცავს {modelKaLabel}-ის {category?.name || 'სერვისი და დიაგნოსტიკა'}?
+              {lang === 'en'
+                ? `What Does ${modelDisplayLabel} ${localizedCatName || 'Service & Diagnostics'} Include?`
+                : lang === 'ru'
+                  ? `Что включает ${localizedCatName ? localizedCatName.toLowerCase() : 'сервис и диагностика'} ${modelDisplayLabel}?`
+                  : `რას მოიცავს ${modelKaLabel}-ის ${category?.name || 'სერვისი და დიაგნოსტიკა'}?`}
             </h2>
             <ul className="space-y-2.5">
               {seoContent.checklistKa.map((item) => (
@@ -274,12 +311,18 @@ export default function ModelLanding() {
           </div>
 
           <div className="rounded-2xl border bg-card p-5 md:p-6 space-y-3 lg:col-span-5">
-            <h2 className="text-base md:text-lg font-bold">სავარაუდო ფასები ({brand.name} {model})</h2>
+            <h2 className="text-base md:text-lg font-bold">
+              {lang === 'en'
+                ? `Estimated Prices (${brand.name} ${model})`
+                : lang === 'ru'
+                  ? `Ориентировочные цены (${brand.name} ${model})`
+                  : `სავარაუდო ფასები (${brand.name} ${model})`}
+            </h2>
             <table className="w-full text-sm text-left">
               <thead>
                 <tr className="border-b text-xs text-muted-foreground">
-                  <th className="py-2 pr-2">მომსახურება</th>
-                  <th className="py-2 pl-2 text-right">ღირებულება</th>
+                  <th className="py-2 pr-2">{lang === 'en' ? 'Service' : lang === 'ru' ? 'Услуга' : 'მომსახურება'}</th>
+                  <th className="py-2 pl-2 text-right">{lang === 'en' ? 'Price' : lang === 'ru' ? 'Стоимость' : 'ღირებულება'}</th>
                 </tr>
               </thead>
               <tbody>
@@ -297,7 +340,11 @@ export default function ModelLanding() {
         {/* Unique Service-Specific FAQs matching FAQSchema */}
         <section className="rounded-2xl border bg-card p-5 md:p-6 space-y-4">
           <h2 className="text-lg md:text-xl font-bold">
-            ხშირად დასმული კითხვები — {seoContent.h1}
+            {lang === 'en'
+              ? `Frequently Asked Questions — ${seoContent.h1}`
+              : lang === 'ru'
+                ? `Частые вопросы — ${seoContent.h1}`
+                : `ხშირად დასმული კითხვები — ${seoContent.h1}`}
           </h2>
           <div className="space-y-2.5">
             {seoContent.faqs.map((faq) => (
@@ -311,7 +358,7 @@ export default function ModelLanding() {
           </div>
         </section>
 
-        <ModelLinks brand={brand} currentPath={path} />
+        <ModelLinks brand={brand} currentPath={basePath} />
       </main>
       <Footer />
     </div>

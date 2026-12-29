@@ -11,12 +11,40 @@ export default function Footer() {
   const quickLinks: [string, string][] = [
     [lPath("/services"), t.allServices],
     [lPath("/evakuatori"), t.evacuator247],
+    [
+      lPath("/evakuatori/tbilisi"),
+      lang === "en" ? "24/7 Tow Truck Tbilisi" : lang === "ru" ? "Эвакуатор Тбилиси 24/7" : "ევაკუატორი თბილისში 24/7",
+    ],
+    [
+      lPath("/evakuatori/batumi"),
+      lang === "en" ? "24/7 Tow Truck Batumi" : lang === "ru" ? "Эвакуатор Батуми 24/7" : "ევაკუატორი ბათუმში 24/7",
+    ],
     [lPath("/servisi"), t.emergency247],
     [lPath("/servisi/khelosani-gamodzakhebit"), t.mobileMechanic],
+    [
+      lPath("/servisi/vulkanizacia-24-saati"),
+      lang === "en" ? "24-Hour Tire Shop (24/7)" : lang === "ru" ? "Шиномонтаж 24 часа" : "24 საათიანი ვულკანიზაცია",
+    ],
+    [
+      lPath("/servisi/modzravi-vulkanizacia"),
+      lang === "en" ? "Mobile Tire Repair 24/7" : lang === "ru" ? "Выездной шиномонтаж 24/7" : "მოძრავი ვულკანიზაცია გამოძახებით",
+    ],
+    [
+      lPath("/servisi/gazis-aparaturis-montazhi-regulireba"),
+      lang === "en" ? "LPG & CNG Autogas Mechanic" : lang === "ru" ? "Мастер ГБО (газ LPG/CNG)" : "გაზის ხელოსანი (LPG/CNG)",
+    ],
     ["/mechanic", t.findMechanics],
     [lPath("/category"), t.categories],
     [lPath("/brand"), t.brands],
     [lPath("/fuel-importers"), t.fuelPrices],
+    [
+      lPath("/fuel-prices/lpg"),
+      lang === "en" ? "LPG Autogas Prices Today" : lang === "ru" ? "Цены на газ LPG сегодня" : "თხევადი გაზის (LPG) ფასი",
+    ],
+    [
+      lPath("/fuel-prices/cng"),
+      lang === "en" ? "CNG Natural Gas Prices" : lang === "ru" ? "Цены на метан CNG" : "ბუნებრივი გაზის (CNG) ფასი",
+    ],
     [lPath("/map/chargers"), t.evChargersMap],
     [lPath("/map/stations"), t.gasStationsMap],
     ["/order-parts", t.orderParts],

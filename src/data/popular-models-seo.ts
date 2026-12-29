@@ -25,6 +25,40 @@ export const MODEL_SERVICE_LABELS: Record<string, string> = {
   "satunuqe-samushaoebi": "სათუნუქე და ძარის აღდგენა",
 };
 
+export const MODEL_SERVICE_LABELS_EN: Record<string, string> = {
+  "dashlilebi": "Used Parts & Salvage Yards",
+  "diagnostika": "Computer Diagnostics",
+  "dzravis-sheketeba": "Engine Repair",
+  "gadatsemata-kolopi": "Transmission & Gearbox",
+  "savali-natsilis-sheketeba": "Suspension & Brakes",
+  "eleqtrooba": "Auto Electrician & Coding",
+  "hibriduli-sistema": "Hybrid Battery & System",
+  "zetis-shetsvla": "Oil & Filter Change",
+  "kondintsioneri-preoni": "A/C & Freon Recharge",
+  "akumulatori": "12V Battery & Jump Start",
+  "satunuqe-samushaoebi": "Bodywork & Collision Repair",
+};
+
+export const MODEL_SERVICE_LABELS_RU: Record<string, string> = {
+  "dashlilebi": "Разборка и б/у запчасти",
+  "diagnostika": "Компьютерная диагностика",
+  "dzravis-sheketeba": "Ремонт двигателя",
+  "gadatsemata-kolopi": "Ремонт АКПП / вариатора",
+  "savali-natsilis-sheketeba": "Ремонт ходовой и тормозов",
+  "eleqtrooba": "Автоэлектрик и кодирование",
+  "hibriduli-sistema": "Ремонт гибридной системы и ВВБ",
+  "zetis-shetsvla": "Замена масла и фильтров",
+  "kondintsioneri-preoni": "Заправка кондиционера (фреон)",
+  "akumulatori": "Замена 12V аккумулятора",
+  "satunuqe-samushaoebi": "Кузовной ремонт, стапель и PDR",
+};
+
+export function getModelServiceLabel(slug: string, lang: "ka" | "en" | "ru" = "ka"): string {
+  if (lang === "en") return MODEL_SERVICE_LABELS_EN[slug] || slug;
+  if (lang === "ru") return MODEL_SERVICE_LABELS_RU[slug] || slug;
+  return MODEL_SERVICE_LABELS[slug] || slug;
+}
+
 const EV_SERVICES = [
   "dashlilebi",
   "diagnostika",
@@ -646,6 +680,367 @@ export const POPULAR_MODELS_SEO: PopularModelSeo[] = [
     commonIssuesKa: "Ecotec ძრავის თბოგამცვლელის პრაკლადკებისა და თერმოსტატის შეცვლა, კომპიუტერის (ECU) და ბაბინის დიაგნოსტიკა, სავალი ნაწილი.",
     serviceSlugs: ICE_SERVICES,
   },
+  // Additional High-Demand Models in Georgia (Phase 5 Expansion)
+  {
+    brand: "Toyota",
+    brandSlug: "toyota",
+    brandKa: "ტოიოტა",
+    model: "Prius V",
+    modelKa: "ტოიოტა პრიუს V (Alpha)",
+    slug: "priusv",
+    powertrain: "hybrid",
+    generations: "ZVW40 / ZVW41 (2011–2021 1.8 Hybrid)",
+    commonIssuesKa: "ჰიბრიდული ბატარეისა და ქულერის წმენდა, EGR და გალოვკის პრაკლადკის შემოწმება, ABS ბლოკის აღდგენა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: HYBRID_SERVICES,
+  },
+  {
+    brand: "Toyota",
+    brandSlug: "toyota",
+    brandKa: "ტოიოტა",
+    model: "Avalon",
+    modelKa: "ტოიოტა ავალონი",
+    slug: "avalon",
+    powertrain: "hybrid",
+    generations: "XX40, XX50 (2013–2022 2.5 Hybrid & 3.5 V6)",
+    commonIssuesKa: "2.5 ჰიბრიდული სისტემისა და ბატარეის სერვისი, e-CVT და ავტომატური კოლოფის ზეთის შეცვლა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: HYBRID_SERVICES,
+  },
+  {
+    brand: "Toyota",
+    brandSlug: "toyota",
+    brandKa: "ტოიოტა",
+    model: "Land Cruiser Prado",
+    modelKa: "ტოიოტა პრადო",
+    slug: "prado",
+    powertrain: "ice",
+    generations: "J120, J150, J250 (2.7 / 4.0 V6 / 2.8 & 3.0 D-4D)",
+    commonIssuesKa: "KDSS და პნევმოდაკიდების კალიბრაცია, D-4D დიზელის ფარსუნკებისა და DPF-ის წმენდა, ხიდებისა და რაზდატკის სერვისი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Ford",
+    brandSlug: "ford",
+    brandKa: "ფორდი",
+    model: "F-150",
+    modelKa: "ფორდ F-150",
+    slug: "f150",
+    powertrain: "ice",
+    generations: "2011–2025 (2.7 / 3.5 EcoBoost, 5.0 Coyote, PowerBoost)",
+    commonIssuesKa: "3.5 EcoBoost ცეპისა და ფაზორეგულატორების შეცვლა, 10R80 / 6R80 კოლოფის სერვისი, 4x4 ხიდებისა და სავალი ნაწილის შეკეთება.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Ford",
+    brandSlug: "ford",
+    brandKa: "ფორდი",
+    model: "Explorer",
+    modelKa: "ფორდ ექსპლორერი",
+    slug: "explorer",
+    powertrain: "ice",
+    generations: "2011–2025 (2.3 EcoBoost, 3.5 V6 / EcoBoost, 3.3 Hybrid)",
+    commonIssuesKa: "3.5 წყლის შიდა პომპისა და ცეპის შეცვლა, PTU რაზდატკისა და 10R60 კოლოფის სერვისი, დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Ford",
+    brandSlug: "ford",
+    brandKa: "ფორდი",
+    model: "Fiesta",
+    modelKa: "ფორდ ფიესტა",
+    slug: "fiesta",
+    powertrain: "ice",
+    generations: "Mk6, Mk7 (2009–2022 1.0 EcoBoost, 1.6)",
+    commonIssuesKa: "PowerShift (DPS6) კოლოფის TCM მოდულისა და ვილკების შეკეთება, კბილანა ღვედის შეცვლა და სავალი ნაწილი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "BMW",
+    brandSlug: "bmw",
+    brandKa: "BMW",
+    model: "F10",
+    modelKa: "BMW F10 (მე-5 სერია)",
+    slug: "f10",
+    powertrain: "ice",
+    generations: "2010–2017 (520i, 528i, 535i, 550i, 520d/530d)",
+    commonIssuesKa: "N20/N55/N63 ძრავის ცეპის, ტურბინისა და ფარსუნკების სერვისი, ZF 8HP კოლოფის ზეთის შეცვლა, xDrive რაზდატკა და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "BMW",
+    brandSlug: "bmw",
+    brandKa: "BMW",
+    model: "E90",
+    modelKa: "BMW E90 (მე-3 სერია)",
+    slug: "e90",
+    powertrain: "ice",
+    generations: "2005–2012 (320i, 325i, 328i, 330i, 335i)",
+    commonIssuesKa: "Valvetronic და Vanos სისტემის დიაგნოსტიკა, ელექტრო წყლის პომპის შეცვლა, ზეთის გაჟონვის აღმოფხვრა და სავალი ნაწილი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "BMW",
+    brandSlug: "bmw",
+    brandKa: "BMW",
+    model: "X3",
+    modelKa: "BMW X3 (E83 / F25 / G01)",
+    slug: "x3",
+    powertrain: "ice",
+    generations: "E83, F25, G01 (2004–2025 28i, 30i, 35i, 20d/30d)",
+    commonIssuesKa: "N20/B48 ძრავისა და გაგრილების კონტურის სერვისი, xDrive რაზდატკისა და ZF კოლოფის შემოწმება, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mercedes-Benz",
+    brandSlug: "mercedes-benz",
+    brandKa: "მერსედეს-ბენცი",
+    model: "W205",
+    modelKa: "მერსედესი W205 (C-Class)",
+    slug: "w205",
+    powertrain: "ice",
+    generations: "2014–2021 (C180, C200, C300, C43, C220d)",
+    commonIssuesKa: "M274 2.0 Turbo კარტერის ვენტილაციისა და თერმოსტატის შეცვლა, 7G/9G-Tronic კოლოფის სერვისი, Star Diagnosis და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mercedes-Benz",
+    brandSlug: "mercedes-benz",
+    brandKa: "მერსედეს-ბენცი",
+    model: "ML / GLE",
+    modelKa: "მერსედესი ML / GLE (W164 / W166 / W167)",
+    slug: "ml",
+    powertrain: "ice",
+    generations: "W164, W166, W167 (ML350, GLE350, GLE450, 320/350 CDI)",
+    commonIssuesKa: "Airmatic პნევმობალიშებისა და კომპრესორის აღდგენა, OM642 დიზელის თბოგამცვლელისა და DPF-ის სერვისი, 7G/9G კოლოფი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mercedes-Benz",
+    brandSlug: "mercedes-benz",
+    brandKa: "მერსედეს-ბენცი",
+    model: "Vito",
+    modelKa: "მერსედეს ვიტო / ვიანო",
+    slug: "vito",
+    powertrain: "ice",
+    generations: "W639, W447 (111, 114, 115, 116, 119 CDI)",
+    commonIssuesKa: "CDI დიზელის ფარსუნკების, ტურბინისა და კარდანის შეკეთება, DPF/AdBlue სისტემის გამართვა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Chevrolet",
+    brandSlug: "chevrolet",
+    brandKa: "შევროლეტი",
+    model: "Bolt EV",
+    modelKa: "შევროლე ბოლტი (Bolt EV / EUV)",
+    slug: "bolt",
+    powertrain: "ev",
+    generations: "2017–2024 (60 / 66 kWh Electric)",
+    commonIssuesKa: "მაღალი ძაბვის ბატარეის მოდულებისა და BMS პროგრამირების შემოწმება, კონდიციონერის/ბატარეის გაგრილების სისტემა, CCS სწრაფი დატენვის პორტი და დაშლილები.",
+    serviceSlugs: EV_SERVICES,
+  },
+  {
+    brand: "Chevrolet",
+    brandSlug: "chevrolet",
+    brandKa: "შევროლეტი",
+    model: "Equinox",
+    modelKa: "შევროლე ექვინოქსი",
+    slug: "equinox",
+    powertrain: "ice",
+    generations: "2010–2024 (1.5 Turbo, 2.0T, 2.4 Ecotec)",
+    commonIssuesKa: "1.5T ინტერქულერის, ტურბინისა და ვაკუუმის ტუმბოს შემოწმება, 2.4 Ecotec ცეპის შეცვლა, ავტომატური კოლოფის სერვისი და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Chevrolet",
+    brandSlug: "chevrolet",
+    brandKa: "შევროლეტი",
+    model: "Trax",
+    modelKa: "შევროლე ტრაქსი",
+    slug: "trax",
+    powertrain: "ice",
+    generations: "2013–2025 (1.4 Ecotec Turbo, 1.2 Turbo)",
+    commonIssuesKa: "1.4 Turbo კლაპნების ხუფის, თერმოსტატისა და ტურბინის სერვისი, 6T40 კოლოფის შეკეთება და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Volkswagen",
+    brandSlug: "volkswagen",
+    brandKa: "ფოლკსვაგენი",
+    model: "Tiguan",
+    modelKa: "ფოლკსვაგენ ტიგუანი",
+    slug: "tiguan",
+    powertrain: "ice",
+    generations: "5N, AD1 (2008–2025 2.0 TSI, 1.4 TSI, 2.0 TDI)",
+    commonIssuesKa: "2.0 TSI ძრავის ცეპისა და წყლის პომპის შეცვლა, Haldex მუფტის, Aisin / DSG კოლოფის სერვისი და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Volkswagen",
+    brandSlug: "volkswagen",
+    brandKa: "ფოლკსვაგენი",
+    model: "Golf",
+    modelKa: "ფოლკსვაგენ გოლფი (Mk5 / Mk6 / Mk7 / Mk8)",
+    slug: "golf",
+    powertrain: "ice",
+    generations: "Golf 5, 6, 7, 8 & GTI / TDI (2004–2024)",
+    commonIssuesKa: "DSG (DQ200 / DQ250) მექატრონიკისა და ცეპლენიის შეკეთება, TSI/TDI ძრავის დიაგნოსტიკა და სავალი ნაწილი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Volkswagen",
+    brandSlug: "volkswagen",
+    brandKa: "ფოლკსვაგენი",
+    model: "ID.4",
+    modelKa: "ფოლკსვაგენ ID.4 (Crozz / Pro)",
+    slug: "id4",
+    powertrain: "ev",
+    generations: "2021–2026 (Pro, Crozz, Pure+, GTX)",
+    commonIssuesKa: "ODIS ელექტრო დიაგნოსტიკა და პროგრამული განახლება, სითბური ტუმბოს (CO2 / R1234yf) და დამტენი პორტის სერვისი, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: EV_SERVICES,
+  },
+  {
+    brand: "Audi",
+    brandSlug: "audi",
+    brandKa: "აუდი",
+    model: "A4",
+    modelKa: "აუდი A4 (B8 / B9)",
+    slug: "a4",
+    powertrain: "ice",
+    generations: "B8, B8.5, B9 (2008–2024 2.0 TFSI, TDI, Quattro)",
+    commonIssuesKa: "2.0 TFSI (EA888) ცეპის, ზეთის კლებისა და წყლის ტუმბოს შეკეთება, S-Tronic / ZF კოლოფის სერვისი და სავალი ნაწილი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Audi",
+    brandSlug: "audi",
+    brandKa: "აუდი",
+    model: "Q5",
+    modelKa: "აუდი Q5",
+    slug: "q5",
+    powertrain: "ice",
+    generations: "8R, FY (2009–2025 2.0 TFSI, 3.0 TFSI, 2.0/3.0 TDI)",
+    commonIssuesKa: "EA888 ძრავის ცეპისა და თერმოსტატის შეცვლა, S-Tronic და ZF 8HP კოლოფის სერვისი, მრავალბერკეტიანი დაკიდება და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Audi",
+    brandSlug: "audi",
+    brandKa: "აუდი",
+    model: "A6",
+    modelKa: "აუდი A6 (C7 / C8)",
+    slug: "a6",
+    powertrain: "ice",
+    generations: "C6, C7, C8 (2.0 TFSI, 3.0 TFSI Supercharged, 3.0 TDI)",
+    commonIssuesKa: "3.0 TFSI ცეპების, კომპრესორისა და PCV სეპარატორის სერვისი, S-Tronic კოლოფის შეკეთება და კომპიუტერული დიაგნოსტიკა.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mazda",
+    brandSlug: "mazda",
+    brandKa: "მაზდა",
+    model: "CX-5",
+    modelKa: "მაზდა CX-5",
+    slug: "cx5",
+    powertrain: "ice",
+    generations: "KE, KF (2012–2025 2.0 / 2.5 Skyactiv-G & 2.2D)",
+    commonIssuesKa: "Skyactiv ძრავისა და 6-სიჩქარიანი ავტომატიკის სერვისი, სავალი ნაწილისა და რადარის/ფარების აღდგენა, დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mazda",
+    brandSlug: "mazda",
+    brandKa: "მაზდა",
+    model: "Mazda 6",
+    modelKa: "მაზდა 6",
+    slug: "mazda6",
+    powertrain: "ice",
+    generations: "GH, GJ, GL (2008–2023 2.5 Skyactiv / Turbo)",
+    commonIssuesKa: "Skyactiv ძრავის ინჟექტორებისა და აალების სისტემის წმენდა, რულავოისა და სავალი ნაწილის შეკეთება, ძარის დეტალები და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Nissan",
+    brandSlug: "nissan",
+    brandKa: "ნისანი",
+    model: "Rogue",
+    modelKa: "ნისან როგი (X-Trail)",
+    slug: "rogue",
+    powertrain: "ice",
+    generations: "S35, T32, T33 (2008–2024 2.5 / 1.5 VC-Turbo / Hybrid)",
+    commonIssuesKa: "Jatco CVT ვარიატორის ზეთის, ფილტრებისა და ჰიდრობლოკის შეკეთება, სავალი ნაწილის აღდგენა და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Subaru",
+    brandSlug: "subaru",
+    brandKa: "სუბარუ",
+    model: "Crosstrek",
+    modelKa: "სუბარუ XV / Crosstrek",
+    slug: "crosstrek",
+    powertrain: "ice",
+    generations: "GP, GT, GU (2012–2025 2.0 / 2.5 Boxer & Hybrid)",
+    commonIssuesKa: "Lineartronic CVT ვარიატორის სოლენოიდებისა და ზეთის შეცვლა, სტუპიცის საკისრების, ყუმბარებისა და Boxer ძრავის სერვისი.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Mitsubishi",
+    brandSlug: "mitsubishi",
+    brandKa: "მიცუბიში",
+    model: "Outlander",
+    modelKa: "მიცუბიში აუთლენდერი (ბენზინი / PHEV)",
+    slug: "outlander",
+    powertrain: "hybrid",
+    generations: "CW, GF, GN (2007–2025 2.4 / 3.0 / PHEV Hybrid)",
+    commonIssuesKa: "CVT ვარიატორის გაგრილებისა და ზეთის სერვისი, PHEV ჰიბრიდული ბატარეისა და ინვერტორის დიაგნოსტიკა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: HYBRID_SERVICES,
+  },
+  {
+    brand: "Jeep",
+    brandSlug: "jeep",
+    brandKa: "ჯიპი",
+    model: "Compass",
+    modelKa: "ჯიპ კომპასი",
+    slug: "compass",
+    powertrain: "ice",
+    generations: "MK, MP (2011–2025 2.4 MultiAir, 2.0T)",
+    commonIssuesKa: "2.4 MultiAir ძრავის, 6/9-სიჩქარიანი ავტომატიკისა და ორმაგი (Aux) აკუმულატორის სისტემის დიაგნოსტიკა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: ICE_SERVICES,
+  },
+  {
+    brand: "Lexus",
+    brandSlug: "lexus",
+    brandKa: "ლექსუსი",
+    model: "ES",
+    modelKa: "ლექსუს ES (ES300h / ES350)",
+    slug: "es",
+    powertrain: "hybrid",
+    generations: "XV60, XZ10 (2012–2025 ES300h Hybrid & ES350)",
+    commonIssuesKa: "ჰიბრიდული ბატარეისა და გაგრილების ფილტრის სერვისი, e-CVT და ავტომატური კოლოფის მოვლა, სავალი ნაწილი და დაშლილები.",
+    serviceSlugs: HYBRID_SERVICES,
+  },
+  {
+    brand: "Lexus",
+    brandSlug: "lexus",
+    brandKa: "ლექსუსი",
+    model: "NX",
+    modelKa: "ლექსუს NX (NX200t / NX300 / NX300h)",
+    slug: "nx",
+    powertrain: "hybrid",
+    generations: "AZ10, AZ20 (2014–2025 Turbo & Hybrid)",
+    commonIssuesKa: "2.0 ტურბინისა და ჰიბრიდული სისტემის დიაგნოსტიკა, რაზდატკისა და კოლოფის სერვისი, ძარის დეტალები და დაშლილები.",
+    serviceSlugs: HYBRID_SERVICES,
+  },
+  {
+    brand: "Porsche",
+    brandSlug: "porsche",
+    brandKa: "პორშე",
+    model: "Cayenne",
+    modelKa: "პორშე კაიენი",
+    slug: "cayenne",
+    powertrain: "ice",
+    generations: "957, 958, 9Y0 (3.6, 3.0T, 4.8, 3.0 Diesel, E-Hybrid)",
+    commonIssuesKa: "პნევმოდაკიდების, რაზდატკისა და Aisin 8-სიჩქარიანი კოლოფის სერვისი, გაგრილების მილებისა და ძრავის ენდოსკოპიური დიაგნოსტიკა.",
+    serviceSlugs: ICE_SERVICES,
+  },
 ];
 
 const MODEL_SEO_INDEX = new Map<string, PopularModelSeo>(
@@ -1143,5 +1538,220 @@ export function buildModelServiceSeoContent(params: {
       };
     }
   }
+}
+
+export function buildLocalizedModelServiceSeoContent(
+  params: {
+    brandName: string;
+    brandKa: string;
+    model: string;
+    popularModel: PopularModelSeo | null;
+    categorySlug?: string;
+    categoryName?: string;
+    districtLocative?: string;
+  },
+  lang: "ka" | "en" | "ru" = "ka",
+): ModelServiceSeoContent {
+  if (lang === "ka") return buildModelServiceSeoContent(params);
+
+  const { brandName, model, popularModel, categorySlug } = params;
+  const fullEn = `${brandName} ${model}`;
+  const gensRaw = popularModel?.generations || "all generations";
+  const gens = gensRaw.replace(/[ა-ჰ]+/g, "").replace(/\(\s*\)/g, "").replace(/\s+/g, " ").trim() || "2008–2025";
+  const pt = popularModel?.powertrain || "ice";
+  const svcLabel = categorySlug ? getModelServiceLabel(categorySlug, lang) : "";
+
+  if (lang === "en") {
+    if (!categorySlug) {
+      return {
+        metaTitle: `${fullEn} Repair, Specialist Mechanics & Parts in Georgia | FixUp`,
+        h1: `${fullEn} — Specialist Mechanics, Diagnostics & Auto Parts in Georgia`,
+        leadKa: `Find verified ${fullEn} (${gens}) mechanics and workshops in Tbilisi, Batumi, Kutaisi & Rustavi: dealer-level computer diagnostics, ${
+          pt === "ev"
+            ? "high-voltage EV battery & heat-pump service"
+            : pt === "hybrid"
+              ? "hybrid battery, inverter, ABS & e-CVT repair"
+              : "engine, transmission, turbo & suspension repair"
+        }, plus used & new OEM parts.`,
+        checklistKa: [
+          `OEM-protocol computer diagnostics & pre-purchase inspection for ${fullEn}`,
+          pt === "ev"
+            ? "High-voltage battery SOH, BMS, CCS2 fast-charging port, and thermal pump service"
+            : pt === "hybrid"
+              ? "Hybrid battery module testing/replacement, cooling fan cleaning, inverter & ABS repair"
+              : "Engine timing chain/belt, cooling system, fuel injectors, and gearbox repair",
+          "Suspension, brake pads/rotors, steering rack, and 3D computer wheel alignment",
+          `Original used parts (salvage yards in Tbilisi) and new VIN-matched parts for ${fullEn}`,
+        ],
+        priceRows: [
+          { work: "Full Computer Diagnostics", price: "30 – 60 GEL" },
+          { work: "Suspension & Brake Inspection", price: "20 – 40 GEL" },
+          { work: pt === "ev" ? "Drive Unit Gear Oil Change" : "Engine Oil & Filter Change", price: pt === "ev" ? "50 – 90 GEL" : "25 – 45 GEL" },
+          { work: "Pre-Purchase Full Inspection", price: "80 – 140 GEL" },
+        ],
+        faqs: [
+          {
+            question: `Where can I find a verified ${fullEn} specialist mechanic in Tbilisi or Batumi?`,
+            answer: `Compare verified ${brandName} mechanics with upfront GEL pricing on FixUp.ge, or call our English-friendly concierge hotline at +995 574 04 79 94 for free workshop matching.`,
+          },
+          {
+            question: `Can you help source used or new parts for ${fullEn} (${gens})?`,
+            answer: `Yes! Select 'Used Parts & Salvage Yards' in the service tabs above or call +995 574 04 79 94 to connect directly with ${brandName} salvage yards in Isani, Feikrebi, Eliava, and Dighomi.`,
+          },
+          {
+            question: `Is mobile on-site diagnostics or 24/7 towing available for ${fullEn}?`,
+            answer: `Yes, mobile auto electricians, diagnostics technicians, and 24/7 flatbed tow trucks (from 50 GEL) are available across Tbilisi and Georgia.`,
+          },
+        ],
+      };
+    }
+
+    const isSalvage = categorySlug === "dashlilebi";
+    return {
+      metaTitle: isSalvage
+        ? `${fullEn} Used Auto Parts & Salvage Yards in Tbilisi & Georgia | FixUp`
+        : `${fullEn} — ${svcLabel} in Tbilisi & Georgia | FixUp`,
+      h1: isSalvage
+        ? `${fullEn} — Original Used Auto Parts & Salvage Yards`
+        : `${fullEn} — ${svcLabel}`,
+      leadKa: isSalvage
+        ? `Looking for original used OEM parts for ${fullEn} (${gens})? Connect with specialized ${brandName} salvage yards across Tbilisi (Isani, Feikrebi, Eliava, Dighomi) and nationwide delivery to Batumi, Kutaisi, and Rustavi.`
+        : `Specialized ${svcLabel.toLowerCase()} for ${fullEn} (${gens}) in Tbilisi, Batumi, Kutaisi & Rustavi. Compare verified ${brandName} technicians, transparent GEL rates, and customer reviews on FixUp.ge.`,
+      checklistKa: isSalvage
+        ? [
+            `${fullEn} body panels: hood, bumpers, fenders, doors, headlights & taillights`,
+            pt === "ev"
+              ? "Drive units, HV battery modules, BMS, on-board charger & heat pump parts"
+              : pt === "hybrid"
+                ? "Hybrid battery cells, inverter, ABS pump, engine & hybrid transmission"
+                : "Complete engines, automatic/CVT/DSG gearboxes, turbos, radiators & alternators",
+            "Suspension arms, struts, steering racks, wheel hubs & axles",
+            "Nationwide courier dispatch across Georgia + optional workshop installation",
+          ]
+        : [
+            `Model-specific ${svcLabel.toLowerCase()} tailored to ${fullEn} (${gens})`,
+            "Upfront fault diagnostics and transparent GEL cost estimate before work begins",
+            "OEM and quality aftermarket parts matched accurately by VIN",
+            "Verified specialist mechanics in Tbilisi, Batumi, Kutaisi & Rustavi",
+          ],
+      priceRows: isSalvage
+        ? [
+            { work: "Parts sourcing via FixUp Concierge", price: "Free" },
+            { work: "Used OEM parts & assemblies", price: "By generation & part" },
+            { work: "On-site workshop installation", price: "From 30 GEL" },
+          ]
+        : [
+            { work: `${svcLabel} — Diagnostics / Inspection`, price: "30 – 60 GEL" },
+            { work: `${fullEn} ${svcLabel} Labor`, price: "Quote after inspection" },
+            { work: "Concierge specialist matching", price: "Free (+995 574 04 79 94)" },
+          ],
+      faqs: [
+        {
+          question: `How much does ${svcLabel.toLowerCase()} cost for ${fullEn} in Georgia?`,
+          answer: `Initial diagnostics starts from 30–60 GEL, while exact repair or part pricing depends on your ${fullEn} year (${gens}) and engine specification. Call +995 574 04 79 94 for an immediate quote.`,
+        },
+        {
+          question: `Do mechanics on FixUp have experience specifically with ${fullEn}?`,
+          answer: `Yes, the listings on this page focus on workshops servicing ${brandName} vehicles with proper diagnostic scanners and ${model} parts access.`,
+        },
+      ],
+    };
+  }
+
+  // Russian (lang === "ru")
+  if (!categorySlug) {
+    return {
+      metaTitle: `Ремонт и сервис ${fullEn} в Тбилиси и Грузии — мастера, разборка | FixUp`,
+      h1: `${fullEn} — профильный ремонт, диагностика и запчасти в Грузии`,
+      leadKa: `Проверенные мастера и профильные СТО по ремонту ${fullEn} (${gens}) в Тбилиси, Батуми, Кутаиси и Рустави: компьютерная диагностика, ${
+        pt === "ev"
+          ? "высоковольтная батарея, порт зарядки CCS2 и тепловой насос"
+          : pt === "hybrid"
+            ? "ремонт гибридной батареи (ВВБ), инвертора, блока ABS и трансмиссии"
+            : "ремонт двигателя, АКПП/вариатора, турбины и ходовой части"
+      }, а также разборки и новые запчасти.`,
+      checklistKa: [
+        `Компьютерная диагностика всех блоков и проверка ${fullEn} перед покупкой`,
+        pt === "ev"
+          ? "Проверка высоковольтной батареи (SOH), BMS, порта зарядки и теплового насоса"
+          : pt === "hybrid"
+            ? "Проверка и замена секций ВВБ с балансировкой, чистка кулера, ремонт инвертора и ABS"
+            : "Замена цепи/ремня ГРМ, ремонт двигателя, системы охлаждения и коробки передач",
+        "Ремонт ходовой части, тормозов, рулевой рейки и 3D развал-схождение",
+        `Подбор оригинальных б/у запчастей (разборки ${fullEn}) и новых деталей по VIN`,
+      ],
+      priceRows: [
+        { work: "Компьютерная диагностика", price: "30 – 60 ₾" },
+        { work: "Диагностика ходовой части", price: "20 – 40 ₾" },
+        { work: pt === "ev" ? "Замена масла в редукторе" : "Замена масла и фильтра ДВС", price: pt === "ev" ? "50 – 90 ₾" : "25 – 45 ₾" },
+        { work: "Комплексная проверка перед покупкой", price: "80 – 140 ₾" },
+      ],
+      faqs: [
+        {
+          question: `Где найти проверенного мастера по ${fullEn} в Тбилиси или Батуми?`,
+          answer: `Сравните профильные автосервисы ${brandName} по ценам и отзывам на FixUp.ge или позвоните на горячую линию +995 574 04 79 94 — мы бесплатно подберём специалиста.`,
+        },
+        {
+          question: `Помогаете ли вы найти б/у запчасти (разборку) на ${fullEn}?`,
+          answer: `Да! Перейдите во вкладку «Разборка и б/у запчасти» выше или позвоните по номеру +995 574 04 79 94 для связи с разборками ${brandName} в Исани, Фейкреби, Элиава и Дигоми.`,
+        },
+        {
+          question: `Есть ли выездная диагностика и эвакуатор 24/7 для ${fullEn}?`,
+          answer: `Да, выездные автоэлектрики, диагносты и эвакуаторы 24/7 (от 50 ₾) работают в Тбилиси, Батуми, Кутаиси и по всей Грузии.`,
+        },
+      ],
+    };
+  }
+
+  const isSalvageRu = categorySlug === "dashlilebi";
+  return {
+    metaTitle: isSalvageRu
+      ? `Разборка ${fullEn} в Тбилиси и Грузии — б/у оригинальные запчасти | FixUp`
+      : `${fullEn} — ${svcLabel} в Тбилиси и Грузии | FixUp`,
+    h1: isSalvageRu
+      ? `Разборка ${fullEn} — оригинальные б/у запчасти в Грузии`
+      : `${fullEn} — ${svcLabel}`,
+    leadKa: isSalvageRu
+      ? `Ищете оригинальные б/у запчасти на ${fullEn} (${gens})? Базы авторазборок в Тбилиси (Исани, Фейкреби, Элиава, Дигоми) и отправка деталей в Батуми, Кутаиси, Рустави и регионы.`
+      : `Профессиональная услуга «${svcLabel}» для ${fullEn} (${gens}) в Тбилиси, Батуми, Кутаиси и Рустави. Сравните мастеров ${brandName}, цены в лари и запишитесь онлайн или по телефону.`,
+    checklistKa: isSalvageRu
+      ? [
+          `Кузовные детали ${fullEn}: капот, бамперы, крылья, двери, фары и фонари`,
+          pt === "ev"
+            ? "Электромотор, модули высоковольтной батареи, BMS, инвертор и зарядный блок"
+            : pt === "hybrid"
+              ? "Секции гибридной батареи (ВВБ), инвертор, блок ABS, ДВС и трансмиссия e-CVT"
+              : "Двигатели, АКПП/вариаторы/DSG, турбины, радиаторы, стартеры и генераторы",
+          "Детали подвески: рычаги, амортизаторы, ступицы, приводы и рулевые рейки",
+          "Доставка по Грузии и установка в партнёрском автосервисе с проверкой",
+        ]
+      : [
+          `Специализированный сервис (${svcLabel.toLowerCase()}) с учётом допусков ${fullEn}`,
+          "Точная предварительная диагностика и согласование сметы в лари до начала работ",
+          "Подбор оригинальных и качественных аналоговых запчастей по VIN-коду",
+          "Проверенные мастера в Тбилиси, Батуми, Кутаиси и Рустави",
+        ],
+    priceRows: isSalvageRu
+      ? [
+          { work: "Поиск запчасти через оператора FixUp", price: "Бесплатно" },
+          { work: "Б/у оригинальные узлы и кузовщина", price: "По году и состоянию" },
+          { work: "Установка и проверка на СТО", price: "От 30 ₾" },
+        ]
+      : [
+          { work: `${svcLabel} — первичная диагностика`, price: "30 – 60 ₾" },
+          { work: `Стоимость работ (${fullEn})`, price: "По результатам осмотра" },
+          { work: "Подбор профильного мастера FixUp", price: "Бесплатно (+995 574 04 79 94)" },
+        ],
+    faqs: [
+      {
+        question: `Сколько стоит ${svcLabel.toLowerCase()} на ${fullEn} в Грузии?`,
+        answer: `Первичная диагностика стоит 30–60 ₾, а итоговая цена работ и деталей зависит от поколения ${fullEn} (${gens}). Позвоните на +995 574 04 79 94 для быстрой оценки.`,
+      },
+      {
+        question: `Работают ли мастера именно с моделью ${fullEn}?`,
+        answer: `Да, на странице собраны автосервисы, специализирующиеся на марке ${brandName} и оснащённые профильным диагностическим оборудованием.`,
+      },
+    ],
+  };
 }
 

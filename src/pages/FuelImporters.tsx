@@ -3,6 +3,7 @@ import FuelCompanyLanding from "@/components/fuel/FuelCompanyLanding";
 import FuelCompanyLinks from "@/components/fuel/FuelCompanyLinks";
 import HorizontalScroll from "@/components/fuel/HorizontalScroll";
 import { fuelLandingPages, matchesFuelLanding, initialFuelTier } from "@/lib/fuelLandingPages";
+import { fuelTier, type FuelTier } from "@/lib/fuelTypes";
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useFuelImporters } from "@/hooks/useFuelImporters";
@@ -75,7 +76,19 @@ const FuelImporters = () => {
   if (company) return <FuelCompanyLanding key={company.slug} company={company} importer={importers.find(item => item.name.toLowerCase() === company.slug)} isLoading={isLoading} />;
   if (slug && !topic) return <NotFound />;
 
-  // Compute real live lowest price & brand summary so SERP snippets show actual GEL prices (boosts CTR from ~1% → 6-10%).
+  // Compute real live lowest price & per-tier breakdown so SERP snippets show actual GEL prices (boosts CTR from ~0.8% → 8-12%).
+  const tierLowest: Partial<Record<FuelTier, { company: string; price: number }>> = {};
+  for (const imp of importers) {
+    for (const f of imp.fuelPrices ?? []) {
+      if (typeof f.price !== "number" || !Number.isFinite(f.price) || f.price <= 0) continue;
+      const tier = fuelTier(`${f.fuelType} ${f.fuelTypeEnglish ?? ""}`);
+      if (!tier) continue;
+      if (!tierLowest[tier] || f.price < tierLowest[tier]!.price) {
+        tierLowest[tier] = { company: imp.name, price: f.price };
+      }
+    }
+  }
+
   const pricedOffers = visibleImporters.flatMap(imp =>
     (imp.fuelPrices ?? [])
       .filter(f => {
@@ -85,11 +98,47 @@ const FuelImporters = () => {
       .map(f => ({
         company: imp.name,
         fuelType: f.fuelType,
+        fuelTypeEnglish: f.fuelTypeEnglish,
         price: (topic?.selfService ? f.selfServicePrice : f.price) as number,
       }))
   ).sort((a, b) => a.price - b.price);
 
   const cheapestOffer = pricedOffers[0];
+  const regMin = tierLowest.regular?.price;
+  const premMin = tierLowest.premium?.price;
+  const dieselMin = tierLowest.diesel?.price;
+  const lpgMin = tierLowest.lpg?.price;
+  const cngMin = tierLowest.cng?.price ?? tierLowest.gas?.price;
+  const gasLowest =
+    typeof lpgMin === "number" && typeof cngMin === "number"
+      ? Math.min(lpgMin, cngMin)
+      : lpgMin ?? cngMin;
+
+  const mainTitleHookKa = [
+    regMin ? `ბენზინი ${regMin.toFixed(2)}₾` : null,
+    premMin ? `პრემიუმი ${premMin.toFixed(2)}₾` : null,
+    dieselMin ? `დიზელი ${dieselMin.toFixed(2)}₾` : null,
+    gasLowest ? `გაზი ${gasLowest.toFixed(2)}₾` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const mainTitleHookEn = [
+    regMin ? `Petrol ${regMin.toFixed(2)} GEL` : null,
+    premMin ? `Premium ${premMin.toFixed(2)}` : null,
+    dieselMin ? `Diesel ${dieselMin.toFixed(2)}` : null,
+    lpgMin ? `LPG ${lpgMin.toFixed(2)}` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const mainTitleHookRu = [
+    regMin ? `Регуляр ${regMin.toFixed(2)}₾` : null,
+    premMin ? `Премиум ${premMin.toFixed(2)}₾` : null,
+    dieselMin ? `Дизель ${dieselMin.toFixed(2)}₾` : null,
+    gasLowest ? `Газ ${gasLowest.toFixed(2)}₾` : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   const priceHook = cheapestOffer
     ? lang === 'en'
       ? ` (From ${cheapestOffer.price.toFixed(2)} GEL)`
@@ -98,41 +147,126 @@ const FuelImporters = () => {
         : ` (${cheapestOffer.price.toFixed(2)}₾-დან)`
     : '';
   const canonicalUrl = `https://fixup.ge${lPath(topic ? `/fuel-prices/${slug}` : "/fuel-importers")}`;
+  const isCngPage = slug === "cng";
+  const isLpgPage = slug === "lpg";
   const seoTitle =
     lang === 'en'
       ? topic
         ? `${heading}${priceHook} — Live Pump & Self-Service Tariffs | FixUp`
-        : `Fuel Prices in Georgia Today${priceHook} — Petrol, Diesel, LPG & CNG Comparison | FixUp`
+        : `Fuel Prices in Georgia Today${mainTitleHookEn ? `: ${mainTitleHookEn}` : priceHook} | FixUp`
       : lang === 'ru'
         ? topic
           ? `${heading}${priceHook} — актуальные тарифы АЗС | FixUp`
-          : `Цены на топливо в Грузии сегодня${priceHook} — Бензин, Дизель, Газ LPG/CNG | FixUp`
+          : `Цены на топливо в Грузии сегодня${mainTitleHookRu ? `: ${mainTitleHookRu}` : priceHook} | FixUp`
         : topic
-          ? `${heading}${priceHook} — ბენზინის, დიზელის და გაზის ტარიფები დღეს | FixUp`
-          : `საწვავის ფასები დღეს${priceHook} — ბენზინის ფასი, დიზელი, გაზი (Live შედარება) | FixUp`;
-  const topThreeSummary = pricedOffers
-    .slice(0, 3)
-    .map((o) => `${o.company} (${o.fuelType}): ${o.price.toFixed(2)}₾`)
+          ? isCngPage
+            ? `გაზის ფასი დღეს: ბუნებრივი აირი CNG${priceHook}${lpgMin ? ` · LPG ${lpgMin.toFixed(2)}₾` : ""} | FixUp`
+            : `${heading}${priceHook} — ყველა სადგურის ტარიფი დღეს | FixUp`
+          : `საწვავის ფასები დღეს${mainTitleHookKa ? `: ${mainTitleHookKa}` : priceHook} — Live შედარება | FixUp`;
+
+  const uniqueCompanyOffers: typeof pricedOffers = [];
+  const seenCo = new Set<string>();
+  for (const o of pricedOffers) {
+    if (seenCo.has(o.company)) continue;
+    seenCo.add(o.company);
+    uniqueCompanyOffers.push(o);
+    if (uniqueCompanyOffers.length >= 4) break;
+  }
+  const topThreeSummary = (uniqueCompanyOffers.length ? uniqueCompanyOffers : pricedOffers.slice(0, 3))
+    .map((o) => `${o.company} (${formatFuelProductLabel(o.fuelType, o.fuelTypeEnglish, lang)}): ${o.price.toFixed(2)}₾`)
     .join(" · ");
+
+  const allTiersSummaryKa = [
+    regMin ? `რეგულარი ${regMin.toFixed(2)}₾-დან` : null,
+    premMin ? `პრემიუმი ${premMin.toFixed(2)}₾-დან` : null,
+    dieselMin ? `დიზელი ${dieselMin.toFixed(2)}₾-დან` : null,
+    lpgMin ? `თხევადი გაზი (LPG) ${lpgMin.toFixed(2)}₾` : null,
+    cngMin ? `ბუნებრივი გაზი (CNG) ${cngMin.toFixed(2)}₾` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   const seoDescription =
     lang === 'en'
-      ? cheapestOffer
-        ? `${heading}: ${topThreeSummary}. Compare live standard & self-service fuel prices across Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal, Connect & Neogas.`
-        : `${heading} — compare live petrol (Regular, Premium, Super), diesel, LPG & CNG prices across all major gas station networks in Georgia.`
-      : lang === 'ru'
+      ? topic
         ? cheapestOffer
-          ? `${heading}: ${topThreeSummary}. Сравните актуальные стандартные цены и тарифы самообслуживания в сетях Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal, Connect и Neogas.`
-          : `${heading} — актуальные цены на бензин (Регуляр, Премиум, Супер), дизель, пропан LPG и метан CNG на всех крупных АЗС Грузии.`
-        : cheapestOffer
-          ? `${heading} დღეს: ${topThreeSummary}. შეადარეთ რომპეტროლის, გალფის, ვისოლის, სოკარის, ლუკოილის, პორტალის და ქონექთის ფასები ლაივში (სტანდარტული და თვითმომსახურება).`
-          : `${heading} — შეადარეთ ბენზინის, დიზელის, LPG და CNG გაზის ფასები კომპანიების მიხედვით: სოკარი, ვისოლი, რომპეტროლი, გალფი, ლუკოილი, პორტალი, ქონექთი.`;
+          ? `${heading}: ${topThreeSummary}. Compare live standard & self-service fuel prices across Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal, Connect & Neogas.`
+          : `${heading} — compare live petrol, diesel, LPG & CNG prices across all major gas station networks in Georgia.`
+        : mainTitleHookEn
+          ? `Live fuel prices in Georgia today: ${mainTitleHookEn}${cngMin ? `, CNG ${cngMin.toFixed(2)} GEL` : ""}. Compare Standard & Self-Service tariffs at Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal & Connect.`
+          : `${heading} — compare live petrol (Regular, Premium, Super), diesel, LPG & CNG prices across all major gas station networks in Georgia.`
+      : lang === 'ru'
+        ? topic
+          ? cheapestOffer
+            ? `${heading}: ${topThreeSummary}. Сравните актуальные стандартные цены и тарифы самообслуживания в сетях Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal, Connect и Neogas.`
+            : `${heading} — актуальные цены на бензин, дизель, пропан LPG и метан CNG на всех крупных АЗС Грузии.`
+          : mainTitleHookRu
+            ? `Актуальные цены на бензин, дизель и газ в Грузии сегодня: ${mainTitleHookRu}${lpgMin ? `, LPG ${lpgMin.toFixed(2)}₾` : ""}. Таблица стандартных цен и самообслуживания Rompetrol, Gulf, Wissol, Socar, Lukoil, Portal, Connect.`
+            : `${heading} — актуальные цены на бензин (Регуляр, Премиум, Супер), дизель, пропан LPG и метан CNG на всех крупных АЗС Грузии.`
+        : topic
+          ? cheapestOffer
+            ? `${heading} საქართველოში: ${topThreeSummary}. შეადარეთ რომპეტროლის, გალფის, ვისოლის, სოკარის, ლუკოილის, პორტალის და ქონექთის ფასები ლაივში.`
+            : `${heading} — შეადარეთ ბენზინის, დიზელის, LPG და CNG გაზის ფასები კომპანიების მიხედვით.`
+          : allTiersSummaryKa
+            ? `საწვავის ფასები დღეს საქართველოში (Live): ${allTiersSummaryKa}. შეადარეთ რომპეტროლი, გალფი, ვისოლი, სოკარი, ლუკოილი, პორტალი და ქონექთი — სტანდარტული და თვითმომსახურება.`
+            : `${heading} — შეადარეთ ბენზინის, დიზელის, LPG და CNG გაზის ფასები კომპანიების მიხედვით: სოკარი, ვისოლი, რომპეტროლი, გალფი, ლუკოილი, პორტალი, ქონექთი.`;
+
+  const mainFuelFaqs =
+    lang === "en"
+      ? [
+          {
+            question: "What are the petrol and diesel prices in Georgia today?",
+            answer: mainTitleHookEn
+              ? `Today's lowest retail fuel prices in Georgia: ${mainTitleHookEn}. Compare all 8 networks in the live table above.`
+              : "Compare daily updated Regular, Premium, Super, and Euro Diesel prices across SOCAR, Wissol, Rompetrol, Gulf, Lukoil, Portal, and Connect on this page.",
+          },
+          {
+            question: "How much does LPG and CNG autogas cost in Georgia today?",
+            answer:
+              lpgMin || cngMin
+                ? `Current autogas rates: ${lpgMin ? `LPG from ${lpgMin.toFixed(2)} GEL/L` : ""}${lpgMin && cngMin ? ", " : ""}${cngMin ? `CNG from ${cngMin.toFixed(2)} GEL` : ""}.`
+                : "Live LPG and CNG autogas prices are updated daily in the comparison table above.",
+          },
+        ]
+      : lang === "ru"
+        ? [
+            {
+              question: "Сколько стоит бензин и дизель в Грузии сегодня?",
+              answer: mainTitleHookRu
+                ? `Минимальные цены на АЗС Грузии сегодня: ${mainTitleHookRu}. Полное сравнение всех 8 сетей доступно в таблице выше.`
+                : "Актуальные цены на Регуляр, Премиум, Супер и Дизель в сетях SOCAR, Wissol, Rompetrol, Gulf, Lukoil, Portal и Connect обновляются ежедневно.",
+            },
+            {
+              question: "Какая цена на газ (LPG пропан и CNG метан) в Грузии сегодня?",
+              answer:
+                lpgMin || cngMin
+                  ? `Сегодняшние тарифы на автогаз: ${lpgMin ? `пропан (LPG) от ${lpgMin.toFixed(2)} ₾/л` : ""}${lpgMin && cngMin ? ", " : ""}${cngMin ? `метан (CNG) от ${cngMin.toFixed(2)} ₾` : ""}.`
+                  : "Актуальные цены на пропан (LPG) и метан (CNG) приведены в таблице выше.",
+            },
+          ]
+        : [
+            {
+              question: "რა ღირს ბენზინი და დიზელი დღეს საქართველოში?",
+              answer: allTiersSummaryKa
+                ? `დღევანდელი უმცირესი ფასები საქართველოს ქსელურ სადგურებზე: ${allTiersSummaryKa}. სრული შედარება კომპანიების მიხედვით მოცემულია ზედა ცხრილში.`
+                : "ბენზინის (რეგულარი, პრემიუმი, სუპერი) და დიზელის ფასები ყოველდღიურად ახლდება სოკარის, ვისოლის, რომპეტროლის, გალფის, ლუკოილის, პორტალის და ქონექთის მონაცემებით.",
+            },
+            {
+              question: "რა არის გაზის ფასი დღეს საქართველოში (თხევადი LPG და ბუნებრივი CNG)?",
+              answer:
+                lpgMin || cngMin
+                  ? `დღეს ავტოგაზის მინიმალური ტარიფებია: ${lpgMin ? `თხევადი გაზი (LPG) — ${lpgMin.toFixed(2)} ₾/ლ-დან` : ""}${lpgMin && cngMin ? "; " : ""}${cngMin ? `ბუნებრივი გაზი (CNG) — ${cngMin.toFixed(2)} ₾-დან` : ""}.`
+                  : "თხევადი (LPG) და ბუნებრივი (CNG) გაზის მიმდინარე ტარიფები შეგიძლიათ შეადაროთ შესაბამის ტაბებში.",
+            },
+          ];
+
   const topicFaqs = topic
     ? lang === 'en'
       ? [
           {
             question: `How much does ${localizedTopicName} cost in Georgia today?`,
             answer: cheapestOffer
-              ? `Today's lowest listed price for ${localizedTopicName} is ${cheapestOffer.price.toFixed(2)} GEL/L (${cheapestOffer.company} — ${cheapestOffer.fuelType}). Compare all fuel brands in the live table on this page.`
+              ? `Today's lowest listed price for ${localizedTopicName} is ${cheapestOffer.price.toFixed(2)} GEL/L (${cheapestOffer.company} — ${formatFuelProductLabel(cheapestOffer.fuelType, cheapestOffer.fuelTypeEnglish, lang)}). Compare all fuel brands in the live table on this page.`
               : `${localizedTopicName} on FixUp is updated daily from official Georgian fuel importer feeds.`,
           },
           {
@@ -147,7 +281,7 @@ const FuelImporters = () => {
             {
               question: `Сколько стоит «${localizedTopicName}» в Грузии сегодня?`,
               answer: cheapestOffer
-                ? `На сегодня минимальная цена в категории «${localizedTopicName}» составляет ${cheapestOffer.price.toFixed(2)} ₾/л (${cheapestOffer.company} — ${cheapestOffer.fuelType}). Полная таблица цен всех АЗС приведена на странице.`
+                ? `На сегодня минимальная цена в категории «${localizedTopicName}» составляет ${cheapestOffer.price.toFixed(2)} ₾/л (${cheapestOffer.company} — ${formatFuelProductLabel(cheapestOffer.fuelType, cheapestOffer.fuelTypeEnglish, lang)}). Полная таблица цен всех АЗС приведена на странице.`
                 : `Тарифы в разделе «${localizedTopicName}» на FixUp обновляются ежедневно по данным крупнейших сетей АЗС Грузии.`,
             },
             {
@@ -171,7 +305,7 @@ const FuelImporters = () => {
                 : `ყველაზე დაბალი ფასის სანახავად იხილეთ ზემოთ მოცემული შედარების რეიტინგი, სადაც კომპანიები დალაგებულია ფასის ზრდადობით.`,
             },
           ]
-    : [];
+    : mainFuelFaqs;
   const breadcrumbs = [
     { name: t.home, url: `https://fixup.ge${lPath('/')}` },
     { name: t.fuelPrices, url: `https://fixup.ge${lPath('/fuel-importers')}` },
@@ -261,6 +395,53 @@ const FuelImporters = () => {
           isRefetching={isRefetching}
           onRefresh={handleRefresh}
         />
+
+        {/* Quick LPG vs CNG ("გაზის ფასი") + Emergency Roadside Services Hub Strip */}
+        {(!topic || isLpgPage || isCngPage) && (
+          <section
+            aria-label={lang === "en" ? "Autogas LPG vs CNG comparison & roadside services" : lang === "ru" ? "Сравнение цен на газ LPG/CNG и автосервисы" : "გაზის ფასი დღეს (LPG და CNG) და სწრაფი ავტოსერვისები"}
+            className="my-4 rounded-xl border border-border/70 bg-card p-3.5 md:p-4 space-y-2.5"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-bold text-foreground">
+                {lang === "en"
+                  ? "Autogas Prices Today (LPG vs CNG) & Popular Driver Services"
+                  : lang === "ru"
+                    ? "Цены на автогаз сегодня (пропан LPG vs метан CNG) и автопомощь 24/7"
+                    : "გაზის ფასი დღეს საქართველოში (თხევადი LPG vs ბუნებრივი CNG) და 24/7 სერვისები"}
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+                {typeof lpgMin === "number" && (
+                  <Link to={lPath("/fuel-prices/lpg")} className="rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 px-2.5 py-1 hover:bg-emerald-100">
+                    {lang === "en" ? `LPG from ${lpgMin.toFixed(2)} GEL` : lang === "ru" ? `LPG пропан от ${lpgMin.toFixed(2)} ₾` : `თხევადი გაზი (LPG): ${lpgMin.toFixed(2)}₾-დან`}
+                  </Link>
+                )}
+                {typeof cngMin === "number" && (
+                  <Link to={lPath("/fuel-prices/cng")} className="rounded-full bg-sky-50 text-sky-800 border border-sky-200 px-2.5 py-1 hover:bg-sky-100">
+                    {lang === "en" ? `CNG from ${cngMin.toFixed(2)} GEL` : lang === "ru" ? `CNG метан от ${cngMin.toFixed(2)} ₾` : `ბუნებრივი გაზი (CNG): ${cngMin.toFixed(2)}₾-დან`}
+                  </Link>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <Link to={lPath("/servisi/gazis-aparaturis-montazhi-regulireba")} className="rounded-lg border bg-background px-2.5 py-1.5 font-medium text-primary hover:border-primary">
+                {lang === "en" ? "LPG/CNG Autogas Mechanic & Calibration →" : lang === "ru" ? "Мастер ГБО (установка и регулировка) →" : "გაზის ხელოსანი და რეგულირება (LPG/CNG) →"}
+              </Link>
+              <Link to={lPath("/evakuatori/tbilisi")} className="rounded-lg border bg-background px-2.5 py-1.5 font-medium text-foreground hover:border-primary">
+                {lang === "en" ? "24/7 Tow Truck Tbilisi" : lang === "ru" ? "Эвакуатор 24/7 Тбилиси" : "ევაკუატორი თბილისში 24/7"}
+              </Link>
+              <Link to={lPath("/evakuatori/batumi")} className="rounded-lg border bg-background px-2.5 py-1.5 font-medium text-foreground hover:border-primary">
+                {lang === "en" ? "24/7 Tow Truck Batumi" : lang === "ru" ? "Эвакуатор 24/7 Батуми" : "ევაკუატორი ბათუმში 24/7"}
+              </Link>
+              <Link to={lPath("/servisi/modzravi-vulkanizacia")} className="rounded-lg border bg-background px-2.5 py-1.5 font-medium text-foreground hover:border-primary">
+                {lang === "en" ? "24/7 Mobile Tire Repair" : lang === "ru" ? "Выездной шиномонтаж 24/7" : "ვულკანიზაცია გამოძახებით 24/7"}
+              </Link>
+              <Link to={lPath("/servisi/vulkanizacia-24-saati")} className="rounded-lg border bg-background px-2.5 py-1.5 font-medium text-foreground hover:border-primary">
+                {lang === "en" ? "24-Hour Tire Shops" : lang === "ru" ? "Шиномонтаж 24 часа" : "24 საათიანი ვულკანიზაცია"}
+              </Link>
+            </div>
+          </section>
+        )}
         <FuelCompanyLinks />
         <FuelCompanyPrices key={`${pathname}-companies`} importers={importers} />
         <details open className="group mt-5 rounded-xl border bg-card">

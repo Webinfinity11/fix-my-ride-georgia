@@ -5,14 +5,16 @@ import { getPublicServiceCategories } from '@/lib/serviceMetadata';
 import { createCategorySlug } from '@/utils/slugUtils';
 import { DISTRICTS } from '@/utils/districts';
 import { normalizeModels, modelPath } from '@/utils/serviceModels';
-import { getPopularModelsByBrandSlug, MODEL_SERVICE_LABELS } from '@/data/popular-models-seo';
+import { getPopularModelsByBrandSlug, getModelServiceLabel } from '@/data/popular-models-seo';
 import type { BrandInfo } from '@/utils/carBrands';
+import { useLanguage } from '@/i18n/useLanguage';
 
 export function ModelLinks({ brand, currentPath }: { brand: BrandInfo; currentPath?: string }) {
+  const { lang, lPath, translateCategory } = useLanguage();
   const popularModels = getPopularModelsByBrandSlug(brand.slug);
 
   const { data: dbLinks } = useQuery({
-    queryKey: ['brand-model-links', brand.name],
+    queryKey: ['brand-model-links', brand.name, lang],
     queryFn: async () => {
       const [{ data, error }, categories] = await Promise.all([
         supabase
@@ -30,11 +32,17 @@ export function ModelLinks({ brand, currentPath }: { brand: BrandInfo; currentPa
           if (model.brand !== brand.name) continue;
           const category = categories.find((c) => c.id === service.category_id);
           const district = DISTRICTS.find((d) => d.name === service.district);
-          paths.set(modelPath(brand.slug, model.slug), `${brand.nameKa} ${model.model}`);
+          paths.set(
+            modelPath(brand.slug, model.slug),
+            lang === 'ka' ? `${brand.nameKa} ${model.model}` : `${brand.name} ${model.model}`,
+          );
           if (category) {
             const slug = createCategorySlug(category.name);
-            paths.set(modelPath(brand.slug, model.slug, slug), `${model.model} — ${category.name}`);
-            if (district) {
+            paths.set(
+              modelPath(brand.slug, model.slug, slug),
+              `${model.model} — ${lang === 'ka' ? category.name : translateCategory(category.name)}`,
+            );
+            if (district && lang === 'ka') {
               paths.set(
                 modelPath(brand.slug, model.slug, slug, district.slug),
                 `${model.model} — ${category.name} ${district.nameLocative}`,
@@ -50,9 +58,12 @@ export function ModelLinks({ brand, currentPath }: { brand: BrandInfo; currentPa
 
   const merged = new Map<string, string>();
   for (const pm of popularModels) {
-    merged.set(modelPath(brand.slug, pm.slug), `${pm.modelKa} (${brand.name} ${pm.model})`);
+    merged.set(
+      modelPath(brand.slug, pm.slug),
+      lang === 'ka' ? `${pm.modelKa} (${brand.name} ${pm.model})` : `${brand.name} ${pm.model}`,
+    );
     for (const catSlug of pm.serviceSlugs) {
-      const catLabel = MODEL_SERVICE_LABELS[catSlug] || catSlug;
+      const catLabel = getModelServiceLabel(catSlug, lang);
       merged.set(modelPath(brand.slug, pm.slug, catSlug), `${pm.model} — ${catLabel}`);
     }
   }
@@ -70,13 +81,19 @@ export function ModelLinks({ brand, currentPath }: { brand: BrandInfo; currentPa
 
   return (
     <section className="space-y-3 py-4">
-      <h2 className="text-xl font-bold">{brand.nameKaGen} მოდელები და პოპულარული სერვისები</h2>
+      <h2 className="text-xl font-bold">
+        {lang === 'en'
+          ? `${brand.name} Models & Popular Services`
+          : lang === 'ru'
+            ? `Модели ${brand.name} и популярные услуги`
+            : `${brand.nameKaGen} მოდელები და პოპულარული სერვისები`}
+      </h2>
       <div className="flex flex-wrap gap-2">
         {visible.map((l) => (
           <Link
             key={l.path}
             className="rounded-lg border bg-background px-3 py-1.5 text-sm text-primary transition hover:border-primary hover:bg-muted"
-            to={l.path}
+            to={lPath(l.path)}
           >
             {l.label}
           </Link>

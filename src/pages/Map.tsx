@@ -1546,6 +1546,29 @@ const Map = () => {
         </div>
       </div>
 
+      {/* High-authority internal link bar from popular map pages to 24/7 emergency & fuel hubs */}
+      <section className="border-t bg-card py-4">
+        <div className="mx-auto max-w-6xl px-4 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold text-foreground mr-1">
+            {lang === "en" ? "24/7 Roadside & Popular Hubs:" : lang === "ru" ? "Автопомощь 24/7 и популярное:" : "24/7 სწრაფი დახმარება და ჰაბები:"}
+          </span>
+          {[
+            [lPath("/evakuatori"), lang === "en" ? "24/7 Tow Truck Georgia" : lang === "ru" ? "Эвакуатор 24/7 Грузия" : "ევაკუატორი 24/7"],
+            [lPath("/evakuatori/tbilisi"), lang === "en" ? "Tow Truck Tbilisi" : lang === "ru" ? "Эвакуатор Тбилиси" : "ევაკუატორი თბილისში"],
+            [lPath("/evakuatori/batumi"), lang === "en" ? "Tow Truck Batumi" : lang === "ru" ? "Эвакуатор Батуми" : "ევაკუატორი ბათუმში"],
+            [lPath("/servisi/modzravi-vulkanizacia"), lang === "en" ? "Mobile Tire Repair 24/7" : lang === "ru" ? "Выездной шиномонтаж 24/7" : "ვულკანიზაცია გამოძახებით 24/7"],
+            [lPath("/servisi/vulkanizacia-24-saati"), lang === "en" ? "24-Hour Tire Shop" : lang === "ru" ? "Шиномонтаж 24 часа" : "24 საათიანი ვულკანიზაცია"],
+            [lPath("/servisi/elektromobilis-servisi-diagnostika"), lang === "en" ? "EV & Tesla Service" : lang === "ru" ? "Ремонт электромобилей и Tesla" : "ელექტრომობილების სერვისი"],
+            [lPath("/fuel-importers"), lang === "en" ? "Live Fuel Prices" : lang === "ru" ? "Цены на топливо сегодня" : "საწვავის ფასები დღეს"],
+            [lPath("/fuel-prices/lpg"), lang === "en" ? "LPG Gas Price" : lang === "ru" ? "Цена на газ LPG" : "თხევადი გაზის ფასი"],
+          ].map(([href, label]) => (
+            <Link key={href} to={href} className="rounded-full border bg-background px-3 py-1.5 font-medium text-foreground hover:border-primary hover:text-primary transition">
+              {label}
+            </Link>
+          ))}
+        </div>
+      </section>
+
       {/* Per-tab SEO content block — scrolls into view below the full
           viewport map. Distinct copy per /map/{tab} URL so Google doesn't
           dedupe the 5 sub-routes as the same page. */}

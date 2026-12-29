@@ -371,6 +371,13 @@ async function main() {
         await page.waitForSelector('[data-location-ready="true"]', { timeout: 20000 });
       }
 
+      if (/^\/(?:(?:en|ru)\/)?(?:fuel-importers|fuel-prices\/)/.test(route)) {
+        await page.waitForFunction(
+          () => Boolean(window.__fixupFuelSnapshotCapture?.data?.some((c) => c.fuelPrices?.length)),
+          { timeout: 15000 },
+        );
+      }
+
       // Wait until react-helmet has flushed the REAL <head> — i.e. the title is
       // no longer the loading placeholder AND a canonical link exists. Data-heavy
       // pages (service detail) render the body (H1) before the head settles, so
