@@ -74,6 +74,100 @@ export type ServiceFilters = {
   sortBy?: ServiceSortOption;
 };
 
+export const SERVICE_FIELDS = `
+  id, name, slug, description, price_from, price_to, estimated_hours,
+  city, district, address, latitude, longitude, car_brands, vehicle_models,
+  on_site_service, accepts_card_payment, accepts_cash_payment, rating,
+  review_count, photos, category_id, mechanic_id, vip_status, vip_until,
+  is_vip_active, created_at, service_categories(id, name),
+  mechanic:profiles!fk_mechanic_services_profiles(
+    id, first_name, last_name, phone, mechanic_profiles(display_id, rating)
+  )
+`;
+
+type CardProfile = { id: string; first_name: string; last_name: string; phone: string;
+  mechanic_profiles: { display_id: number; rating: number } };
+type CardRow = Omit<ServiceType, "mechanic" | "category" | "vehicle_models"> & {
+  mechanic_id: string;
+  mechanic: CardProfile | CardProfile[] | null;
+  service_categories: ServiceCategory | ServiceCategory[] | null;
+  vehicle_models?: unknown;
+};
+
+export function serviceCards(rows: CardRow[]): ServiceType[] {
+  const transformedServices: ServiceType[] = rows.map((service) => {
+    // A left embedded relation preserves services even when a profile is hidden by RLS.
+    const mechanic = Array.isArray(service.mechanic)
+      ? service.mechanic[0]
+      : service.mechanic;
+    const mechanicProfile = Array.isArray(mechanic?.mechanic_profiles)
+      ? mechanic.mechanic_profiles[0]
+      : mechanic?.mechanic_profiles;
+
+    const category = Array.isArray(service.service_categories)
+      ? service.service_categories[0]
+      : service.service_categories;
+
+    return {
+      id: service.id,
+      name: service.name || "უცნობი სერვისი",
+      slug: service.slug,
+      description: service.description,
+      price_from: service.price_from,
+      price_to: service.price_to,
+      estimated_hours: service.estimated_hours,
+      city: service.city,
+      district: service.district,
+      address: service.address,
+      latitude: service.latitude,
+      longitude: service.longitude,
+      vehicle_models: normalizeModels(service.vehicle_models),
+      car_brands: service.car_brands,
+      on_site_service: service.on_site_service || false,
+      accepts_card_payment: service.accepts_card_payment || false,
+      accepts_cash_payment: service.accepts_cash_payment ?? true,
+      rating: service.rating,
+      review_count: service.review_count,
+      photos: service.photos || [],
+      vip_status: service.vip_status || null,
+      vip_until: service.vip_until || null,
+      is_vip_active: service.is_vip_active || false,
+      created_at: service.created_at,
+      category: category ? {
+        id: category.id,
+        name: category.name
+      } : null,
+      mechanic: {
+        id: mechanic?.id || service.mechanic_id || "",
+        display_id: mechanicProfile?.display_id || undefined,
+        first_name: mechanic?.first_name || "",
+        last_name: mechanic?.last_name || "",
+        rating: mechanicProfile?.rating || null,
+        phone: mechanic?.phone || null,
+        phone_number: mechanic?.phone || null,
+      }
+    };
+  });
+
+  // Check for expired VIP on client-side
+  return transformedServices.map(service => {
+    if (service.vip_until && service.is_vip_active) {
+      const expirationDate = new Date(service.vip_until);
+      const now = new Date();
+
+      if (expirationDate < now) {
+        // VIP expired - mark as inactive
+        return {
+          ...service,
+          is_vip_active: false,
+        };
+      }
+    }
+
+    return service;
+  });
+}
+
 const PAGE_SIZE = 24;
 
 // Chosen sort → (column, ascending). VIP tier always ranks above these.
@@ -87,7 +181,7 @@ const SORT_MAP: Record<ServiceSortOption, [string, boolean]> = {
   popular: ["review_count", false],
 };
 
-export const useServices = (initial?: { services: ServiceType[]; totalCount: number; hasMore: boolean } | null) => {
+export const useServices = (initial?: { services: ServiceType[]; totalCount: number; hasMore: boolean } | null, { inlineError = false } = {}) => {
   const resume = useCatalogueResume();
   const [services, setServices] = useCatalogueState<ServiceType[]>(initial?.services ?? [], "services");
   const [categories, setCategories] = useCatalogueState<ServiceCategory[]>([], "categories");
@@ -99,7 +193,9 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
   const [hasMore, setHasMore] = useCatalogueState(initial?.hasMore ?? false, "hasMore");
 
   const serviceRequest = useRef(0);
-  const [savedFilterSignature, setSavedFilterSignature] = useCatalogueState<string | null>(null, "serviceFilters");
+  const [submitted, setSubmitted] = useCatalogueState<ServiceFilters | null>(null, "serviceFilters");
+  const [pageIndex, setPageIndex] = useCatalogueState(0, "page");
+  const [loadFailed, setLoadFailed] = useCatalogueState(false, "loadFailed");
 
   const fetchInitialData = async () => {
     console.log("🔄 Fetching initial data...");
@@ -119,7 +215,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
         })(),
       ]);
 
-    } catch (error: any) {
+    } catch (error) {
       console.error("❌ Error fetching initial data:", error);
       toast.error("მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
     }
@@ -139,13 +235,13 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
         console.error("❌ Districts error:", error);
         return;
       }
-      
+
       const uniqueDistricts = Array.from(
         new Set(data?.map(s => s.district).filter(Boolean) as string[])
       ).sort();
       console.log("✅ Districts fetched:", uniqueDistricts);
       setDistricts(uniqueDistricts);
-    } catch (error: any) {
+    } catch (error) {
       console.error("❌ Error fetching districts:", error);
     }
   };
@@ -161,12 +257,13 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
     page = 0,
     options?: { all?: boolean; withCoordinates?: boolean; background?: boolean },
   ) => {
-    const signature = JSON.stringify(filters);
-    if (page === 0 && resume.current && savedFilterSignature === signature) { resume.current = false; return; }
+    if (page === 0 && resume.current && !loadFailed && JSON.stringify(submitted) === JSON.stringify(filters)) { resume.current = false; return; }
     resume.current = false;
-    setSavedFilterSignature(signature);
+
     const request = ++serviceRequest.current;
     if (page === 0) {
+      setSubmitted(filters);
+      setLoadFailed(false);
       if (!options?.background) setLoading(true);
       setLoadingMore(false);
     } else setLoadingMore(true);
@@ -189,42 +286,11 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       // applied), we fall back to is_vip_active ordering so the page never
       // breaks — see the retry below.
       const build = (useRank: boolean, inventoryOffset?: number, ids?: number[]) => {
-        let q = (supabase as any)
+        let q = supabase
           .from("mechanic_services")
           .select(
-            (inventoryOffset !== undefined ? "id,mechanic_id,is_vip_active,vip_status,vip_until" : `
-            id,
-            name,
-            slug,
-            description,
-            price_from,
-            price_to,
-            estimated_hours,
-            city,
-            district,
-            address,
-            latitude,
-            longitude,
-            car_brands,
-            vehicle_models,
-            on_site_service,
-            accepts_card_payment,
-            accepts_cash_payment,
-            rating,
-            review_count,
-            photos,
-            category_id,
-            mechanic_id,
-            vip_status,
-            vip_until,
-            is_vip_active,
-            created_at,
-            service_categories(id, name),
-            mechanic:profiles!fk_mechanic_services_profiles(
-              id, first_name, last_name, phone, mechanic_profiles(display_id, rating)
-            )
-          `) + searchProfile,
-            { count: "exact" },
+            (inventoryOffset !== undefined ? "id,mechanic_id,is_vip_active,vip_status,vip_until" : SERVICE_FIELDS) + searchProfile,
+            inventoryOffset !== undefined || ids ? {} : { count: "exact" },
           )
           .eq("is_active", true);
 
@@ -323,7 +389,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       if (request !== serviceRequest.current) return;
       if (servicesError) throw servicesError;
 
-      const rows = (servicesData ?? []) as any[];
+      const rows = (servicesData ?? []) as CardRow[];
       if (pageIds) {
         const positions = new Map(pageIds.map((id, index) => [id, index]));
         rows.sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
@@ -340,88 +406,28 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       }
 
       // Transform the data
-      let transformedServices: ServiceType[] = rows.map((service) => {
-        // A left embedded relation preserves services even when a profile is hidden by RLS.
-        const mechanic = Array.isArray(service.mechanic)
-          ? service.mechanic[0]
-          : service.mechanic;
-        const mechanicProfile = Array.isArray(mechanic?.mechanic_profiles) 
-          ? mechanic.mechanic_profiles[0] 
-          : mechanic?.mechanic_profiles;
+      const transformedServices = serviceCards(rows);
 
-        const category = Array.isArray(service.service_categories) 
-          ? service.service_categories[0] 
-          : service.service_categories;
-
-        return {
-          id: service.id,
-          name: service.name || "უცნობი სერვისი",
-          slug: service.slug,
-          description: service.description,
-          price_from: service.price_from,
-          price_to: service.price_to,
-          estimated_hours: service.estimated_hours,
-          city: service.city,
-          district: service.district,
-          address: service.address,
-          latitude: service.latitude,
-          longitude: service.longitude,
-          vehicle_models: normalizeModels(service.vehicle_models),
-          car_brands: service.car_brands,
-          on_site_service: service.on_site_service || false,
-          accepts_card_payment: service.accepts_card_payment || false,
-          accepts_cash_payment: service.accepts_cash_payment || true,
-          rating: service.rating,
-          review_count: service.review_count,
-          photos: service.photos || [],
-          vip_status: (service as any).vip_status || null,
-          vip_until: (service as any).vip_until || null,
-          is_vip_active: (service as any).is_vip_active || false,
-          created_at: service.created_at,
-          category: category ? {
-            id: category.id,
-            name: category.name
-          } : null,
-          mechanic: {
-            id: mechanic?.id || service.mechanic_id || "",
-            display_id: mechanicProfile?.display_id || undefined,
-            first_name: mechanic?.first_name || "",
-            last_name: mechanic?.last_name || "",
-            rating: mechanicProfile?.rating || null,
-            phone: mechanic?.phone || null,
-            phone_number: mechanic?.phone || null,
-          }
-        };
-      });
-
-      // Check for expired VIP on client-side
-      transformedServices = transformedServices.map(service => {
-        if (service.vip_until && service.is_vip_active) {
-          const expirationDate = new Date(service.vip_until);
-          const now = new Date();
-          
-          if (expirationDate < now) {
-            // VIP expired - mark as inactive
-            return {
-              ...service,
-              is_vip_active: false,
-            };
-          }
-        }
-        
-        return service;
-      });
-
+      // Advance only after success. A failed append must retry the same page,
+      // using the submitted filters even if the search box has since changed.
+      setPageIndex(page);
       setTotalCount(count ?? 0);
-      setHasMore(from + rows.length < (count ?? 0));
+      setHasMore(!fetchAll && from + (pageIds?.length ?? rows.length) < (count ?? 0));
       setServices((prev) =>
         page === 0 ? transformedServices : [...prev, ...transformedServices],
       );
-    } catch (error: any) {
+    } catch (error) {
       if (request !== serviceRequest.current) return;
       console.error("Error fetching services:", error);
-      toast.error("სერვისების ჩატვირთვისას შეცდომა დაფიქსირდა");
-      if (page === 0 && !options?.background) setServices([]);
+      if (page === 0 && !options?.background) {
+        setServices([]);
+        setTotalCount(0);
+        setHasMore(false);
+        setLoadFailed(true);
+      }
+      if (!inlineError || page > 0 || options?.background) {
+        toast.error("სერვისების ჩატვირთვისას შეცდომა დაფიქსირდა");
+      }
     } finally {
       if (request === serviceRequest.current) {
         setLoading(false);
@@ -437,6 +443,11 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
     districts,
     loading,
     loadingMore,
+    loadFailed,
+    retryServices: () => { if (submitted && !loading) void fetchServices(submitted); },
+    loadMoreServices: () => {
+      if (submitted && hasMore && !loading && !loadingMore) void fetchServices(submitted, pageIndex + 1);
+    },
     totalCount,
     hasMore,
     fetchInitialData,

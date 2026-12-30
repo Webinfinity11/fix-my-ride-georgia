@@ -49,7 +49,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
     const typeColor = getChargerColor(charger.type);
 
     return (
-      <div className="absolute bottom-20 left-3 right-3 z-50 animate-in slide-in-from-bottom-4 duration-300">
+      <div className="absolute bottom-4 left-3 right-3 z-[510] animate-in slide-in-from-bottom-4 duration-300">
         <Card className="shadow-xl border-2">
           <CardContent className="p-3">
             <div className="flex items-start gap-3">
@@ -73,7 +73,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6 shrink-0 -mt-1 -mr-1"
-                    onClick={onClose}
+                    aria-label={lang === "en" ? "Close" : lang === "ru" ? "Закрыть" : "დახურვა"} onClick={onClose}
                   >
                     <X className="w-4 h-4" />
                   </Button>
@@ -129,7 +129,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
       .map(([type]) => type);
 
     return (
-      <div className="absolute bottom-20 left-3 right-3 z-50 animate-in slide-in-from-bottom-4 duration-300">
+      <div className="absolute bottom-4 left-3 right-3 z-[510] animate-in slide-in-from-bottom-4 duration-300">
         <Card className="shadow-xl border-2">
           <CardContent className="p-3">
             <div className="flex items-start gap-3">
@@ -153,7 +153,7 @@ export const MapPreviewCard = ({ charger, station, onClose, onNavigate }: MapPre
                     variant="ghost"
                     size="icon"
                     className="h-6 w-6 shrink-0 -mt-1 -mr-1"
-                    onClick={onClose}
+                    aria-label={lang === "en" ? "Close" : lang === "ru" ? "Закрыть" : "დახურვა"} onClick={onClose}
                   >
                     <X className="w-4 h-4" />
                   </Button>

@@ -13,9 +13,11 @@ import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
+import { createContext, fetchPublicData, loadCopyModules } from './write-ka-seo-shells.mjs';
 import { computeMultilingualBasePaths } from './update-i18n-sitemap.mjs';
 
 const root = new URL('../', import.meta.url);
+const copy = await loadCopyModules();
 const distDir = new URL('../dist/', import.meta.url);
 
 function esc(str) {
@@ -77,19 +79,6 @@ async function loadI18nModules() {
   const serviceTranslations = existsSync(new URL('src/data/service-translations.json', root))
     ? JSON.parse(await readFile(new URL('src/data/service-translations.json', root), 'utf8'))
     : {};
-  const serviceSitemapXml = existsSync(new URL('public/service-sitemap.xml', root))
-    ? await readFile(new URL('public/service-sitemap.xml', root), 'utf8')
-    : '';
-  const allServicePaths = [...serviceSitemapXml.matchAll(/<loc>([^<]+)<\/loc>/g)]
-    .map((m) => {
-      try {
-        return new URL(m[1].trim()).pathname.replace(/\/+$/, '');
-      } catch {
-        return null;
-      }
-    })
-    .filter((p) => p && /^\/service\/\d+/.test(p));
-
   return {
     translations: transMod.exports,
     solutions: solDataMod.exports.SEO_SOLUTIONS || [],
@@ -99,7 +88,6 @@ async function loadI18nModules() {
     brandsBySlug: new Map(brands.map((b) => [b.slug, b])),
     fuelCompaniesBySlug: new Map(fuelCompanies.map((c) => [c.slug, c])),
     serviceTranslations,
-    allServicePaths,
   };
 }
 
@@ -158,81 +146,29 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
   if (serviceMatch) {
     const [, idStr, rawSlug = ''] = serviceMatch;
     const tr = (ctx.serviceTranslations || {})[idStr];
-    const fallbackName = rawSlug ? rawSlug.replace(/-/g, ' ') : `Auto Service #${idStr}`;
-    const serviceName =
-      lang === 'en'
-        ? tr?.name_en || fallbackName
-        : tr?.name_ru || fallbackName;
-    const serviceDesc =
-      lang === 'en'
-        ? tr?.description_en || ''
-        : tr?.description_ru || '';
-    crumbs.push({ name: ui.services, url: `https://fixup.ge${prefix}/services` }, { name: serviceName, url: canonical });
-
-    // Pick 6 deterministic neighboring translated services for dense crawlable mesh (prevents orphan/Crawled-not-indexed pages)
-    const svcList = ctx.allServicePaths || [];
-    const curIdx = svcList.indexOf(basePath);
-    const neighborPaths = [];
-    if (svcList.length > 0) {
-      const start = curIdx >= 0 ? curIdx + 1 : Number(idStr) % svcList.length;
-      for (let step = 0; step < Math.min(6, svcList.length - 1); step++) {
-        const np = svcList[(start + step) % svcList.length];
-        if (np && np !== basePath) neighborPaths.push(np);
-      }
+    const service = ctx.catalogue?.servicesById.get(Number(idStr));
+    const fallback = { id: Number(idStr), name: rawSlug.replace(/-/g, ' ') || `FixUp #${idStr}` };
+    const meta = copy.listingSeo(service ?? fallback, lang, tr);
+    crumbs.push({ name: ui.services, url: `https://fixup.ge${prefix}/services` });
+    if (service?.category) {
+      const slug = copy.createCategorySlug(service.category.name);
+      crumbs.push({ name: meta.category, url: `https://fixup.ge${prefix}/category/${slug}` });
     }
-    const relatedLinks = neighborPaths.map((np) => {
-      const nId = np.match(/^\/service\/(\d+)/)?.[1] || '';
-      const nTr = (ctx.serviceTranslations || {})[nId];
-      const nTitle =
-        lang === 'en'
-          ? nTr?.name_en || `Auto Service #${nId}`
-          : nTr?.name_ru || `Автосервис #${nId}`;
-      return [`${prefix}${np}`, nTitle];
-    });
+    crumbs.push({ name: meta.name, url: canonical });
 
-    const faqs =
-      lang === 'en'
-        ? [
-            {
-              question: `How do I book or ask the price for "${serviceName}"?`,
-              answer: `Open this listing on FixUp.ge to call the mechanic directly or phone FixUp's English-friendly hotline at +995 574 04 79 94 for free appointment assistance.`,
-            },
-            {
-              question: `Is 24/7 towing available to this workshop if my car won't start?`,
-              answer: `Yes — FixUp operates 24/7 flatbed and crane tow trucks across Georgia (from 50 GEL) that deliver your vehicle straight to the workshop.`,
-            },
-          ]
-        : [
-            {
-              question: `Как уточнить стоимость и записаться на «${serviceName}»?`,
-              answer: `Откройте карточку услуги на FixUp.ge для прямого звонка мастеру или позвоните на горячую линию FixUp +995 574 04 79 94 для бесплатной записи.`,
-            },
-            {
-              question: `Можно ли вызвать эвакуатор 24/7 сразу до этого автосервиса?`,
-              answer: `Да, служба эвакуации FixUp работает 24/7 (от 50 ₾) и доставит автомобиль прямо к мастеру.`,
-            },
-          ];
+    const relatedLinks = service ? ctx.catalogue.services
+      .filter(other => other.id !== service.id && other.category_id === service.category_id && ctx.servicePaths.has(other.path))
+      .sort((a, b) => Number(b.city === service.city) - Number(a.city === service.city))
+      .slice(0, 6)
+      .map(other => {
+        const related = copy.listingSeo(other, lang, ctx.serviceTranslations[other.id]);
+        return [prefix + other.path, [related.name, related.label].filter(Boolean).join(' — ')];
+      }) : [];
 
     return {
-      route,
-      canonical,
-      title:
-        lang === 'en'
-          ? `${serviceName} — Verified Auto Service in Georgia | FixUp`
-          : `${serviceName} — проверенный автосервис в Грузии | FixUp`,
-      h1: serviceName,
-      description:
-        lang === 'en'
-          ? (serviceDesc
-              ? `${serviceDesc.slice(0, 150)} Book or call on FixUp.ge (+995 574 04 79 94).`
-              : `${serviceName} — verified automotive repair service on FixUp.ge. Compare GEL prices, location, reviews, and call directly (+995 574 04 79 94).`)
-          : (serviceDesc
-              ? `${serviceDesc.slice(0, 150)} Контакты мастера и запись на FixUp.ge (+995 574 04 79 94).`
-              : `${serviceName} — проверенный автосервис на платформе FixUp.ge. Цены, контакты мастера, отзывы и бесплатный подбор (+995 574 04 79 94).`),
-      fullDescription: serviceDesc,
-      faqs,
-      relatedLinks,
-      crumbs,
+      route, canonical, title: meta.title, h1: meta.name, description: meta.description,
+      fullDescription: meta.body ? [meta.label, meta.body].filter(Boolean).join(' — ') : meta.description,
+      relatedLinks, crumbs,
     };
   }
 
@@ -294,17 +230,9 @@ export function buildLocalizedRouteMeta(basePath, lang, ctx) {
       { name: catName, url: canonical },
     );
     return {
-      route,
-      canonical,
-      title:
-        lang === 'en'
-          ? `${catName} in Tbilisi & Georgia — Verified Mechanics | FixUp`
-          : `${catName} в Тбилиси и Грузии — проверенные автосервисы | FixUp`,
+      route, canonical,
+      ...copy.categoryMeta(catName, 0, lang, catDesc),
       h1: lang === 'en' ? `${catName} in Georgia` : `${catName} в Грузии`,
-      description:
-        lang === 'en'
-          ? `${catName} across Tbilisi, Batumi, Kutaisi & Georgia. ${catDesc} English hotline: +995 574 04 79 94.`
-          : `${catName} в Тбилиси, Батуми, Кутаиси и по всей Грузии. ${catDesc} Тел.: +995 574 04 79 94.`,
       crumbs,
     };
   }
@@ -884,9 +812,9 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
       })();
     </script>
     <title>${esc(meta.title)}</title>
-    <meta name="description" content="${esc(meta.description)}" />
-    <meta name="robots" content="index, follow" />
-    <meta name="language" content="${lang}" />
+    <meta name="description" content="${esc(meta.description)}" data-rh="true" />
+    <meta name="robots" content="index, follow" data-rh="true" />
+    <meta name="language" content="${lang}" data-rh="true" />
     <link rel="canonical" href="${esc(meta.canonical)}" data-rh="true" />
     <link rel="alternate" hreflang="ka-ge" href="${esc(kaUrl)}" data-rh="true" />
     <link rel="alternate" hreflang="en" href="${esc(enUrl)}" data-rh="true" />
@@ -896,18 +824,18 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
     <meta property="og:description" content="${esc(meta.description)}" data-rh="true" />
     <meta property="og:type" content="website" data-rh="true" />
     <meta property="og:url" content="${esc(meta.canonical)}" data-rh="true" />
-    <meta property="og:image" content="https://fixup.ge/fixup-og-image.jpg" />
-    <meta property="og:site_name" content="FixUp.ge" />
-    <meta property="og:locale" content="${ogLocale}" />
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="${esc(meta.title)}" />
-    <meta name="twitter:description" content="${esc(meta.description)}" />
-    <meta name="twitter:image" content="https://fixup.ge/fixup-og-image.jpg" />
+    <meta property="og:image" content="https://fixup.ge/fixup-og-image.jpg" data-rh="true" />
+    <meta property="og:site_name" content="FixUp.ge" data-rh="true" />
+    <meta property="og:locale" content="${ogLocale}" data-rh="true" />
+    <meta name="twitter:card" content="summary_large_image" data-rh="true" />
+    <meta name="twitter:title" content="${esc(meta.title)}" data-rh="true" />
+    <meta name="twitter:description" content="${esc(meta.description)}" data-rh="true" />
+    <meta name="twitter:image" content="https://fixup.ge/fixup-og-image.jpg" data-rh="true" />
     <link rel="icon" type="image/png" href="/icons/service-pin.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/icons/service-pin.png" />
     <link rel="preconnect" href="https://kwozniwtygkdoagjegom.supabase.co" crossorigin>
-    <script type="application/ld+json">${breadcrumbSchema}</script>
-    ${faqSchema ? `<script type="application/ld+json">${faqSchema}</script>` : ''}
+    <script type="application/ld+json" data-rh="true">${breadcrumbSchema.replace(/</g, '\\u003c')}</script>
+    ${faqSchema ? `<script type="application/ld+json" data-rh="true">${faqSchema.replace(/</g, '\\u003c')}</script>` : ''}
     ${assets.headAssets}
     <script id="vite-plugin-pwa:register-sw" src="/registerSW.js?v=public-documents-20261013" defer></script>
   </head>
@@ -1006,7 +934,7 @@ export function renderStaticI18nHtml(meta, basePath, lang, assets) {
 `;
 }
 
-export async function writeAllI18nSeoShells({ distRoot = distDir } = {}) {
+export async function writeAllI18nSeoShells({ distRoot = distDir, data } = {}) {
   const indexHtmlPath = new URL('index.html', distRoot);
   if (!existsSync(indexHtmlPath)) {
     throw new Error('dist/index.html not found — run vite build before write-i18n-seo-shells.mjs');
@@ -1015,6 +943,8 @@ export async function writeAllI18nSeoShells({ distRoot = distDir } = {}) {
   const assets = extractDistAssets(distHtml);
   const ctx = await loadI18nModules();
   const basePaths = await computeMultilingualBasePaths();
+  ctx.catalogue = createContext(copy, data ?? await fetchPublicData(), { cities: ctx.cities });
+  ctx.servicePaths = new Set(basePaths.filter(path => path.startsWith('/service/')));
 
   let written = 0;
   let skippedPrerendered = 0;

@@ -33,7 +33,6 @@ const Header = () => {
     }
   };
 
-  // Saved services (guest-friendly, localStorage).
   const savedLink = (visibility: string) => (
     <Link
       to="/saved"

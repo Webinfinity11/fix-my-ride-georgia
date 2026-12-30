@@ -40,10 +40,9 @@ const RegisterForm = () => {
     e.preventDefault();
 
     try {
-      console.log('🚀 Starting registration process for:', formType);
 
       // Register the user
-      const { data, error } = await signUp(
+      const { needsConfirmation, error } = await signUp(
         formData.email,
         formData.password,
         {
@@ -53,28 +52,28 @@ const RegisterForm = () => {
       );
 
       if (error) {
-        console.error('❌ Registration error:', error);
         toast.error(`რეგისტრაცია ვერ მოხერხდა: ${error.message}`);
         return;
       }
 
-      console.log('✅ User registration successful:', data?.user?.id);
+      if (needsConfirmation) {
+        toast.success("რეგისტრაციის დასასრულებლად შეამოწმეთ ელფოსტა და დაადასტურეთ ანგარიში.");
+        navigate("/login", { replace: true });
+        return;
+      }
 
       // Show success message
       toast.success(`${formType === 'mechanic' ? 'ხელოსანი' : 'მომხმარებელი'} წარმატებით დარეგისტრირდა!`);
 
       // Redirect based on user type - user should stay logged in
       if (formType === 'mechanic') {
-        console.log('🔄 Redirecting mechanic to dashboard services page');
         navigate('/dashboard/services');
       } else {
-        console.log('🔄 Redirecting customer to home page');
         navigate('/');
       }
 
-    } catch (error: any) {
-      console.error('❌ Unexpected registration error:', error);
-      toast.error(`რეგისტრაცია ვერ მოხერხდა: ${error.message}`);
+    } catch {
+      toast.error("რეგისტრაცია ვერ მოხერხდა. სცადეთ ხელახლა.");
     }
   };
 

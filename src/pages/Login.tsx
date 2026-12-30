@@ -19,14 +19,13 @@ const Login = () => {
   const [form, setForm] = useState({
     email: '',
     password: '',
-    rememberMe: false,
   });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
+    const { name, value } = e.target;
     setForm(prev => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value
+      [name]: value
     }));
   };
 
@@ -78,6 +77,7 @@ const Login = () => {
                   <Input
                     id="email"
                     name="email"
+                    autoComplete="email"
                     type="email"
                     placeholder="email@example.com"
                     required
@@ -101,19 +101,6 @@ const Login = () => {
                     value={form.password}
                     onChange={handleChange}
                   />
-                </div>
-                <div className="flex items-center">
-                  <input
-                    id="rememberMe"
-                    name="rememberMe"
-                    type="checkbox"
-                    className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary-light"
-                    checked={form.rememberMe}
-                    onChange={handleChange}
-                  />
-                  <Label htmlFor="rememberMe" className="ml-2 text-sm cursor-pointer">
-                    დამიმახსოვრე
-                  </Label>
                 </div>
               </div>
 

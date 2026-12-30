@@ -1,3 +1,4 @@
+import CatalogueLoadError from "@/components/services/CatalogueLoadError";
 import { rememberCall } from "@/lib/reviewPrompt";
 import { normalizeModels, modelPath } from '@/utils/serviceModels';
 import { BRAND_PAGES } from '@/utils/carBrands';
@@ -52,7 +53,8 @@ import { useSEOData } from "@/hooks/useSEOData";
 import SEOHead from "@/components/seo/SEOHead";
 import { ServiceSchema, BreadcrumbSchema, ProductSchema, FAQSchema, VideoSchema } from "@/components/seo/StructuredData";
 import { generateServiceOGImage } from "@/utils/ogImageGenerator";
-import { generateSEOTitle, generateSEODescription, generateCanonicalURL } from "@/utils/seoUtils";
+import { listingSeo } from "@/utils/listingSeo";
+import { generateCanonicalURL } from "@/utils/seoUtils";
 import { isServiceIndexable } from "@/utils/seoQuality";
 import { ServiceShareButtons } from "@/components/services/ServiceShareButtons";
 import { SaveServiceButton } from "@/components/services/SaveServiceButton";
@@ -83,6 +85,7 @@ const ServiceDetail = () => {
   const aiTrans = useServiceTranslation(service?.id ?? 0, lang);
   const [loading, setLoading] = useState(() => !readServiceSnapshot());
   const serviceRequest = useRef(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   // "?review=1" (from the review prompt) opens the page at the reviews.
   const reviewsAnchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -148,7 +151,9 @@ const ServiceDetail = () => {
 
   const fetchServiceBySlugOrId = async (slugOrId: string) => {
     const request = ++serviceRequest.current;
-    if (!service || !slugOrId.startsWith(`${service.id}-`)) setLoading(true);
+    const sameListing = service && (slugOrId === String(service.id) || slugOrId.startsWith(`${service.id}-`));
+    setLoadFailed(false);
+    if (!sameListing) setLoading(true);
     
     try {
       let serviceData, serviceError;
@@ -175,7 +180,7 @@ const ServiceDetail = () => {
           `)
           .eq("id", serviceId)
           .eq("is_active", true)
-          .single();
+          .maybeSingle();
         
         if (request !== serviceRequest.current) return;
         serviceData = result.data;
@@ -221,16 +226,16 @@ const ServiceDetail = () => {
             const newSlug = `${foundService.id}-${createSlug(foundService.name)}`;
             performRedirect(navigate, lPath(`/service/${newSlug}`), { permanent: true });
             return; // Stop processing to prevent double navigation
-          } else {
-            serviceError = { message: "Service not found" };
           }
         } else {
           serviceError = result.error;
         }
       }
 
-      if (serviceError || !serviceData) {
-        throw new Error("Service not found");
+      if (serviceError) throw serviceError;
+      if (!serviceData) {
+        setService(null);
+        return;
       }
 
       await processServiceData(serviceData);
@@ -238,7 +243,9 @@ const ServiceDetail = () => {
     } catch (error) {
       if (request !== serviceRequest.current) return;
       console.error("Error fetching service:", error);
-      setService(null);
+      // A failed refresh is not proof that a listing has been removed.
+      if (!sameListing) setService(null);
+      setLoadFailed(true);
     } finally {
       if (request === serviceRequest.current) setLoading(false);
     }
@@ -443,6 +450,13 @@ const ServiceDetail = () => {
     );
   }
 
+  const retryNotice = loadFailed && id ? (
+    <div className="container mx-auto px-4">
+      <CatalogueLoadError retry={() => void fetchServiceBySlugOrId(id)} />
+    </div>
+  ) : null;
+  if (!service && retryNotice) return <Layout>{retryNotice}</Layout>;
+
   // Not Found State
   if (!service) {
     return (
@@ -468,18 +482,8 @@ const ServiceDetail = () => {
   const localizedCatName = service.category ? translateCategory(service.category.name) : "";
   const localizedCity = translateCity(service.city);
   const localizedDistrict = translateDistrict(service.district);
-  const displayName =
-    lang === "en"
-      ? aiTrans?.name_en || (localizedCatName ? `${localizedCatName} — ${service.mechanic.first_name}` : service.name)
-      : lang === "ru"
-        ? aiTrans?.name_ru || (localizedCatName ? `${localizedCatName} — ${service.mechanic.first_name}` : service.name)
-        : service.name;
-  const displayDescription =
-    lang === "en"
-      ? aiTrans?.description_en ?? ""
-      : lang === "ru"
-        ? aiTrans?.description_ru ?? ""
-        : service.description ?? "";
+  const { name: displayName, body: displayDescription, title: pageTitle, description: pageDescription } =
+    listingSeo(service, lang, aiTrans, seoData);
 
   // SEO metadata
   const baseCanonical = generateCanonicalURL('service', {
@@ -488,34 +492,6 @@ const ServiceDetail = () => {
   });
   const canonicalPath = new URL(baseCanonical).pathname;
   const canonicalUrl = lang === "ka" ? baseCanonical : `https://fixup.ge${lPath(canonicalPath)}`;
-
-  const pageTitle =
-    lang === "en"
-      ? `${displayName}${localizedCity ? ` in ${localizedCity}` : ""} — ${service.mechanic.first_name} ${service.mechanic.last_name} | FixUp`
-      : lang === "ru"
-        ? `${displayName}${localizedCity ? ` (${localizedCity})` : ""} — ${service.mechanic.first_name} ${service.mechanic.last_name} | FixUp`
-        : seoData?.meta_title || generateSEOTitle('service', {
-            name: service.name,
-            city: service.city,
-            mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` }
-          });
-
-  const pageDescription =
-    lang === "en"
-      ? (displayDescription
-          ? `${displayDescription.slice(0, 145)} Book or call ${service.mechanic.first_name} on FixUp.ge.`
-          : `${displayName}${localizedCity ? ` in ${localizedCity}` : ""} by verified specialist ${service.mechanic.first_name} ${service.mechanic.last_name} on FixUp.ge.`)
-      : lang === "ru"
-        ? (displayDescription
-            ? `${displayDescription.slice(0, 145)} Контакты и запись к мастеру на FixUp.ge.`
-            : `${displayName}${localizedCity ? ` (${localizedCity})` : ""} — мастер ${service.mechanic.first_name} ${service.mechanic.last_name} на платформе FixUp.ge.`)
-        : seoData?.meta_description || generateSEODescription('service', {
-            name: service.name,
-            city: service.city,
-            mechanic: { name: `${service.mechanic.first_name} ${service.mechanic.last_name}` },
-            rating: service.rating,
-            description: service.description
-          });
 
   // Thin listings (no description AND no photo, or missing category) render
   // noindex,follow so they don't dilute the sitemap. Keep in sync with the
@@ -927,6 +903,7 @@ const ServiceDetail = () => {
         return (
         <div data-service-page-id={service.id} className="font-sans bg-ink-50 text-ink-900 antialiased pb-[88px] lg:pb-0">
 
+          {retryNotice}
           {/* ═════════ HERO ═════════ */}
           <section className="relative bg-white overflow-hidden">
             <div className="absolute inset-0 pointer-events-none">
@@ -1102,10 +1079,10 @@ const ServiceDetail = () => {
                       : lang === "en"
                         ? (displayDescription && displayDescription.trim().length >= 30
                             ? displayDescription
-                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — verified auto service located in ${locationText}. Specialist: ${mechName}. Brands serviced: ${carText}. Payment: ${paymentText}.${service.on_site_service ? " Mobile on-site service is also available." : ""} Need English assistance? Call the mechanic directly or contact FixUp's concierge at +995 574 04 79 94.`)
+                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — auto service in ${locationText}. Specialist: ${mechName}. Brands serviced: ${carText}. Payment: ${paymentText}.${service.on_site_service ? " Mobile on-site service is also available." : ""} Need English assistance? Call the mechanic directly or contact FixUp's concierge at +995 574 04 79 94.`)
                         : (displayDescription && displayDescription.trim().length >= 30
                             ? displayDescription
-                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — проверенный автосервис (${locationText}). Мастер: ${mechName}. Марки авто: ${carText}. Оплата: ${paymentText}.${service.on_site_service ? " Доступен выезд мастера на место." : ""} Для записи свяжитесь напрямую или позвоните на горячую линию FixUp: +995 574 04 79 94.`)}
+                            : `${displayDescription ? `${displayDescription.trim()}\n\n` : ""}${displayName}${localizedCatName ? ` (${localizedCatName})` : ""} — автосервис (${locationText}). Мастер: ${mechName}. Марки авто: ${carText}. Оплата: ${paymentText}.${service.on_site_service ? " Доступен выезд мастера на место." : ""} Для записи свяжитесь напрямую или позвоните на горячую линию FixUp: +995 574 04 79 94.`)}
                   </p>
                 </div>
 

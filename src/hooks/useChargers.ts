@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChargerLocation } from "@/types/charger";
 
+const emptyRows: ChargerLocation[] = [];
+
 interface GeoJSONFeature {
   type: 'Feature';
   properties: {
@@ -64,7 +66,7 @@ export const useChargers = (enabled = true) => {
     queryKey: ['chargers'],
     queryFn: fetchChargers,
     initialData: readChargersSnapshot,
-    initialDataUpdatedAt: 0,
+    // Packaged with this build, like the GeoJSON itself.
     staleTime: 1000 * 60 * 60, // 1 hour - static data
     gcTime: 1000 * 60 * 60 * 24, // 24 hours cache
   });
@@ -73,9 +75,10 @@ export const useChargers = (enabled = true) => {
     if (window.__fixupPrerenderCapture && query.data?.length) window.__fixupChargerSnapshotCapture = query.data;
   }, [query.data]);
   return {
-    chargers: query.data || [],
+    chargers: query.data ?? emptyRows,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
     hasData: query.data !== undefined,
   };
 };

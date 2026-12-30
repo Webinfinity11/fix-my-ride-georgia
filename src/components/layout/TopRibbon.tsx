@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+import { fuelTier } from "@/lib/fuelTypes";
 import { Link } from "react-router-dom";
 import { Megaphone } from "lucide-react";
 import { useFuelImporters } from "@/hooks/useFuelImporters";
@@ -17,7 +19,6 @@ const PulseDot = () => (
   </span>
 );
 
-const PREMIUM_MATCH = /პრემიუმ|premium|სუპერ|super/i;
 const LANG_OPTIONS: { code: SiteLang; label: string; title: string }[] = [
   { code: "ka", label: "GE", title: "Georgian (ქართული)" },
   { code: "en", label: "EN", title: "English" },
@@ -27,10 +28,14 @@ const LANG_OPTIONS: { code: SiteLang; label: string; title: string }[] = [
 const TopRibbon = () => {
   const { lang, t, lPath, switchLangPath } = useLanguage();
   const { data: importers = [] } = useFuelImporters({ english: true });
+  // The prerender browser may have cached prices that a visitor lacks (or vice
+  // versa). Keep the initial markup identical until hydration has committed.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const premium = importers
     .map((imp) => {
       const m = (imp.fuelPrices ?? []).filter(
-        (f) => typeof f.price === "number" && PREMIUM_MATCH.test(`${f.fuelType} ${f.fuelTypeEnglish ?? ""}`),
+        (f) => Number.isFinite(f.price) && f.price > 0 && fuelTier(`${f.fuelType} ${f.fuelTypeEnglish ?? ""}`) === "premium",
       );
       if (!m.length) return null;
       return { name: imp.name, price: m.reduce((a, b) => (b.price < a.price ? b : a)).price };
@@ -56,7 +61,7 @@ const TopRibbon = () => {
           {t.mobileMechanic}
         </Link>
         <span className="h-3 w-px bg-white/15 shrink-0" />
-        {cheapest && (
+        {mounted && cheapest && (
           <Link to={lPath("/fuel-importers")} className="hidden lg:inline-flex items-center gap-2 font-mono tabular-nums shrink-0 hover:text-white">
             <PulseDot />
             <span className="text-ink-400">{t.todayCheapest}</span>

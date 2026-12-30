@@ -23,11 +23,18 @@ export const SaveServiceButton = ({
   const { lang } = useLanguage();
   const { isSaved, toggleSave, loading } = useSavedServices();
   const saved = isSaved(serviceId);
+  const [saving, setSaving] = React.useState(false);
 
   const handleClick = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    await toggleSave(serviceId);
+    if (saving || loading) return;
+    setSaving(true);
+    try {
+      await toggleSave(serviceId);
+    } finally {
+      setSaving(false);
+    }
   };
 
   const saveLabel = lang === 'en' ? 'Save' : lang === 'ru' ? 'Сохранить' : 'შენახვა';
@@ -44,19 +51,12 @@ export const SaveServiceButton = ({
         ? 'Сохранить сервис'
         : 'სერვისის შენახვა';
 
-  if (loading) {
-    return (
-      <Button variant={variant} size={size} disabled className={className} aria-label={ariaLabel}>
-        <Bookmark className="h-4 w-4" />
-        {showText && size !== 'icon' && <span className="ml-2">{saveLabel}</span>}
-      </Button>
-    );
-  }
-
   return (
     <Button
       variant={variant}
       size={size}
+      type="button"
+      disabled={saving}
       onClick={handleClick}
       aria-label={ariaLabel}
       aria-pressed={saved}

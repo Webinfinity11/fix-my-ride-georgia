@@ -14,7 +14,7 @@ export function stripLangPrefix(pathname: string): string {
 /**
  * Stage 1 multilingual route matcher: returns true for all public hubs and
  * catalogues that ship in Georgian (/...), English (/en/...) and Russian (/ru/...).
- * Individual /service/:id, /mechanic/:id, /blog/:slug, /vacancy/:id and private
+ * Individual services are multilingual. /mechanic/:id, /blog/:slug, /vacancy/:id and private
  * auth/dashboard paths remain single-URL in Stage 1 so hreflang never 404s.
  */
 export function hasMultilingualAlternate(rawPath: string): boolean {

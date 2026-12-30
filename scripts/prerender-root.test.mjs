@@ -28,3 +28,10 @@ test('server rendering cannot erase settled service SEO metadata', () => {
   assert.ok(result.includes('name="robots" content="index, follow"'));
   assert.ok(!result.includes('Loading'));
 });
+
+test('transient catalogue and module errors cannot become public snapshots', () => {
+  const doc = '<link rel="canonical" href="https://fixup.ge/services"><h1>Services</h1>';
+  for (const failure of ['data-catalogue-error="true"', 'id="fixup-update-notice"']) {
+    assert.throws(() => assertRouteDocument(doc + '<div ' + failure + '></div>', '/services'), /Load failure/);
+  }
+});

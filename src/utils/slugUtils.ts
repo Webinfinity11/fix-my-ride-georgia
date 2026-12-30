@@ -1,5 +1,4 @@
 import { getPublicServiceCategories } from "@/lib/serviceMetadata";
-import { supabase } from '@/integrations/supabase/client';
 
 // Georgian to Latin transliteration mapping
 const georgianToLatin: { [key: string]: string } = {
@@ -79,7 +78,7 @@ export function extractServiceId(slugOrId: string): string {
  */
 export function createServiceSlug(id: number, name: string): string {
   const slug = createSlug(name);
-  return `${id}-${slug}` || id.toString();
+  return `${id}-${slug}`;
 }
 
 /**
@@ -121,14 +120,10 @@ export function createCategorySlug(categoryName: string): string {
  * Get category by slug or ID (for backward compatibility)
  */
 export async function getCategoryFromSlug(slug: string) {
-  try {
-    const categories = await getPublicServiceCategories();
-    const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
-    return categories.find(category =>
-      category.id === numericId || createCategorySlug(category.name) === slug
-    ) || null;
-  } catch (error) {
-    console.error("Error in getCategoryFromSlug:", error);
-    return null;
-  }
+  // An unavailable catalogue must not turn a real indexed page into a 404.
+  const categories = await getPublicServiceCategories();
+  const numericId = /^\d+$/.test(slug) ? Number(slug) : null;
+  return categories.find(category =>
+    category.id === numericId || createCategorySlug(category.name) === slug
+  ) || null;
 }

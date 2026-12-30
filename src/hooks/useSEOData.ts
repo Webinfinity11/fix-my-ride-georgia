@@ -17,6 +17,8 @@ export const useSEOData = (pageType: string, pageId: string) => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    const controller = new AbortController();
+    setLoading(Boolean(pageType && pageId));
     const fetchSEOData = async () => {
       if (!pageType || !pageId) {
         setLoading(false);
@@ -29,23 +31,27 @@ export const useSEOData = (pageType: string, pageId: string) => {
           .select('*')
           .eq('page_type', pageType)
           .eq('page_id', pageId)
+          .abortSignal(controller.signal)
           .maybeSingle();
 
         if (error) {
           throw error;
         }
 
-        setSeoData(data);
+        if (!controller.signal.aborted) setSeoData(data);
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error('Error fetching SEO data:', error);
         setSeoData(null);
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false);
       }
     };
 
-    fetchSEOData();
+    void fetchSEOData();
+    return () => controller.abort();
   }, [pageType, pageId]);
 
-  return { seoData, loading };
+  const current = seoData?.page_type === pageType && seoData.page_id === pageId;
+  return { seoData: current ? seoData : null, loading };
 };

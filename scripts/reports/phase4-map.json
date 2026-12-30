@@ -1,0 +1,188 @@
+{
+  "/map": {
+    "after": {
+      "bytes": 352091,
+      "gzip": 57381,
+      "elements": 1703,
+      "links": 494,
+      "width375": {
+        "ms": [
+          331,
+          359,
+          625
+        ],
+        "median": 359,
+        "nodes": 1378,
+        "pins": 55,
+        "cards": 0,
+        "overflow": 0
+      },
+      "width1280": {
+        "ms": [
+          586,
+          534,
+          500
+        ],
+        "median": 534,
+        "nodes": 1887,
+        "pins": 55,
+        "cards": 12,
+        "overflow": 0
+      }
+    },
+    "before": {
+      "bytes": 3624375,
+      "gzip": 184196,
+      "elements": 20755,
+      "links": 494,
+      "width375": {
+        "ms": [
+          697,
+          857,
+          719
+        ],
+        "median": 719,
+        "nodes": 22994,
+        "pins": 494,
+        "cards": 494,
+        "overflow": 12
+      },
+      "width1280": {
+        "ms": [
+          1992,
+          1629,
+          1524
+        ],
+        "median": 1629,
+        "nodes": 23003,
+        "pins": 494,
+        "cards": 494,
+        "overflow": 0
+      }
+    }
+  },
+  "/map/chargers": {
+    "after": {
+      "bytes": 283118,
+      "gzip": 49680,
+      "elements": 944,
+      "links": 0,
+      "width375": {
+        "ms": [
+          511,
+          2234,
+          446
+        ],
+        "median": 511,
+        "nodes": 874,
+        "pins": 29,
+        "cards": 0,
+        "overflow": 0
+      },
+      "width1280": {
+        "ms": [
+          745,
+          560,
+          672
+        ],
+        "median": 672,
+        "nodes": 1037,
+        "pins": 30,
+        "cards": 0,
+        "overflow": 0
+      }
+    },
+    "before": {
+      "bytes": 877622,
+      "gzip": 62257,
+      "elements": 5120,
+      "links": 0,
+      "width375": {
+        "ms": [
+          658,
+          1108,
+          564
+        ],
+        "median": 658,
+        "nodes": 5891,
+        "pins": 524,
+        "cards": 0,
+        "overflow": 1
+      },
+      "width1280": {
+        "ms": [
+          1075,
+          2269,
+          1230
+        ],
+        "median": 1230,
+        "nodes": 5114,
+        "pins": 262,
+        "cards": 0,
+        "overflow": 0
+      }
+    }
+  },
+  "/map/stations": {
+    "after": {
+      "bytes": 217014,
+      "gzip": 40599,
+      "elements": 981,
+      "links": 0,
+      "width375": {
+        "ms": [
+          612,
+          502,
+          563
+        ],
+        "median": 563,
+        "nodes": 862,
+        "pins": 31,
+        "cards": 0,
+        "overflow": 0
+      },
+      "width1280": {
+        "ms": [
+          493,
+          444,
+          467
+        ],
+        "median": 467,
+        "nodes": 1115,
+        "pins": 42,
+        "cards": 0,
+        "overflow": 0
+      }
+    },
+    "before": {
+      "bytes": 1274269,
+      "gzip": 61242,
+      "elements": 8960,
+      "links": 0,
+      "width375": {
+        "ms": [
+          733,
+          716,
+          764
+        ],
+        "median": 733,
+        "nodes": 8945,
+        "pins": 559,
+        "cards": 0,
+        "overflow": 0
+      },
+      "width1280": {
+        "ms": [
+          834,
+          811,
+          775
+        ],
+        "median": 811,
+        "nodes": 8954,
+        "pins": 559,
+        "cards": 0,
+        "overflow": 0
+      }
+    }
+  }
+}

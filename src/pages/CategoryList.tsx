@@ -1,3 +1,4 @@
+import { BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import Header from "@/components/layout/Header";
@@ -131,8 +132,12 @@ const CategoryList = () => {
         structuredData={structuredData}
       />
       
+      <BreadcrumbSchema items={[
+        { name: t.home, url: `https://fixup.ge${lPath("/")}` },
+        { name: t.categories, url: canonicalUrl },
+      ]} />
       <Header />
-      
+
       <main className="flex-grow bg-[#eef2f7] dark:bg-background">
         {/* Breadcrumb */}
         <div className="bg-muted py-4">

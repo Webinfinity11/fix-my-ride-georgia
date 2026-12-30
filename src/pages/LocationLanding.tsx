@@ -1,3 +1,4 @@
+import CatalogueLoadError from "@/components/services/CatalogueLoadError";
 import { useCatalogueState, useCatalogueResume } from "@/hooks/useCatalogueState";
 import { cataloguePath, readBrandQuery } from "@/utils/catalogueNavigation";
 import { Fragment, useEffect } from 'react';
@@ -34,9 +35,8 @@ export default function LocationLanding() {
   const { data: categories, isPending: categoriesPending, isError: categoriesError } = useQuery({ queryKey: [...publicCategoriesKey, 'location'], queryFn: getPublicServiceCategories });
   const { data: inventory, isPending: inventoryPending, isError: inventoryError } = useQuery(locationCatalogueOptions);
   const category = categories?.find(item => createCategorySlug(item.name) === categorySlug);
-  const { services, loading, loadingMore, totalCount, hasMore, fetchServices, fetchInitialData, cities } = useServices();
+  const { services, loading, loadingMore, loadMoreServices, loadFailed, retryServices, totalCount, hasMore, fetchServices, fetchInitialData, cities } = useServices(undefined, { inlineError: true });
   const [searchInput, setSearchInput] = useCatalogueState('', "searchInput");
-  const [page, setPage] = useCatalogueState(0, "page");
   const [filters, setFilters] = useCatalogueState({ searchTerm: '', selectedDistrict: null as string | null, selectedBrands: readBrandQuery(searchParams), onSiteOnly: false, minRating: null as number | null }, "filters");
 
   useEffect(() => {
@@ -47,7 +47,6 @@ export default function LocationLanding() {
   useEffect(() => {
     if (!city || (categorySlug && !category)) return;
     if (resumeCatalogue.current) { resumeCatalogue.current = false; return; }
-    setPage(0);
     void fetchServices({ ...filters, selectedCity: city.name, selectedCategory: category?.id ?? 'all' }, 0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [city?.name, categorySlug, category?.id, filters]);
@@ -124,16 +123,17 @@ export default function LocationLanding() {
       <SEOHead title={seoTitle} description={description} url={canonical} canonical={canonical} noindex={!indexable || searchParams.has("brands")} />
       <BreadcrumbSchema items={breadcrumbs} />
       <CollectionPageSchema name={title} description={description} numberOfItems={totalCount} itemList={services.slice(0,20).map(service => ({ name: service.name, url: `https://fixup.ge/service/${service.id}-${createSlug(service.name)}`, image: service.photos?.[0], price: service.price_from || undefined }))} />
-      <div data-location-ready={!loading && !categoryPending && !inventoryPending && !inventoryError && !categoriesError} className={`${catalogueContainerClassName} py-4 md:py-8`}>
+      <div data-location-ready={!loading && !loadFailed && !categoryPending && !inventoryPending && !inventoryError && !categoriesError} className={`${catalogueContainerClassName} py-4 md:py-8`}>
         <Breadcrumb className="mb-3"><BreadcrumbList className="text-xs">{breadcrumbs.map((item, index) => <Fragment key={item.url}>{index > 0 && <BreadcrumbSeparator />}<BreadcrumbItem>{index === breadcrumbs.length - 1 ? <BreadcrumbPage>{item.name}</BreadcrumbPage> : <BreadcrumbLink href={new URL(item.url).pathname}>{item.name}</BreadcrumbLink>}</BreadcrumbItem></Fragment>)}</BreadcrumbList></Breadcrumb>
         <ServiceCatalogueHeading title={title} subtitle={subtitle} />
         {categoriesError || inventoryError ? <p role="alert" className="mb-4 text-destructive">{lang === "en" ? "Failed to load data. Please refresh." : lang === "ru" ? "Не удалось загрузить данные. Обновите страницу." : "მონაცემები ვერ ჩაიტვირთა. გთხოვთ, განაახლოთ გვერდი."}</p> : null}
         <ModernServiceFilters searchTerm={searchInput} setSearchTerm={setSearchInput} selectedCategory={category?.id ?? 'all'} selectedCity={city.name} setSelectedCity={name => { const next=getCityByName(name);window.location.assign(lPath(cataloguePath({ categorySlug, citySlug: next?.slug, brands: filters.selectedBrands }))); }} cities={cities.length ? cities : CITIES.map(item => item.name)} selectedDistrict={filters.selectedDistrict} setSelectedDistrict={selectedDistrict => setFilters(prev => ({ ...prev, selectedDistrict }))} districts={DISTRICTS.map(item => item.name)} selectedBrands={filters.selectedBrands} setSelectedBrands={brands => window.location.assign(lPath(cataloguePath({ categorySlug, citySlug, brands })))} onSiteOnly={filters.onSiteOnly} setOnSiteOnly={onSiteOnly => setFilters(prev => ({ ...prev, onSiteOnly }))} minRating={filters.minRating} setMinRating={minRating => setFilters(prev => ({ ...prev, minRating }))} onSearch={() => setFilters(prev => ({ ...prev, searchTerm: searchInput.trim() }))} onClearSearch={() => { setSearchInput(''); setFilters(prev => ({ ...prev, searchTerm: '' })); }} onResetFilters={reset} />
-        <p className="my-5 text-sm text-muted-foreground" aria-live="polite">{loading || categoryPending ? t.loading : t.foundServices(totalCount)}</p>
+        {loadFailed ? <CatalogueLoadError retry={retryServices} /> :
+          <p className="my-5 text-sm text-muted-foreground" aria-live="polite">{loading || categoryPending ? t.loading : t.foundServices(totalCount)}</p>}
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {loading || categoryPending ? Array.from({length:4}, (_, i) => <ServiceCardSkeleton key={i} />) : services.map((service,i) => <ServiceCard key={service.id} service={service} priorityImage={i===0} />)}
         </div>
-        {!loading && !categoryPending && !services.length && (
+        {!loading && !categoryPending && !loadFailed && !services.length && (
           <FixupConciergeCard
             topic={category ? catDisplay : (lang === "en" ? "Car Mechanic" : lang === "ru" ? "Автомеханик" : "ავტოხელოსანი")}
             locationLocative={cityLoc}
@@ -151,7 +151,7 @@ export default function LocationLanding() {
             />
           </div>
         )}
-        {hasMore && <div className="mt-6 text-center"><Button variant="outline" disabled={loadingMore} onClick={() => { const next=page+1;setPage(next);void fetchServices({...filters,selectedCity:city.name,selectedCategory:category?.id ?? 'all'},next); }}>{loadingMore ? t.loading : t.showMore}</Button></div>}
+        {!loading && hasMore && <div className="mt-6 text-center"><Button variant="outline" disabled={loadingMore} onClick={loadMoreServices}>{loadingMore ? t.loading : t.showMore}</Button></div>}
         <details className="mt-8 rounded-2xl border bg-card p-5">
           <summary className="cursor-pointer text-base font-semibold marker:text-primary">
             {lang === "en" ? `${title} — Local Categories & Mechanics` : lang === "ru" ? `${title} — категории и мастера` : `${title} — კატეგორიები და ხელოსნები`}

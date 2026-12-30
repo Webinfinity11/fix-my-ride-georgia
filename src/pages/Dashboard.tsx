@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Routes, Route, Navigate, useNavigate } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -52,37 +52,19 @@ const MechanicSavedServices = lazy(() => import("@/components/dashboard/mechanic
 const CustomerSavedPosts = lazy(() => import("@/components/dashboard/customer/CustomerSavedPosts").then(module => ({ default: module.CustomerSavedPosts })));
 
 const Dashboard = () => {
-  console.log("🏠 Dashboard component rendering");
-  
-  const { user, initialized, loading } = useAuth();
+  const { user, initialized, loading, profileError } = useAuth();
   const navigate = useNavigate();
-  const [isDataLoading, setIsDataLoading] = useState(true);
   useTableCards(user?.role === "admin");
 
-  console.log("🏠 Dashboard auth state:", { 
-    user: user ? { id: user.id, role: user.role } : null, 
-    initialized, 
-    loading 
-  });
-
   useEffect(() => {
-    console.log("🏠 Dashboard useEffect triggered", { initialized, loading, user: !!user });
-    
-    if (initialized && !loading) {
-      if (!user) {
-        console.log("🏠 No user found, redirecting to login");
-        toast.error("სამართავ პანელზე წვდომისთვის გთხოვთ გაიაროთ ავტორიზაცია");
-        navigate("/login");
-      } else {
-        console.log("🏠 User authenticated, stopping loading");
-        setIsDataLoading(false);
-      }
+    if (initialized && !loading && !profileError && !user) {
+      toast.error("სამართავ პანელზე წვდომისთვის გთხოვთ გაიაროთ ავტორიზაცია");
+      navigate("/login", { replace: true });
     }
-  }, [user, initialized, loading, navigate]);
+  }, [user, initialized, loading, profileError, navigate]);
 
   // Show loading state while checking authentication
-  if (loading || !initialized || isDataLoading) {
-    console.log("🏠 Dashboard showing loading state");
+  if (loading || !initialized) {
     return (
       <Layout>
         <div className="flex items-center justify-center py-8">
@@ -93,12 +75,7 @@ const Dashboard = () => {
   }
 
   // If user is not authenticated, we redirect in the useEffect
-  if (!user) {
-    console.log("🏠 No user, returning null");
-    return null;
-  }
-
-  console.log("🏠 Dashboard rendering main content for user:", user.role);
+  if (!user) return null;
 
   const getDashboardComponent = () => {
     switch (user.role) {
@@ -150,7 +127,7 @@ const Dashboard = () => {
                   <span>განყოფილება იტვირთება...</span>
                 </div>
               }>
-              <Routes>
+              <Routes key={user.id}>
                 <Route
                   path="/"
                   element={getDashboardComponent()}

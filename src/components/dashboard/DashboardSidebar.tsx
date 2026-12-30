@@ -1,3 +1,4 @@
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
@@ -105,7 +106,7 @@ const DashboardSidebar = ({ compact = false, top = false }: { compact?: boolean;
 
       <div className="mt-3 pt-3 border-t border-border/60">
         <button
-          onClick={() => signOut()}
+          onClick={() => void signOut().catch(() => toast.error("გასვლა ვერ მოხერხდა"))}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
         >
           <LogOut size={18} className="shrink-0" />
@@ -121,7 +122,7 @@ const DashboardSidebar = ({ compact = false, top = false }: { compact?: boolean;
         {adminItems.map((it) => <TopItem key={it.to} {...it} />)}
         <div className="ml-auto flex flex-wrap items-center gap-1">
           {baseItems.map((it) => <TopItem key={it.to} {...it} />)}
-          <button type="button" onClick={() => signOut()} aria-label="გასვლა" title="გასვლა"
+          <button type="button" onClick={() => void signOut().catch(() => toast.error("გასვლა ვერ მოხერხდა"))} aria-label="გასვლა" title="გასვლა"
             className="rounded-lg p-2 text-destructive hover:bg-destructive/10">
             <LogOut size={17} />
           </button>

@@ -3953,5 +3953,26 @@
     "description_en": "Cooling system flush, antifreeze replacement, heater core flush, and cabin heating restoration.",
     "description_ru": "Промывка системы охлаждения, замена антифриза, промывка радиатора печки и восстановление тепла в салоне.",
     "source_hash": "c70c368ab35a96f6"
+  },
+  "674": {
+    "name_en": "Alternator and Starter Repair",
+    "name_ru": "Ремонт генератора и стартера",
+    "description_en": "Removal, repair and installation of alternators and starters. The workshop has parts and an alternator test bench, and offers a six-month warranty on replaced parts.",
+    "description_ru": "Снятие, ремонт и установка генераторов и стартеров. В мастерской есть запчасти и стенд для проверки генераторов. Гарантия на заменённые детали — шесть месяцев.",
+    "source_hash": "ff78cd14414fce90"
+  },
+  "675": {
+    "name_en": "Starter and Alternator Repair with Warranty",
+    "name_ru": "Ремонт стартера и генератора с гарантией",
+    "description_en": "Starter and alternator repairs with a warranty.",
+    "description_ru": "Ремонт стартеров и генераторов с гарантией.",
+    "source_hash": "09081904874622b6"
+  },
+  "676": {
+    "name_en": "Cooling System Flush",
+    "name_ru": "Промывка системы охлаждения",
+    "description_en": "Heating and cooling system flushing, coolant loss diagnosis, antifreeze testing and flushing of oil-contaminated systems.",
+    "description_ru": "Промывка систем отопления и охлаждения, диагностика причин потери охлаждающей жидкости, проверка состояния антифриза и промывка системы после попадания масла.",
+    "source_hash": "b365b73e9173a20f"
   }
 }

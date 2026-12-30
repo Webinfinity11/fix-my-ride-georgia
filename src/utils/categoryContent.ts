@@ -131,3 +131,32 @@ export function getCategoryFAQ(stats: CategoryStats, dbOverride?: FAQItem[] | nu
     },
   ];
 }
+
+// The catalogue rotates through different subsets of the same inventory.
+// Metadata must not depend on which 24 prices happen to appear first.
+export function categoryMeta(
+  name: string,
+  count: number,
+  lang: "ka" | "en" | "ru",
+  subtitle: string,
+  district?: { nameLocative: string } | null,
+  override?: { seo_meta_title?: string | null; seo_meta_description?: string | null },
+) {
+  if (lang === "en") return {
+    title: `${name} in Georgia | FixUp`,
+    description: `${name} in Georgia. ${subtitle} Compare locations and contact a mechanic on FixUp.`,
+  };
+  if (lang === "ru") return {
+    title: `${name} в Грузии | FixUp`,
+    description: `${name} в Грузии. ${subtitle} Сравните адреса и свяжитесь с мастером на FixUp.`,
+  };
+  if (district) return {
+    title: `${name} ${district.nameLocative} — ${count} მომსახურება | FixUp`,
+    description: `${name} ${district.nameLocative} — ${count} მომსახურება. შეადარეთ ფასები, ნახეთ მისამართები და დაუკავშირდით ხელოსანს.`,
+  };
+  const stats = { name, serviceCount: count, priceMin: null, priceMax: null, cities: [] };
+  return {
+    title: getCategoryMetaTitle(stats, override?.seo_meta_title),
+    description: getCategoryMetaDescription(stats, override?.seo_meta_description),
+  };
+}

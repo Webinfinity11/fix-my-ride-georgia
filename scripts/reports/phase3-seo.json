@@ -1,0 +1,21 @@
+{
+  "summary": {
+    "sitemaps": 12,
+    "routes": 4859,
+    "documents": 4859,
+    "languageGroups": 1472,
+    "incompleteLanguageGroups": 0,
+    "breadcrumbsChecked": 4818,
+    "fallbacks": 0,
+    "issues": 0,
+    "duplicateTitleGroups": 0,
+    "pagesWithDuplicateTitles": 0,
+    "duplicateDescriptionGroups": 0,
+    "pagesWithDuplicateDescriptions": 0
+  },
+  "issues": [],
+  "duplicateTitles": [],
+  "duplicateDescriptions": [],
+  "incompleteClusters": [],
+  "fallbacks": []
+}

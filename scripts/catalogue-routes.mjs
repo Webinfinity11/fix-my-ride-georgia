@@ -14,7 +14,7 @@ export function catalogueRoutes(services,categories) {
   if(!rows.length) continue;
   const path=`/category/${categorySlug(category.name)}`;
   paths.add(path);
-  for(const row of rows) { const district=districts.get(row.district); if(district) paths.add(`${path}/${district}`); }
+  for(const row of rows) { if(row.city !== 'თბილისი') continue; const district=districts.get(row.district); if(district) paths.add(`${path}/${district}`); }
  }
  return {categories:[...paths].sort(),services:active.filter(serviceIndexable).map(servicePath).sort()};
 }

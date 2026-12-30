@@ -2,7 +2,7 @@
 import React from 'react';
 import { Card } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Circle, Download, Play, File } from 'lucide-react';
+import { Circle, Download, File } from 'lucide-react';
 
 interface ChatMessageProps {
   message: {
@@ -32,6 +32,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
       link.href = message.file_url;
       link.download = message.file_name;
       link.target = '_blank';
+      link.rel = 'noopener noreferrer';
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -39,7 +40,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
   };
 
   const renderFileContent = () => {
-    if (!message.file_url || !message.file_type) return null;
+    if (!message.file_url || !message.file_type || !message.file_url.startsWith('https://')) return null;
 
     switch (message.file_type) {
       case 'image':
@@ -48,8 +49,8 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             <img 
               src={message.file_url} 
               alt={message.file_name || 'Uploaded image'}
-              className="max-w-xs rounded-lg cursor-pointer"
-              onClick={() => window.open(message.file_url, '_blank')}
+              className="max-w-full rounded-lg cursor-pointer"
+              onClick={() => window.open(message.file_url, '_blank', 'noopener,noreferrer')}
             />
           </div>
         );
@@ -60,7 +61,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
             <video 
               src={message.file_url}
               controls
-              className="max-w-xs rounded-lg"
+              className="max-w-full rounded-lg"
               preload="metadata"
             >
               თქვენი ბრაუზერი არ უჭერს მხარს ვიდეოს
@@ -92,7 +93,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
 
   return (
     <div className={`flex ${isOwnMessage ? 'justify-end' : 'justify-start'}`}>
-      <Card className={`p-3 max-w-xs sm:max-w-sm ${
+      <Card className={`p-3 max-w-[85%] sm:max-w-sm ${
         isOwnMessage 
           ? 'bg-primary text-primary-foreground' 
           : 'bg-white'
@@ -115,7 +116,7 @@ export const ChatMessage: React.FC<ChatMessageProps> = ({
         <div className={`text-xs mt-1 ${
           isOwnMessage ? 'text-primary-foreground/70' : 'text-gray-400'
         }`}>
-          {new Date(message.created_at).toLocaleTimeString('ka-GE', {
+          {message.created_at && new Date(message.created_at).toLocaleTimeString('ka-GE', {
             hour: '2-digit',
             minute: '2-digit'
           })}

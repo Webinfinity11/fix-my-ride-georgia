@@ -1,5 +1,7 @@
+import { vacancySeo } from "@/utils/listingSeo";
+import { openDirectChat } from "@/lib/directChat";
 import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { Link, useParams, useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { Button } from "@/components/ui/button";
@@ -118,69 +120,17 @@ const VacancyDetail = () => {
       navigate("/login");
       return;
     }
-
-    if (!mechanic) return;
-
+    const recipient = mechanic?.id;
+    if (!recipient) return;
+    if (user.id === recipient) {
+      toast.error("საკუთარ თავთან მიწერა შეუძლებელია");
+      return;
+    }
     try {
-      // Check for existing direct chat
-      const { data: existingChats, error: chatError } = await supabase
-        .from('chat_rooms')
-        .select(`
-          id,
-          chat_participants!inner(user_id)
-        `)
-        .eq('type', 'direct');
-
-      let existingChatId = null;
-
-      if (existingChats) {
-        for (const chat of existingChats) {
-          const participantIds = chat.chat_participants.map((p: any) => p.user_id);
-          if (participantIds.includes(user.id) && participantIds.includes(mechanic.id) && participantIds.length === 2) {
-            existingChatId = chat.id;
-            break;
-          }
-        }
-      }
-
-      if (!existingChatId) {
-        const { data: newRoom, error: createError } = await supabase
-          .from('chat_rooms')
-          .insert({
-            type: 'direct',
-            is_public: false,
-            created_by: user.id
-          })
-          .select()
-          .single();
-
-        if (createError || !newRoom) {
-          console.error('Error creating room:', createError);
-          toast.error('ჩატის შექმნისას შეცდომა დაფიქსირდა');
-          return;
-        }
-
-        const { error: participantsError } = await supabase
-          .from('chat_participants')
-          .insert([
-            { room_id: newRoom.id, user_id: user.id },
-            { room_id: newRoom.id, user_id: mechanic.id }
-          ]);
-
-        if (participantsError) {
-          console.error('Error adding participants:', participantsError);
-          toast.error('მონაწილეების დამატებისას შეცდომა დაფიქსირდა');
-          return;
-        }
-
-        existingChatId = newRoom.id;
-      }
-
-      navigate(`/chat?room=${existingChatId}`);
-      toast.success(`${mechanic.first_name}-თან ჩატი გაიხსნა`);
-    } catch (error) {
-      console.error('Error creating direct chat:', error);
-      toast.error("ჩატის გახსნისას შეცდომა დაფიქსირდა");
+      const roomId = await openDirectChat(user.id, recipient);
+      navigate(`/chat?room=${roomId}`);
+    } catch {
+      toast.error("ჩატის გახსნა ვერ მოხერხდა. სცადეთ ხელახლა");
     }
   };
 
@@ -255,10 +205,7 @@ const VacancyDetail = () => {
   }
 
   const canonicalUrl = `https://fixup.ge/vacancy/${vacancy.id}`;
-  const pageTitle = `${vacancy.title} - ვაკანსია | ${mechanic.first_name} ${mechanic.last_name}`;
-  const pageDescription = vacancy.description
-    ? `${vacancy.description.substring(0, 150)}...`
-    : `სამუშაო ვაკანსია: ${vacancy.title}. ხელოსანი: ${mechanic.first_name} ${mechanic.last_name}, ${mechanic.city}.`;
+  const { title: pageTitle, description: pageDescription } = vacancySeo(vacancy, mechanic);
 
   return (
     <div className="min-h-screen flex flex-col">
@@ -283,16 +230,12 @@ const VacancyDetail = () => {
         <div className="container mx-auto px-4">
           {/* Breadcrumb */}
           <div className="mb-6">
-            <nav className="flex items-center space-x-2 text-sm text-muted-foreground">
-              <button onClick={() => navigate("/")} className="hover:text-primary">
-                მთავარი
-              </button>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-muted-foreground">
+              <Link to="/" className="hover:text-primary">მთავარი</Link>
               <span>/</span>
-              <button onClick={() => navigate("/vacancies")} className="hover:text-primary">
-                ვაკანსიები
-              </button>
+              <Link to="/vacancies" className="hover:text-primary">ვაკანსიები</Link>
               <span>/</span>
-              <span className="text-foreground">{vacancy.title}</span>
+              <span aria-current="page" className="text-foreground truncate">{vacancy.title}</span>
             </nav>
           </div>
 

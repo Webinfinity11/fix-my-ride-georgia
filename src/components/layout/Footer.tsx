@@ -1,7 +1,7 @@
 import FooterLinkSection from "@/components/layout/FooterLinkSection";
 import { Link } from "react-router-dom";
 import { Facebook, Phone, MapPin, ArrowUpRight } from "lucide-react";
-import { FooterTopCategories, FooterTopBrands, footerScrollListClass } from "@/components/seo/InternalLinkWidgets";
+import { FooterTopCategories, FooterTopBrands, footerScrollListClass } from "./FooterLinks";
 import { catalogueContainerClassName } from "@/components/services/catalogueLayout";
 import { useLanguage } from "@/i18n/useLanguage";
 

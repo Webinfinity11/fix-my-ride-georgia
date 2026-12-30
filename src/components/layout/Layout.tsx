@@ -8,9 +8,10 @@ import { useLanguage } from "@/i18n/useLanguage";
 
 interface LayoutProps {
   children: React.ReactNode;
+  hideListingButton?: boolean;
 }
 
-const Layout = ({ children }: LayoutProps) => {
+const Layout = ({ children, hideListingButton }: LayoutProps) => {
   const { lang } = useLanguage();
   const mainLabel =
     lang === "en" ? "Main content" : lang === "ru" ? "Основное содержимое" : "ძირითადი კონტენტი";
@@ -23,7 +24,7 @@ const Layout = ({ children }: LayoutProps) => {
       </main>
       <Footer />
       <MobileBottomNav />
-      <AddListingFAB />
+      {!hideListingButton && <AddListingFAB />}
     </div>
   );
 };

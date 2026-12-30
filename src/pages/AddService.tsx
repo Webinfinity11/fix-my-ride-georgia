@@ -19,7 +19,7 @@ type ServiceCategoryType = {
 };
 
 const AddService = () => {
-  const { user, loading, initialized } = useAuth();
+  const { user, loading, initialized, profileError } = useAuth();
   const navigate = useNavigate();
   const [categories, setCategories] = useState<ServiceCategoryType[]>([]);
   const [loadingCategories, setLoadingCategories] = useState(true);
@@ -28,15 +28,8 @@ const AddService = () => {
   const [newServiceName, setNewServiceName] = useState<string>("");
 
   useEffect(() => {
-    console.log('🏁 AddService page loaded, auth state:', { 
-      user: user?.id, 
-      role: user?.role, 
-      loading, 
-      initialized 
-    });
-    
     // Wait for auth to initialize before checking access
-    if (initialized && !loading) {
+    if (initialized && !loading && !profileError) {
       if (!user) {
         console.log('❌ No user found, redirecting to registration for mechanics');
         toast.error("სერვისის დასამატებლად გაიარეთ რეგისტრაცია ხელოსნად");
@@ -53,7 +46,7 @@ const AddService = () => {
       
       console.log('✅ Mechanic access granted');
     }
-  }, [user, loading, initialized, navigate]);
+  }, [user, loading, initialized, profileError, navigate]);
 
   useEffect(() => {
     fetchCategories();
@@ -70,9 +63,9 @@ const AddService = () => {
       if (error) throw error;
       console.log('✅ Categories loaded:', data?.length);
       setCategories(data || []);
-    } catch (error: any) {
+    } catch (error) {
       console.error('❌ Categories fetch error:', error);
-      toast.error(`კატეგორიების ჩატვირთვა ვერ მოხერხდა: ${error.message}`);
+      toast.error("კატეგორიების ჩატვირთვა ვერ მოხერხდა");
     } finally {
       setLoadingCategories(false);
     }

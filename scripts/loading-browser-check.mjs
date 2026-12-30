@@ -1,0 +1,139 @@
+// Run after the production build. Isolated Chrome profile, local assets and
+// simulated API responses only. No login, analytics or production writes.
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { join, resolve } from 'node:path';
+import puppeteer from 'puppeteer';
+import { createPreviewServer } from './preview-static.mjs';
+
+const dist = resolve(process.argv[2] || 'dist');
+const preview = createPreviewServer(dist);
+const browser = await puppeteer.launch({ headless: true });
+async function start(server) {
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  return 'http://127.0.0.1:' + server.address().port;
+}
+
+async function checkWorker() {
+  // Local previews normally unregister the SW. Exercise its real generated
+  // routing on a separate origin so this check is independent of registerSW.js.
+  const server = createServer((request, response) => {
+    const path = new URL(request.url, 'http://localhost').pathname;
+    response.setHeader('Cache-Control', 'no-store');
+    if (['/sw.js', '/sw-cleanup.js'].includes(path) || /^\/workbox-[\w-]+\.js$/.test(path)) {
+      response.setHeader('Content-Type', 'text/javascript');
+      return response.end(readFileSync(join(dist, path)));
+    }
+    response.setHeader('Content-Type', 'text/html');
+    response.end(path === '/' ? 'fresh home' : 'offline shell');
+  });
+  const page = await browser.newPage();
+  try {
+    const base = await start(server);
+    await page.goto(base + '/setup');
+    await page.evaluate(async () => {
+      await caches.open('supabase-api');
+      await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+    });
+    await page.goto(base + '/');
+    assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true);
+    assert.equal(await page.evaluate(() => document.body.innerText), 'fresh home');
+    assert.equal(await page.evaluate(() => caches.has('supabase-api')), false);
+    await page.setOfflineMode(true);
+    await page.goto(base + '/uncached-route');
+    assert.equal(await page.evaluate(() => document.body.innerText), 'offline shell');
+  } finally {
+    await page.close();
+    server.close();
+  }
+}
+
+try {
+  await checkWorker();
+  const base = await start(preview);
+  const page = await browser.newPage();
+  page.setDefaultTimeout(12000);
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message.slice(0, 180)));
+  let blocked = '/assets/About-';
+  let failListings = true;
+  await page.setViewport({ width: 375, height: 812 });
+  await page.setRequestInterception(true);
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.origin === base) {
+      if (blocked && url.pathname.startsWith(blocked)) return request.abort();
+      return request.continue();
+    }
+    if (url.pathname.startsWith('/rest/v1/')) {
+      if (failListings && url.pathname.endsWith('/mechanic_services')) return request.abort();
+      return request.respond({
+        status: 200, contentType: 'application/json', body: '[]',
+        headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': request.headers()['access-control-request-headers'] || 'authorization, apikey, x-client-info, accept-profile, prefer, content-type, range', 'access-control-allow-methods': 'GET, HEAD, POST, OPTIONS' },
+      });
+    }
+    return request.abort();
+  });
+
+  await page.goto(base + '/about');
+  await page.waitForSelector('#root #fixup-update-notice button');
+  assert.equal(await page.$$eval('[role=alert]', list => list.length), 1);
+  blocked = '';
+  await Promise.all([page.waitForNavigation(), page.click('#fixup-update-notice button')]);
+  await page.waitForFunction(() => document.querySelector('h1') && !document.querySelector('#fixup-update-notice'));
+
+  await page.setViewport({ width: 1440, height: 900 });
+  blocked = '/assets/MiniServiceMap-';
+  await page.goto(base + '/');
+  await page.waitForFunction(() => document.body.innerText.includes('რუკა ვერ ჩაიტვირთა'));
+  assert.equal(await page.$$eval('#fixup-update-notice', list => list.length), 0);
+  assert.equal(await page.$$eval('h1', list => list.length), 1);
+  await page.setViewport({ width: 375, height: 812 });
+  blocked = '';
+  await page.goto(base + '/services');
+  await page.waitForSelector('[data-catalogue-error] button');
+  assert.equal(await page.evaluate(() => document.body.innerText.includes('სერვისები ვერ მოიძებნა')), false);
+  failListings = false;
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForNetworkIdle({ idleTime: 300 });
+  await page.$eval('[data-catalogue-error] button', button => button.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForFunction(() => {
+    const button = document.querySelector('[data-catalogue-error] button');
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  });
+  await page.locator('[data-catalogue-error] button').click();
+  await page.waitForFunction(() => document.body.innerText.includes('სერვისები ვერ მოიძებნა'));
+
+  await page.goto(base + '/en/services');
+  await page.waitForFunction(() => document.querySelector('head meta[name=robots][data-rh]')?.content.includes('max-image-preview'));
+  for (const selector of ['link[rel=canonical]', 'meta[name=description]', 'meta[name=robots]', 'h1']) {
+    assert.equal(await page.$$eval(selector, tags => tags.length), 1, selector);
+  }
+
+  const service = readdirSync(join(dist, 'service')).find(path =>
+    readFileSync(join(dist, 'service', path, 'index.html'), 'utf8').includes('id="service-initial-data"'));
+  assert.ok(service, 'Include at least one service detail page in PRERENDER_ROUTES');
+  // Drop the background service refresh. The HTML must remain visible, with
+  // a retry action instead of a permanent 404 or a hydration error.
+  failListings = true;
+  for (const warm of [false, true]) {
+    await page.evaluate(warm => {
+      const key = 'fuel-importers-cache-v2:en';
+      if (warm) localStorage.setItem(key, JSON.stringify({
+        ts: Date.now(), data: [{ name: 'Demo', fuelPrices: [{ fuelType: 'Premium', price: 2.99 }] }],
+      }));
+      else localStorage.removeItem(key);
+    }, warm);
+    await page.goto(base + '/service/' + service);
+    await page.waitForNetworkIdle({ idleTime: 500 });
+    await page.waitForSelector('[data-service-page-id] [data-catalogue-error]');
+  }
+  assert.deepEqual(errors, []);
+  console.log('Passed worker, chunk recovery, catalogue retry, metadata and cold/warm service hydration checks.');
+} finally {
+  await browser.close();
+  preview.close();
+}

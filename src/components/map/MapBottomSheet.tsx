@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import type { LocatedService } from "@/hooks/useMapServices";
+import { useServiceTranslationsMap } from "@/i18n/serviceTranslations";
+import { serviceLabel } from "./mapPins";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,12 +19,13 @@ type Drive = Tables<"drives">;
 
 interface MapBottomSheetProps {
   viewMode: 'services' | 'laundries' | 'drives' | 'chargers' | 'stations';
+  services: LocatedService[];
   laundries?: Laundry[];
   drives?: Drive[];
   chargers?: ChargerLocation[];
   stations?: FuelStation[];
   selectedId?: string | number | null;
-  onItemClick: (item: any) => void;
+  onItemClick: (item: LocatedService | Laundry | Drive | FuelStation | ChargerLocation) => void;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   chargerFilter?: 'all' | 'fast' | 'level2';
@@ -187,6 +190,7 @@ const MobileStationCard = ({ station, onClick, isSelected, lang }: { station: Fu
 
 export const MapBottomSheet = ({
   viewMode,
+  services,
   laundries = [],
   drives = [],
   chargers = [],
@@ -202,12 +206,16 @@ export const MapBottomSheet = ({
   onStationBrandFilterChange,
   stationBrandCounts,
 }: MapBottomSheetProps) => {
-  const { lang } = useLanguage();
+  const { lang, t, translateCity, translateDistrict } = useLanguage();
+  const translations = useServiceTranslationsMap(viewMode === "services" ? lang : "ka");
+  const [limit, setLimit] = useState(20);
+  useEffect(() => setLimit(20), [searchQuery, chargerFilter, stationBrandFilter]);
   const [isOpen, setIsOpen] = useState(false);
-  const [snapPoint, setSnapPoint] = useState<number | string | null>(0.4);
+
 
   const getItemCount = () => {
     switch (viewMode) {
+      case 'services': return services.length;
       case 'laundries': return laundries.length;
       case 'drives': return drives.length;
       case 'chargers': return chargers.length;
@@ -218,6 +226,7 @@ export const MapBottomSheet = ({
 
   const getFoundText = () => {
     const count = getItemCount();
+    if (viewMode === "services") return t.services + " (" + count + ")";
     if (lang === "en") {
       switch (viewMode) {
         case 'laundries': return `${count} car washes found`;
@@ -250,16 +259,18 @@ export const MapBottomSheet = ({
   const searchPlaceholder = lang === "en" ? "Search..." : lang === "ru" ? "Поиск..." : "ძებნა...";
   const emptyText = lang === "en" ? "Nothing found" : lang === "ru" ? "Ничего не найдено" : "ვერაფერი მოიძებნა";
 
-  // Don't show for services view (uses different layout)
-  if (viewMode === 'services') return null;
+  const choose = (item: Parameters<MapBottomSheetProps["onItemClick"]>[0]) => {
+    setIsOpen(false);
+    onItemClick(item);
+  };
 
   return (
     <>
       {/* Collapsed Peek Bar — hidden while a preview card is open so its
           "მარშრუტი" button isn't covered on mobile */}
       {!isOpen && !selectedId && (
-        <div 
-          className="fixed bottom-16 left-0 right-0 bg-background border-t rounded-t-2xl shadow-lg z-40 cursor-pointer"
+        <button type="button" data-map-list
+          className="shrink-0 h-14 w-full bg-background border-t rounded-t-2xl shadow-lg z-40 cursor-pointer"
           onClick={() => setIsOpen(true)}
         >
           <div className="flex flex-col items-center py-3 px-4">
@@ -271,20 +282,16 @@ export const MapBottomSheet = ({
               <ChevronUp className="w-5 h-5 text-muted-foreground" />
             </div>
           </div>
-        </div>
+        </button>
       )}
 
       {/* Full Drawer */}
-      <Drawer 
-        open={isOpen} 
+      <Drawer
+        open={isOpen}
         onOpenChange={setIsOpen}
-        snapPoints={[0.4, 0.85]}
-        activeSnapPoint={snapPoint}
-        setActiveSnapPoint={setSnapPoint}
       >
-        <DrawerContent className="h-[85vh] rounded-t-3xl">
+        <DrawerContent className="h-[min(72dvh,640px)] rounded-t-3xl">
           <DrawerHeader className="pb-2">
-            <div className="w-10 h-1 bg-muted-foreground/30 rounded-full mx-auto mb-2" />
             <div className="flex items-center justify-between">
               <DrawerTitle className="text-base">
                 {getFoundText()}
@@ -293,6 +300,7 @@ export const MapBottomSheet = ({
                 variant="ghost" 
                 size="icon" 
                 className="h-8 w-8"
+                aria-label={lang === "en" ? "Close" : lang === "ru" ? "Закрыть" : "დახურვა"}
                 onClick={() => setIsOpen(false)}
               >
                 <X className="w-4 h-4" />
@@ -371,53 +379,68 @@ export const MapBottomSheet = ({
           )}
 
           {/* Items List */}
-          <ScrollArea className="flex-1 px-4">
+          <div key={[searchQuery,chargerFilter,stationBrandFilter].join("|")} className="min-h-0 flex-1 overflow-y-auto px-4">
             <div className="space-y-2 pb-4">
-              {viewMode === 'chargers' && chargers.map((charger) => (
+              {viewMode === "services" && services.slice(0, limit).map(service => (
+                <button key={service.id} type="button" data-map-service
+                  className="block w-full rounded-xl border p-3 text-left hover:bg-muted"
+                  onClick={() => choose(service)}>
+                  <span className="block truncate text-sm font-semibold">{serviceLabel(service, lang, translations)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">
+                    {[translateCity(service.city), translateDistrict(service.district), service.address].filter(Boolean).join(" · ")}
+                  </span>
+                </button>
+              ))}
+              {viewMode === 'chargers' && chargers.slice(0, limit).map((charger) => (
                 <MobileChargerCard
                   key={charger.id}
                   charger={charger}
-                  onClick={() => onItemClick(charger)}
+                  onClick={() => choose(charger)}
                   isSelected={selectedId === charger.id}
                   lang={lang}
                 />
               ))}
 
-              {viewMode === 'stations' && stations.map((station) => (
+              {viewMode === 'stations' && stations.slice(0, limit).map((station) => (
                 <MobileStationCard
                   key={station.id}
                   station={station}
-                  onClick={() => onItemClick(station)}
+                  onClick={() => choose(station)}
                   isSelected={selectedId === station.id}
                   lang={lang}
                 />
               ))}
 
-              {viewMode === 'laundries' && laundries.map((laundry) => (
+              {viewMode === 'laundries' && laundries.slice(0, limit).map((laundry) => (
                 <MobileLaundryCard
                   key={laundry.id}
                   laundry={laundry}
-                  onClick={() => onItemClick(laundry)}
+                  onClick={() => choose(laundry)}
                   lang={lang}
                 />
               ))}
 
-              {viewMode === 'drives' && drives.map((drive) => (
+              {viewMode === 'drives' && drives.slice(0, limit).map((drive) => (
                 <MobileDriveCard
                   key={drive.id}
                   drive={drive}
-                  onClick={() => onItemClick(drive)}
+                  onClick={() => choose(drive)}
                   lang={lang}
                 />
               ))}
 
+              {getItemCount() > limit && (
+                <Button variant="outline" className="w-full" onClick={() => setLimit(n => n + 20)}>
+                  {lang === "en" ? "Load more" : lang === "ru" ? "Показать ещё" : "მეტის ნახვა"}
+                </Button>
+              )}
               {getItemCount() === 0 && (
                 <div className="text-center py-8 text-muted-foreground">
                   <p className="text-sm">{emptyText}</p>
                 </div>
               )}
             </div>
-          </ScrollArea>
+          </div>
         </DrawerContent>
       </Drawer>
     </>

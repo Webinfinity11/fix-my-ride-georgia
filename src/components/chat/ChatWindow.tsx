@@ -1,9 +1,10 @@
 
-import React, { useState, useRef, useEffect } from 'react';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import React, { useState, useRef, useLayoutEffect } from 'react';
+import { useRoomMessages } from '@/hooks/useRoomMessages';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Send, Hash, User, Circle, Loader2 } from 'lucide-react';
+import { ArrowLeft, Send, Hash, User, Circle, Loader2 } from 'lucide-react';
+import { roomTitle } from '@/lib/chatRoom';
 import { useChat } from '@/context/ChatContext';
 import { useAuth } from '@/context/AuthContext';
 import { useIsMobile } from '@/hooks/use-mobile';
@@ -11,38 +12,31 @@ import { ChatFileUpload } from './ChatFileUpload';
 import { ChatMessage } from './ChatMessage';
 
 export const ChatWindow = () => {
-  const { activeRoom, messages, sendMessage, onlineUsers, loading } = useChat();
+  const { activeRoom, setActiveRoom, onlineUsers } = useChat();
   const { user } = useAuth();
   const isMobile = useIsMobile();
   const [messageInput, setMessageInput] = useState('');
   const [sending, setSending] = useState(false);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { messages, sendMessage, loading, hasOlder, loadOlder, loadingOlder, failed,
+    retry, disconnected, olderFailed } = useRoomMessages(activeRoom, user?.id);
+  const viewport = useRef<HTMLDivElement>(null);
+  const latest = messages[messages.length - 1]?.id;
+  const follow = useRef(true);
 
-  const scrollToBottom = () => {
-    requestAnimationFrame(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-    });
-  };
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      scrollToBottom();
-    }, 0);
-    return () => clearTimeout(timeoutId);
-  }, [messages]);
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (node && follow.current) node.scrollTop = node.scrollHeight;
+  }, [latest, loading]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (messageInput.trim() && !sending) {
-      setSending(true);
-      try {
-        await sendMessage(messageInput);
-        setMessageInput('');
-      } catch (error) {
-        console.error('Error sending message:', error);
-      } finally {
-        setSending(false);
-      }
+    if (!messageInput.trim() || sending) return;
+    setSending(true);
+    follow.current = true;
+    try {
+      if (await sendMessage(messageInput)) setMessageInput('');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -56,24 +50,7 @@ export const ChatWindow = () => {
       content = `📎 ${fileName}`;
     }
     
-    try {
-      await sendMessage(content, fileUrl, fileType, fileName);
-    } catch (error) {
-      console.error('Error sending file message:', error);
-    }
-  };
-
-  const getChatTitle = () => {
-    if (!activeRoom) return '';
-    
-    if (activeRoom.type === 'channel') {
-      return activeRoom.name || 'არხი';
-    } else {
-      if (activeRoom.other_participant) {
-        return `${activeRoom.other_participant.first_name} ${activeRoom.other_participant.last_name}`;
-      }
-      return 'პირადი ჩატი';
-    }
+    return sendMessage(content, fileUrl, fileType, fileName);
   };
 
   const isOtherParticipantOnline = () => {
@@ -88,13 +65,7 @@ export const ChatWindow = () => {
       <div className="flex items-center justify-center h-full bg-gray-50">
         <div className="text-center px-4">
           <Hash className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-          <h3 className="text-lg font-medium text-gray-900 mb-2">გაიარეთ რეგისტრაცია</h3>
-          <p className="text-gray-500 text-sm">
-            {isMobile 
-              ? 'მენიუდან აირჩიეთ ჩატი საუბრის დასაწყებად' 
-              : 'შემდეგ აირჩიეთ ჩატი საუბრის დასაწყებად'
-            }
-          </p>
+          <h2 className="text-lg font-medium text-gray-900">აირჩიეთ ჩატი საუბრის დასაწყებად</h2>
         </div>
       </div>
     );
@@ -105,6 +76,11 @@ export const ChatWindow = () => {
       {/* Chat Header */}
       <div className="border-b p-4 bg-white">
         <div className="flex items-center gap-3">
+          {isMobile && (
+            <Button variant="ghost" size="icon" aria-label="ჩატების სია" onClick={() => setActiveRoom(null)}>
+              <ArrowLeft className="h-5 w-5" />
+            </Button>
+          )}
           {activeRoom.type === 'channel' ? (
             <Hash className="h-5 w-5 text-gray-500" />
           ) : (
@@ -112,7 +88,7 @@ export const ChatWindow = () => {
           )}
           <div className="flex-1 min-w-0">
             <h2 className="font-semibold text-lg truncate">
-              {getChatTitle()}
+              {roomTitle(activeRoom)}
             </h2>
             {activeRoom.description && (
               <p className="text-sm text-gray-500 truncate">{activeRoom.description}</p>
@@ -135,7 +111,16 @@ export const ChatWindow = () => {
       </div>
 
       {/* Messages */}
-      <ScrollArea className="flex-1 p-4">
+      {(disconnected || (failed && !olderFailed)) && (
+        <div role="alert" className="text-center text-sm bg-amber-50 p-2">
+          {failed ? 'შეტყობინებები ვერ ჩაიტვირთა' : 'პირდაპირი კავშირი შეწყდა'}
+          <Button variant="link" onClick={() => void retry()}>განახლება</Button>
+        </div>
+      )}
+      <div ref={viewport} className="flex-1 min-h-0 overflow-y-auto p-4"
+        onScroll={({ currentTarget: node }) => {
+          follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 64;
+        }}>
         {loading ? (
           <div className="flex items-center justify-center py-8">
             <Loader2 className="h-6 w-6 animate-spin text-gray-400" />
@@ -143,7 +128,14 @@ export const ChatWindow = () => {
           </div>
         ) : (
           <div className="space-y-4">
-            {messages.length === 0 ? (
+            {hasOlder && (
+              <div className="text-center [overflow-anchor:none]">
+                <Button variant="outline" disabled={loadingOlder} onClick={() => void loadOlder()}>
+                  {loadingOlder ? 'იტვირთება…' : olderFailed ? 'ხელახლა ცდა' : 'ძველი შეტყობინებები'}
+                </Button>
+              </div>
+            )}
+            {messages.length === 0 && !failed ? (
               <div className="text-center py-8">
                 <p className="text-gray-500 text-sm">ჯერ არ არის მესიჯები</p>
                 <p className="text-gray-400 text-xs mt-1">დაიწყეთ საუბარი!</p>
@@ -158,10 +150,9 @@ export const ChatWindow = () => {
                 />
               ))
             )}
-            <div ref={messagesEndRef} />
           </div>
         )}
-      </ScrollArea>
+      </div>
 
       {/* Message Input - Only show for authenticated users */}
       {user ? (
@@ -176,7 +167,7 @@ export const ChatWindow = () => {
               maxLength={1000}
               disabled={sending}
             />
-            <Button type="submit" size="icon" disabled={!messageInput.trim() || sending}>
+            <Button type="submit" aria-label="გაგზავნა" size="icon" disabled={!messageInput.trim() || sending}>
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (

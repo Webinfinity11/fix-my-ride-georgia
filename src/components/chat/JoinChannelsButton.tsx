@@ -5,80 +5,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Plus, Users, Hash, Loader2 } from 'lucide-react';
+import { Plus, Hash, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useChat } from '@/context/ChatContext';
 import { toast } from 'sonner';
 
 export const JoinChannelsButton = () => {
   const { user } = useAuth();
-  const { createChannel, loadRooms } = useChat();
+  const { createChannel } = useChat();
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
-  const [isCreatingDemo, setIsCreatingDemo] = useState(false);
   const [channelForm, setChannelForm] = useState({
     name: '',
     description: '',
     isPublic: true
   });
-
-  const createDemoChannels = async () => {
-    if (!user) {
-      toast.error("ავტორიზაცია საჭიროა");
-      return;
-    }
-
-    setIsCreatingDemo(true);
-
-    try {
-      const demoChannels = [
-        {
-          name: "Honda Fit Club",
-          description: "Honda Fit მფლობელთა თემი"
-        },
-        {
-          name: "BMW Owners Georgia", 
-          description: "BMW მფლობელთა ქართული თემი"
-        },
-        {
-          name: "Toyota Prius Club",
-          description: "Toyota Prius ჰიბრიდული მანქანების თემი"
-        },
-        {
-          name: "Mechanic Tips & Tricks",
-          description: "ხელოსნების რჩევები და გამოცდილება"
-        },
-        {
-          name: "Auto Parts Exchange",
-          description: "ავტონაწილების გაცვლა-გაყიდვა"
-        }
-      ];
-
-      let createdCount = 0;
-      for (const channel of demoChannels) {
-        try {
-          const result = await createChannel(channel.name, channel.description, true);
-          if (result) {
-            createdCount++;
-          }
-        } catch (error) {
-          console.error(`Error creating channel ${channel.name}:`, error);
-        }
-      }
-
-      if (createdCount > 0) {
-        toast.success(`${createdCount} ახალი არხი შეიქმნა`);
-      } else {
-        toast.info("ყველა დემო არხი უკვე შექმნილია ან შექმნისას პრობლემა აღმოჩნდა");
-      }
-      
-    } catch (error) {
-      console.error('Error creating demo channels:', error);
-      toast.error("არხების შექმნისას შეცდომა დაფიქსირდა");
-    } finally {
-      setIsCreatingDemo(false);
-    }
-  };
 
   const handleCreateChannel = async (e: React.FormEvent) => {
     e.preventDefault();

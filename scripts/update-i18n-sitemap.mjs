@@ -1,7 +1,7 @@
 // Generate public/i18n-sitemap.xml for all English (/en/*) and Russian (/ru/*)
 // public hubs and catalogues with 4-way bidirectional xhtml:link hreflang tags,
 // and register https://fixup.ge/i18n-sitemap.xml in public/sitemap_index.xml.
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, writeFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import vm from 'node:vm';
@@ -36,6 +36,12 @@ async function readPathnamesFromSitemap(relXmlPath) {
     .filter(Boolean);
 }
 
+async function cataloguePaths(kind) {
+  const leaves = await readdir(new URL('public/', root));
+  const files = leaves.filter(name => new RegExp(`^${kind}-sitemap\\d*\\.xml$`).test(name)).sort();
+  return (await Promise.all(files.map(name => readPathnamesFromSitemap('public/' + name)))).flat();
+}
+
 export async function computeMultilingualBasePaths() {
   const [
     citiesRaw,
@@ -55,10 +61,10 @@ export async function computeMultilingualBasePaths() {
     readFile(new URL('src/data/fuel-companies.json', root), 'utf8'),
     loadTsModule('src/data/seo-solutions.ts'),
     loadTsModule('src/data/popular-models-seo.ts'),
-    readPathnamesFromSitemap('public/category-sitemap.xml'),
+    cataloguePaths('category'),
     readPathnamesFromSitemap('public/city-sitemap.xml'),
     readPathnamesFromSitemap('public/model-sitemap.xml'),
-    readPathnamesFromSitemap('public/service-sitemap.xml'),
+    cataloguePaths('service'),
   ]);
 
   const cities = JSON.parse(citiesRaw);

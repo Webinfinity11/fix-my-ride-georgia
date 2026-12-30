@@ -40,7 +40,7 @@ const readJson = async path => JSON.parse(await readFile(new URL(path, root), 'u
 export async function loadCopyModules() {
   const src = fileURLToPath(new URL('src/', root));
   const entry = [
-    '@/utils/seoUtils', '@/utils/slugUtils', '@/utils/seoQuality', '@/utils/categorySubtitles',
+    '@/utils/listingSeo', '@/utils/categoryContent', '@/utils/categoryOverrides', '@/utils/seoUtils', '@/utils/slugUtils', '@/utils/seoQuality', '@/utils/categorySubtitles',
     '@/utils/districts', '@/utils/brandContent', '@/utils/carBrands', '@/utils/serviceModels',
     '@/data/popular-models-seo', '@/data/seo-solutions',
   ].map(id => `export * from '${id}';`).join('\n')
@@ -80,13 +80,15 @@ export async function fetchPublicData() {
       if (data.length < 1000) return rows;
     }
   };
-  const [services, categories, mechanics, seo] = await Promise.all([
+  const [services, categories, mechanics, seo, vacancies] = await Promise.all([
     readAll(() => client.from('mechanic_services').select('id,name,description,price_from,price_to,city,district,car_brands,vehicle_models,on_site_service,rating,photos,category_id,mechanic_id,is_active,mechanic_profiles(display_id,profiles(first_name,last_name))').eq('is_active', true).order('id')),
-    readAll(() => client.from('service_categories').select('id,name,description').order('id')),
+    // Match getPublicServiceCategories even before optional editorial columns exist.
+    readAll(() => client.from('service_categories').select('*').order('id')),
     readAll(() => client.from('profiles').select('id,first_name,last_name,city,district,mechanic_profiles!inner(display_id,description,rating,review_count,specialization,experience_years)').eq('role', 'mechanic').order('id')),
     readAll(() => client.from('seo_metadata').select('page_type,page_id,meta_title,meta_description,h1_title,h2_description').eq('page_type', 'service').order('page_id')),
+    readAll(() => client.from('mechanic_vacancies').select('id,title,description,profiles!mechanic_vacancies_mechanic_id_fkey(first_name,last_name,city,district)').eq('is_active', true).order('id')),
   ]);
-  return { services, categories, mechanics, seo };
+  return { services, categories, mechanics, seo, vacancies };
 }
 
 export function createContext(copy, data, { cities, images = {} }) {
@@ -98,6 +100,7 @@ export function createContext(copy, data, { cities, images = {} }) {
       ...row,
       category: categoriesById.get(row.category_id) || null,
       models: copy.normalizeModels(row.vehicle_models),
+      mechanic: profile,
       mechanicName: `${profile?.first_name || 'უცნობი'} ${profile?.last_name || 'ხელოსანი'}`,
       mechanicPath: info?.display_id
         ? `/mechanic/${copy.createMechanicSlug(info.display_id, profile?.first_name, profile?.last_name)}` : null,
@@ -107,6 +110,7 @@ export function createContext(copy, data, { cities, images = {} }) {
   return {
     copy, cities, images, services,
     categories: data.categories.map(c => ({ ...c, slug: copy.createCategorySlug(c.name) })),
+    vacancies: data.vacancies ?? [],
     servicesById: new Map(services.map(s => [s.id, s])),
     mechanicsByDisplayId: new Map(data.mechanics.map(m => [one(m.mechanic_profiles)?.display_id, m])),
     seoById: new Map(data.seo.map(row => [String(row.page_id), row])),
@@ -135,6 +139,45 @@ const prices = (heading, rows) => rows?.length ? `<section class="rounded-2xl bo
   rows.map(row => `<tr class="border-b"><td class="py-2.5 pr-2">${esc(row.work)}</td><td class="py-2.5 pl-2 text-right font-semibold">${esc(row.price)}</td></tr>`).join('')}</tbody></table></section>` : '';
 const questions = (heading, faqs) => faqs?.length ? `<section class="rounded-2xl border bg-card p-5 space-y-4"><h2 class="text-lg font-bold">${esc(heading)}</h2>${
   faqs.map(f => `<div><h3 class="text-sm font-semibold">${esc(f.question ?? f.q)}</h3><p class="text-sm text-muted-foreground">${esc(f.answer ?? f.a)}</p></div>`).join('')}</section>` : '';
+
+function categoryPage(route, ctx) {
+  if (route === '/category') return {
+    title: 'სერვისის კატეგორიები - FixUp.ge',
+    description: 'ყველა ავტოსერვისის კატეგორია ერთ ადგილას. აირჩიეთ სასურველი სერვისი და იპოვეთ საუკეთესო მექანიკოსები.',
+    h1: 'რა გჭირდება? — ავტოსერვისის კატეგორიები საქართველოში',
+    lead: 'აირჩიეთ სასურველი სერვისი და იპოვეთ ავტოხელოსანი თქვენს უბანში.',
+    index: true, crumbs: [[ctx.copy.UI_STRINGS.ka.categories, route]],
+    sections: [links('კატეგორიები', ctx.categories.map(c => [`/category/${c.slug}`, c.name]))],
+  };
+  const match = route.match(/^\/category\/([a-z0-9-]+)(?:\/([a-z0-9-]+))?$/);
+  if (!match) return null;
+  const { copy, categories, services } = ctx;
+  const category = categories.find(row => row.slug === match[1]);
+  const district = copy.getDistrictBySlug(match[2]);
+  if (!category || (match[2] && !district)) return null;
+  const all = services.filter(item => item.category_id === category.id);
+  const matching = district ? all.filter(item => item.city === 'თბილისი' && item.district === district.name) : all;
+  const lead = copy.getCategorySubtitle(category, district);
+  const override = copy.CATEGORY_OVERRIDES[category.name];
+  const path = `/category/${category.slug}`;
+  const districts = copy.DISTRICTS.filter(d => d !== district && all.some(item => item.city === 'თბილისი' && item.district === d.name));
+  const activeCities = ctx.cities.filter(city => ctx.indexableLocations.has(`${path}/city/${city.slug}`));
+  return {
+    ...copy.categoryMeta(category.name, matching.length, 'ka', lead, district, {
+      seo_meta_title: category.seo_meta_title ?? override?.seo_meta_title,
+      seo_meta_description: category.seo_meta_description ?? override?.seo_meta_description,
+    }),
+    h1: `${category.name} ${district?.nameLocative || 'საქართველოში'}`,
+    lead, index: !district || matching.length > 0,
+    crumbs: [[copy.UI_STRINGS.ka.categories, '/category'], [category.name, path], ...(district ? [[district.name, route]] : [])],
+    sections: [
+      serviceList('მომსახურებები', matching),
+      links('თბილისის უბნები', districts.map(d => [`${path}/${d.slug}`, d.name])),
+      links('ქალაქები', activeCities.map(city => [`${path}/city/${city.slug}`, city.name])),
+      links('სხვა კატეგორიები', categories.filter(c => c !== category).map(c => [`/category/${c.slug}`, c.name])),
+    ],
+  };
+}
 
 function locationPage(route, ctx) {
   const match = route.match(/^(?:\/category\/([a-z0-9-]+))?\/city\/([a-z0-9-]+)$/);
@@ -281,7 +324,7 @@ function servicePage(route, ctx) {
   if (!service || service.path !== route) return null;
   const { copy, services, cities } = ctx;
   const seo = ctx.seoById.get(id);
-  const data = { name: service.name, city: service.city, mechanic: { name: service.mechanicName }, rating: service.rating, description: service.description };
+  const meta = copy.listingSeo(service, 'ka', undefined, seo);
   const category = service.category;
   const categoryPath = category && `/category/${copy.createCategorySlug(category.name)}`;
   const city = cities.find(c => c.name === service.city?.trim());
@@ -293,8 +336,7 @@ function servicePage(route, ctx) {
   const image = ctx.images[service.photos?.[0]] || '';
   const brands = copy.brandsForService(service.car_brands);
   return {
-    title: seo?.meta_title || copy.generateSEOTitle('service', data),
-    description: seo?.meta_description || copy.generateSEODescription('service', data),
+    title: meta.title, description: meta.description,
     h1: seo?.h1_title || service.name,
     lead: seo?.h2_description || place(service),
     index: copy.isServiceIndexable(service),
@@ -315,6 +357,23 @@ function servicePage(route, ctx) {
   };
 }
 
+function vacancyPage(route, ctx) {
+  const id = route.match(/^\/vacancy\/(\d+)$/)?.[1];
+  const vacancy = id && ctx.vacancies.find(item => item.id === Number(id));
+  const provider = one(vacancy?.profiles);
+  if (!vacancy || !provider) return null;
+  const meta = ctx.copy.vacancySeo(vacancy, provider);
+  return {
+    ...meta, h1: vacancy.title, lead: meta.label, index: true, ogType: 'article',
+    crumbs: [['ვაკანსიები', '/vacancies'], [vacancy.title, route]],
+    sections: [
+      vacancy.description ? `<section><h2>სამუშაოს აღწერა</h2><p class="whitespace-pre-line">${esc(vacancy.description)}</p></section>` : '',
+      links('სხვა ვაკანსიები', ctx.vacancies.filter(item => item.id !== vacancy.id && one(item.profiles))
+        .slice(0, 6).map(item => [`/vacancy/${item.id}`, item.title])),
+    ],
+  };
+}
+
 function mechanicPage(route, ctx) {
   const id = route.match(/^\/mechanic\/(\d+)(?:-|$)/)?.[1];
   const mechanic = id && ctx.mechanicsByDisplayId.get(Number(id));
@@ -325,7 +384,7 @@ function mechanicPage(route, ctx) {
   const own = services.filter(s => s.mechanic_id === mechanic.id);
   // The React page interpolates both columns; an empty surname must not print "null".
   const name = [mechanic.first_name, mechanic.last_name].filter(Boolean).join(' ').trim();
-  const data = { name, city: mechanic.city, rating: info.rating, review_count: info.review_count, specialization: info.specialization };
+  const data = { name, city: mechanic.city, district: mechanic.district, rating: info.rating, review_count: info.review_count, specialization: info.specialization };
   return {
     title: copy.generateSEOTitle('mechanic', data),
     description: copy.generateSEODescription('mechanic', data),
@@ -409,7 +468,7 @@ export function readPageHead(html) {
 
 /** Page content for a route, or null when the app itself would show "not found". */
 export function buildPage(route, ctx) {
-  for (const builder of [locationPage, modelPage, brandPage, servicePage, mechanicPage, solutionPage, evacuatorPage]) {
+  for (const builder of [categoryPage, locationPage, modelPage, brandPage, servicePage, mechanicPage, vacancyPage, solutionPage, evacuatorPage]) {
     const page = builder(route, ctx);
     if (page) return page;
   }
@@ -471,8 +530,8 @@ export async function writeAllKaSeoShells({ distRoot = new URL('dist/', root), d
   ]);
   const ctx = createContext(copy, publicData, { cities, images });
 
-  const routes = new Set(renderRoutes);
-  const leaves = readdirSync(distRoot).filter(name => /^(?:city|brand|model|service|mechanic|solutions)-sitemap\d*\.xml$/.test(name));
+  const routes = new Set([...renderRoutes, '/category']);
+  const leaves = readdirSync(distRoot).filter(name => /^(?:category|city|brand|model|service|mechanic|vacancy|solutions)-sitemap\d*\.xml$/.test(name));
   for (const leaf of leaves) {
     const xml = await readFile(new URL(leaf, distRoot), 'utf8');
     for (const [, loc] of xml.matchAll(/<loc>([^<]+)<\/loc>/g)) routes.add(new URL(loc.trim()).pathname.replace(/(.)\/$/, '$1'));

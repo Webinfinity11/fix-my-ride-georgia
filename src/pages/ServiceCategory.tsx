@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+import CatalogueLoadError from "@/components/services/CatalogueLoadError";
 import { useCatalogueState } from "@/hooks/useCatalogueState";
 import { readBrandQuery, withBrandQuery } from "@/utils/catalogueNavigation";
 import { getCityByName, locationPath } from "@/utils/locationCatalogue";
@@ -19,16 +21,14 @@ import ServiceCard from "@/components/services/ServiceCard";
 import FixupConciergeCard from "@/components/services/FixupConciergeCard";
 import { supabase } from "@/integrations/supabase/client";
 import { CollectionPageSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
-import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { trackSearch } from "@/utils/tracking";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
-import { getCategoryFromSlug, createCategorySlug, createSlug } from "@/utils/slugUtils";
+import { getCategoryFromSlug, createCategorySlug, createServiceSlug } from "@/utils/slugUtils";
 import { useServices, ServiceType } from "@/hooks/useServices";
 import { readCategorySnapshot } from "@/lib/categorySnapshot";
 import {
-  getCategoryMetaTitle,
-  getCategoryMetaDescription,
+  categoryMeta,
   getCategoryIntro,
   getCategoryHighlights,
   getCategoryTips,
@@ -76,7 +76,9 @@ const ServiceCategory = () => {
   // Reuse the shared services pipeline (same as /services) so the cards render
   // identically (VIP badges/sorting included) and the fetch/transform logic
   // isn't duplicated here.
-  const { services, loading: servicesLoading, fetchServices, totalCount, hasMore } = useServices(initialData);
+  const { services, loading: servicesLoading, loadingMore, loadMoreServices, loadFailed, retryServices, fetchServices, totalCount, hasMore } = useServices(initialData, { inlineError: true });
+  const [categoryFailed, setCategoryFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [categoryLoading, setCategoryLoading] = useState(!initialData);
   const initialMetadataRefresh = useRef(!!initialData);
   const initialServicesRefresh = useRef(!!initialData);
@@ -108,6 +110,7 @@ const ServiceCategory = () => {
 
   useEffect(() => {
     let active = true;
+    setCategoryFailed(false);
     const background = initialMetadataRefresh.current;
     initialMetadataRefresh.current = false;
     if (!background) {
@@ -124,20 +127,20 @@ const ServiceCategory = () => {
         if (!active) return;
         if (!data) {
           setCategory(null);
-          throw new Error("Category not found");
+          return;
         }
         setCategory(data);
         setResolvedCategoryParam(categoryParam);
       } catch (error) {
         if (!active) return;
         console.error("Error fetching category:", error);
-        toast.error("კატეგორიის ჩატვირთვისას შეცდომა დაფიქსირდა");
+        if (!background) setCategoryFailed(true);
       } finally {
         if (active) setCategoryLoading(false);
       }
     })();
     return () => { active = false; };
-  }, [categoryParam]);
+  }, [categoryParam, attempt]);
 
   useEffect(() => {
     if (serviceCategoryId !== undefined) {
@@ -158,12 +161,12 @@ const ServiceCategory = () => {
   }, [filters, serviceCategoryId, districtSlug, districtInfo?.name]);
 
   useEffect(() => {
-    if (window.__fixupPrerenderCapture && category && !categoryLoading && !servicesLoading) {
+    if (window.__fixupPrerenderCapture && !loadFailed && category && !categoryLoading && !servicesLoading) {
       window.__fixupCategorySnapshotCapture = {
         path: window.location.pathname.replace(/\/$/, ""), category, services, totalCount, hasMore,
       };
     }
-  }, [category, categoryLoading, servicesLoading, services, totalCount, hasMore]);
+  }, [category, categoryLoading, servicesLoading, services, totalCount, hasMore, loadFailed]);
 
   if (districtSlug && !districtInfo) return <NotFound />;
 
@@ -195,7 +198,18 @@ const ServiceCategory = () => {
     );
   }
 
-  if (!category || (districtSlug && !districtInfo)) return <NotFound />;
+  if (categoryFailed) {
+    return (
+      <div className="min-h-screen flex flex-col">
+        <Header />
+        <main className={`${catalogueContainerClassName} flex-grow py-8`}>
+          <CatalogueLoadError retry={() => setAttempt(prev => prev + 1)} />
+        </main>
+        <Footer />
+      </div>
+    );
+  }
+  if (!category) return <NotFound />;
 
   const legacyCity = getCityByName(searchParams.get('city'));
   if (legacyCity && !districtSlug && [...searchParams.keys()].every(key => key === 'city')) {
@@ -241,8 +255,6 @@ const ServiceCategory = () => {
   // DB row wins so editorial can hot-fix without a deploy; code overrides cover
   // high-traffic categories (Search Console top queries) before the DB is filled.
   const override = CATEGORY_OVERRIDES[category.name];
-  const baseMetaTitle = getCategoryMetaTitle(seoStats, category.seo_meta_title ?? override?.seo_meta_title);
-  const baseMetaDescription = getCategoryMetaDescription(seoStats, category.seo_meta_description ?? override?.seo_meta_description);
   const introHtml = getCategoryIntro(seoStats, category.seo_intro ?? override?.seo_intro);
   const highlights = getCategoryHighlights(seoStats);
   const tips = getCategoryTips(seoStats);
@@ -251,22 +263,12 @@ const ServiceCategory = () => {
   // District-aware & language-aware SEO
   const categoryUrl = `https://fixup.ge${lPath(`/category/${catSlug}`)}`;
   const canonicalUrl = districtInfo ? `https://fixup.ge/category/${catSlug}/${districtInfo.slug}` : categoryUrl;
-  const metaTitle =
-    lang === "en"
-      ? `${catDisplay} in Tbilisi & Georgia — ${totalCount} Verified Mechanics | FixUp`
-      : lang === "ru"
-        ? `${catDisplay} в Тбилиси и Грузии — ${totalCount} автосервисов | FixUp`
-        : districtInfo
-          ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება | FixUp`
-          : baseMetaTitle;
-  const metaDescription =
-    lang === "en"
-      ? `${catDisplay} across Tbilisi, Batumi, Kutaisi & Georgia (${totalCount} active listings${priceMin ? `, from ${priceMin} GEL` : ""}). ${catLocalizedDesc} English hotline: +995 574 04 79 94.`
-      : lang === "ru"
-        ? `${catDisplay} в Тбилиси, Батуми, Кутаиси и по всей Грузии (${totalCount} предложений${priceMin ? `, от ${priceMin} ₾` : ""}). ${catLocalizedDesc} Тел.: +995 574 04 79 94.`
-        : districtInfo
-          ? `${category.name} ${districtInfo.nameLocative} — ${totalCount} მომსახურება. ფასები, შეფასებები, ჯავშანი ონლაინ. FixUp-ის პლატფორმაზე.`
-          : baseMetaDescription;
+  const { title: metaTitle, description: metaDescription } = categoryMeta(
+    catDisplay, totalCount, lang, catLocalizedDesc, districtInfo, {
+      seo_meta_title: category.seo_meta_title ?? override?.seo_meta_title,
+      seo_meta_description: category.seo_meta_description ?? override?.seo_meta_description,
+    },
+  );
 
   const localizedCategoryFaqs: Array<{ question: string; answer: string }> =
     lang === "en"
@@ -316,12 +318,12 @@ const ServiceCategory = () => {
 
       {/* CollectionPage Schema for category */}
       <CollectionPageSchema
-        name={`${category.name} სერვისები`}
-        description={category.description || `იპოვეთ საუკეთესო ${category.name} სერვისები საქართველოში`}
-        numberOfItems={services.length}
+        name={catDisplay}
+        description={metaDescription}
+        numberOfItems={totalCount}
         itemList={services.slice(0, 20).map(service => ({
           name: service.name,
-          url: `https://fixup.ge/service/${service.id}-${createSlug(service.name)}`,
+          url: `https://fixup.ge${lPath(`/service/${createServiceSlug(service.id, service.name)}`)}`,
           image: service.photos?.[0],
           price: service.price_from || undefined
         }))}
@@ -420,7 +422,7 @@ const ServiceCategory = () => {
         {/* Services Grid */}
         <div className={`${catalogueContainerClassName} pb-12`}>
           <p data-service-count className="mb-3 text-sm text-muted-foreground md:mb-6" aria-live="polite">
-            {servicesLoading ? t.loading : t.foundServices(totalCount)}
+            {servicesLoading ? t.loading : !loadFailed && t.foundServices(totalCount)}
           </p>
           {servicesLoading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -428,11 +430,13 @@ const ServiceCategory = () => {
                 <div key={i} className="h-64 bg-muted rounded animate-pulse" />
               ))}
             </div>
+          ) : loadFailed ? (
+            <CatalogueLoadError retry={retryServices} />
           ) : services.length > 0 ? (
             <>
               {/* Fresh data rotates the card order. Remount the grid for a new order:
                   moving the existing cards counts as a layout shift. */}
-              <div key={services.map(service => service.id).join("-")} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              <div key={services.slice(0, 24).map(service => service.id).join("-")} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                 {services.map((service, index) => (
                   <Fragment key={service.id}>
                     <ServiceCard service={service} priorityImage={index === 0} />
@@ -441,6 +445,13 @@ const ServiceCategory = () => {
                   </Fragment>
                 ))}
               </div>
+              {hasMore && (
+                <div className="mt-6 text-center">
+                  <Button variant="outline" disabled={loadingMore} onClick={loadMoreServices}>
+                    {loadingMore ? t.loading : t.showMore}
+                  </Button>
+                </div>
+              )}
               {services.length <= 3 && (
                 <div className="mt-6">
                   <FixupConciergeCard

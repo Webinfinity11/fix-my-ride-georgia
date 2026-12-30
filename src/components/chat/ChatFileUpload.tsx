@@ -1,5 +1,5 @@
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
@@ -8,7 +8,7 @@ import { toast } from 'sonner';
 import { Upload, Image, Video, File, X } from 'lucide-react';
 
 interface ChatFileUploadProps {
-  onFileUploaded: (fileUrl: string, fileType: 'image' | 'video' | 'file', fileName: string) => void;
+  onFileUploaded: (fileUrl: string, fileType: 'image' | 'video' | 'file', fileName: string) => Promise<boolean>;
 }
 
 interface UploadingFile {
@@ -22,6 +22,15 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
   const [isOpen, setIsOpen] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const previews = useRef(new Map<File, string>());
+  useEffect(() => {
+    const active = previews.current;
+    return () => {
+      for (const url of active.values()) if (url) URL.revokeObjectURL(url);
+      active.clear();
+    };
+  }, []);
 
   const getFileType = (file: File): 'image' | 'video' | 'file' => {
     if (file.type.startsWith('image/')) return 'image';
@@ -41,6 +50,7 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
         preview: fileType === 'image' ? URL.createObjectURL(file) : undefined
       };
 
+      previews.current.set(file, uploadingFile.preview ?? '');
       setUploadingFiles(prev => [...prev, uploadingFile]);
       uploadFile(uploadingFile);
     });
@@ -59,8 +69,7 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
       if (!user) throw new Error('Not authenticated');
       const filePath = `${user.id}/${fileName}`;
 
-      console.log('Uploading file:', file.name, 'to path:', filePath);
-
+      if (!previews.current.has(file)) return;
       // Update progress to 50% when starting upload
       setUploadingFiles(prev => 
         prev.map(f => 
@@ -68,51 +77,30 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
         )
       );
 
-      const { data, error } = await supabase.storage
+      const { error } = await supabase.storage
         .from('chat-files')
         .upload(filePath, file);
 
-      if (error) {
-        console.error('Upload error:', error);
-        throw error;
+      if (error) throw error;
+      if (!previews.current.has(file)) {
+        await supabase.storage.from('chat-files').remove([filePath]);
+        return;
       }
-
-      console.log('Upload successful:', data);
-
-      // Update progress to 100%
-      setUploadingFiles(prev => 
-        prev.map(f => 
-          f.file === file ? { ...f, progress: 100 } : f
-        )
-      );
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('chat-files')
-        .getPublicUrl(filePath);
-
-      console.log('Public URL:', publicUrl);
-
-      // Remove from uploading files after a short delay
-      setTimeout(() => {
-        setUploadingFiles(prev => prev.filter(f => f.file !== file));
-      }, 1000);
-      
-      // Call callback with uploaded file info
-      onFileUploaded(publicUrl, type, file.name);
-      
-      toast.success(`${file.name} წარმატებით აიტვირთა`);
-
-    } catch (error: any) {
-      console.error('Error uploading file:', error);
-      toast.error(`ფაილის ატვირთვისას შეცდომა: ${error.message}`);
-      
-      // Remove from uploading files on error
-      setUploadingFiles(prev => prev.filter(f => f.file !== uploadingFile.file));
+      const { data: { publicUrl } } = supabase.storage.from('chat-files').getPublicUrl(filePath);
+      if (await onFileUploaded(publicUrl, type, file.name)) {
+        toast.success("ფაილი გაიგზავნა");
+      }
+    } catch {
+      toast.error("ფაილის ატვირთვა ვერ მოხერხდა");
+    } finally {
+      removeUploadingFile(uploadingFile.file);
     }
   };
 
   const removeUploadingFile = (file: File) => {
+    const url = previews.current.get(file);
+    if (url) URL.revokeObjectURL(url);
+    previews.current.delete(file);
     setUploadingFiles(prev => prev.filter(f => f.file !== file));
   };
 
@@ -127,6 +115,8 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
   return (
     <>
       <Button
+        type="button"
+        aria-label="ფაილის ატვირთვა"
         variant="outline"
         size="icon"
         onClick={() => setIsOpen(true)}

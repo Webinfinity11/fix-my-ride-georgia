@@ -42,7 +42,7 @@ export function createPreviewServer(directory) {
       }
       if (existsSync(full) && statSync(full).isDirectory()) name = join(name, 'index.html');
       if (!existsSync(join(root, name))) {
-        if (extname(name) || name.startsWith('assets/')) { response.writeHead(404, { 'Cache-Control': 'no-store' }); return response.end('Not found'); }
+        if (extname(pathname) || name.startsWith('assets/')) { response.writeHead(404, { 'Cache-Control': 'no-store' }); return response.end('Not found'); }
         name = 'index.html';
       }
       const body = readFileSync(join(root, name));

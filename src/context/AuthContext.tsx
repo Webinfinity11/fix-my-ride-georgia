@@ -1,327 +1,191 @@
-import { createContext, useState, useEffect, useContext, ReactNode } from "react";
+import { toast } from "sonner";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { Session } from "@supabase/supabase-js";
-import { AuthState, User } from "@/types/auth";
+import type { AuthState, Profile, User } from "@/types/auth";
 
-interface AuthContextType {
+type Result = { error: Error | null };
+interface AuthContextType extends AuthState {
   session: Session | null;
-  user: User | null;
-  initialized: boolean;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<{ error: any | null }>;
-  signUp: (email: string, password: string, userData: Partial<User>) => Promise<{ error: any | null, data: any | null }>;
+  profileError: boolean;
+  signIn: (email: string, password: string) => Promise<Result>;
+  signUp: (email: string, password: string, userData: Partial<User>) => Promise<Result & { needsConfirmation: boolean }>;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
-  resetPassword: (email: string) => Promise<{ error: any | null }>;
-  updatePassword: (newPassword: string) => Promise<{ error: any | null }>;
+  resetPassword: (email: string) => Promise<Result>;
+  updatePassword: (newPassword: string) => Promise<Result>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+function toUser(profile: Profile, session: Session): User {
+  return {
+    id: profile.id, email: session.user.email ?? null, avatarUrl: profile.avatar_url,
+    firstName: profile.first_name, lastName: profile.last_name,
+    fullName: profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" "),
+    role: profile.role, isVerified: profile.is_verified,
+    phone: profile.phone, city: profile.city, district: profile.district, street: profile.street,
+    building: profile.building, apartment: profile.apartment, fullAddress: profile.full_address,
+  };
+}
+
+async function readProfile(session: Session, signal: AbortSignal) {
+  const { id, email, user_metadata: metadata } = session.user;
+  const read = () => supabase.from("profiles").select("*").eq("id", id).abortSignal(signal).maybeSingle();
+  let { data, error } = await read();
+  if (error) throw error;
+
+  // Registration and email confirmation both arrive here with a real session.
+  // Only initialize missing rows. Existing roles always come from the database.
+  if (!data && metadata?.fixup_signup === true) {
+    const { error: insertError } = await supabase.from("profiles").insert({
+      id, email, first_name: metadata.first_name || "", last_name: metadata.last_name || "",
+      full_name: metadata.full_name, phone: metadata.phone,
+      role: metadata.account_type === "mechanic" ? "mechanic" : "customer",
+    }).abortSignal(signal);
+    if (insertError && insertError.code !== "23505") throw insertError;
+    ({ data, error } = await read());
+    if (error) throw error;
+  }
+  if (!data) throw new Error("პროფილი ვერ მოიძებნა");
+  if (data.role === "mechanic" && metadata?.fixup_signup === true) {
+    // A previous attempt may have stopped between creating the two records.
+    const { data: mechanic, error: lookupError } = await supabase.from("mechanic_profiles")
+      .select("id").eq("id", id).abortSignal(signal).maybeSingle();
+    if (lookupError) throw lookupError;
+    if (!mechanic) {
+      const { error: createError } = await supabase.from("mechanic_profiles").insert({ id }).abortSignal(signal);
+      if (createError && createError.code !== "23505") throw createError;
+    }
+  }
+  return data;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const cache = useQueryClient();
+  const current = useRef<Session | null>(null);
+  const request = useRef<AbortController | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [state, setState] = useState<AuthState>({
-    user: null,
-    initialized: false,
-    loading: true,
-  });
+  const [initialized, setInitialized] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
+  const [profileError, setProfileError] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    console.log('🔑 Setting up auth state listener');
-    
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (event, currentSession) => {
-        console.log('🔄 Auth state changed:', event, currentSession?.user?.id);
-        setSession(currentSession);
-        
-        if (currentSession?.user) {
-          // Use setTimeout to prevent potential deadlocks with Supabase
-          setTimeout(async () => {
-            console.log('👤 Fetching user profile for:', currentSession.user.id);
-            // Get user profile data
-            const { data: profile, error: profileError } = await supabase
-              .from("profiles")
-              .select("*")
-              .eq("id", currentSession.user.id)
-              .single();
-
-            if (profileError) {
-              console.error('❌ Profile fetch error:', profileError);
-            }
-
-            if (profile) {
-              console.log('✅ Profile loaded:', profile.role);
-              setState({
-                user: {
-                  id: currentSession.user.id,
-                  email: currentSession.user.email,
-                  avatarUrl: profile.avatar_url,
-                  firstName: profile.first_name,
-                  lastName: profile.last_name,
-                  fullName: profile.full_name || `${profile.first_name} ${profile.last_name}`.trim(),
-                  role: profile.role,
-                  isVerified: profile.is_verified,
-                  phone: profile.phone,
-                  city: profile.city,
-                  district: profile.district,
-                  street: profile.street,
-                  building: profile.building,
-                  apartment: profile.apartment,
-                  fullAddress: profile.full_address,
-                },
-                initialized: true,
-                loading: false,
-              });
-            } else {
-              console.log('⚠️ No profile found for user');
-              setState({
-                user: null,
-                initialized: true,
-                loading: false,
-              });
-            }
-          }, 0);
-        } else {
-          console.log('🚪 User logged out');
-          setState({
-            user: null,
-            initialized: true,
-            loading: false,
-          });
-        }
-      }
-    );
-
-    // Check for existing session
-    console.log('🔍 Checking for existing session');
-    supabase.auth.getSession().then(({ data: { session: currentSession }, error }) => {
-      if (error) {
-        console.error('❌ Session check error:', error);
-      }
-      
-      console.log('📋 Existing session:', currentSession?.user?.id || 'none');
-      setSession(currentSession);
-      
-      if (currentSession?.user) {
-        // Get user profile data
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("id", currentSession.user.id)
-          .single()
-          .then(({ data: profile, error: profileError }) => {
-            if (profileError) {
-              console.error('❌ Initial profile fetch error:', profileError);
-            }
-            
-            if (profile) {
-              console.log('✅ Initial profile loaded:', profile.role);
-              setState({
-                user: {
-                  id: currentSession.user.id,
-                  email: currentSession.user.email,
-                  avatarUrl: profile.avatar_url,
-                  firstName: profile.first_name,
-                  lastName: profile.last_name,
-                  fullName: profile.full_name || `${profile.first_name} ${profile.last_name}`.trim(),
-                  role: profile.role,
-                  isVerified: profile.is_verified,
-                  phone: profile.phone,
-                  city: profile.city,
-                  district: profile.district,
-                  street: profile.street,
-                  building: profile.building,
-                  apartment: profile.apartment,
-                  fullAddress: profile.full_address,
-                },
-                initialized: true,
-                loading: false,
-              });
-            } else {
-              console.log('⚠️ No initial profile found');
-              setState({
-                user: null,
-                initialized: true,
-                loading: false,
-              });
-            }
-          });
-      } else {
-        setState({
-          user: null,
-          initialized: true,
-          loading: false,
-        });
-      }
-    });
-
-    return () => {
-      console.log('🧹 Cleaning up auth subscription');
-      subscription.unsubscribe();
-    };
+  const refreshProfile = useCallback(async () => {
+    const active = current.current;
+    if (!active) return;
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    setProfileError(false);
+    try {
+      const profile = await readProfile(active, controller.signal);
+      if (request.current !== controller) return;
+      if (controller.signal.aborted) throw new Error("პროფილის ჩატვირთვის დრო ამოიწურა");
+      setUser(toUser(profile, current.current ?? active));
+    } catch (error) {
+      if (request.current !== controller) return;
+      setProfileError(true);
+      throw error;
+    } finally {
+      clearTimeout(timeout);
+      if (request.current === controller) request.current = null;
+    }
   }, []);
 
-  const signIn = async (email: string, password: string) => {
-    console.log('🔑 Signing in user:', email);
-    setState(prev => ({ ...prev, loading: true }));
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      console.error('❌ Sign in error:', error);
-      setState(prev => ({ ...prev, loading: false }));
-    }
-    return { error };
-  };
+  const retry = useCallback(() => { void refreshProfile().catch(() => { /* inline recovery */ }); }, [refreshProfile]);
 
-  const signUp = async (email: string, password: string, userData: Partial<User>) => {
-    console.log('📝 Signing up user:', email, 'as:', userData.role);
-    setState(prev => ({ ...prev, loading: true }));
-    
-    // Create the auth user
-    const { data: authData, error: authError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/`,
-        data: {
-          first_name: userData.firstName,
-          last_name: userData.lastName,
-          full_name: userData.fullName,
-        }
+  useEffect(() => {
+    let disposed = false;
+    let pending: ReturnType<typeof setTimeout>;
+    // Supabase sends INITIAL_SESSION, including for guests. Keep this callback
+    // synchronous and start database calls only after the auth lock is released.
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, next) => {
+      if (disposed) return;
+      const previousId = current.current?.user.id;
+      current.current = next;
+      setSession(next);
+      setInitialized(true);
+      if (previousId === next?.user.id && event !== "USER_UPDATED") return;
+      clearTimeout(pending);
+      const old = request.current;
+      request.current = null;
+      old?.abort();
+      if (previousId !== next?.user.id) {
+        if (previousId) cache.clear();
+        setUser(null);
       }
+      setProfileError(false);
+      if (next) pending = setTimeout(retry, 0);
     });
+    return () => {
+      disposed = true;
+      clearTimeout(pending);
+      subscription.unsubscribe();
+      current.current = null;
+      request.current?.abort();
+      request.current = null;
+    };
+  }, [cache, retry]);
 
-    if (authError) {
-      console.error('❌ Auth signup error:', authError);
-      setState(prev => ({ ...prev, loading: false }));
-      return { error: authError, data: null };
+  async function run<T extends Result>(action: () => Promise<T>): Promise<T | Result> {
+    setBusy(true);
+    try {
+      return await action();
+    } catch (error) {
+      return { error: error instanceof Error ? error : new Error("კავშირი ვერ დამყარდა") };
+    } finally {
+      setBusy(false);
     }
+  }
 
-    if (authData.user) {
-      console.log('✅ Auth user created:', authData.user.id);
-      // Create the profile
-      const { error: profileError, data: profileData } = await supabase
-        .from("profiles")
-        .insert({
-          id: authData.user.id,
-          email: email,
-          first_name: userData.firstName || '',
-          last_name: userData.lastName || '',
-          full_name: userData.fullName,
-          phone: userData.phone,
-          city: userData.city,
-          district: userData.district,
-          street: userData.street,
-          building: userData.building,
-          apartment: userData.apartment,
-          full_address: userData.fullAddress,
-          role: userData.role || 'customer',
-        })
-        .select()
-        .single();
-
-      if (profileError) {
-        console.error('❌ Profile creation error:', profileError);
-        setState(prev => ({ ...prev, loading: false }));
-        return { error: profileError, data: null };
-      }
-      
-      console.log('✅ Profile created successfully');
-      
-      // If user is a mechanic, create mechanic profile
-      if (userData.role === 'mechanic') {
-        console.log('🔧 Creating mechanic profile entry');
-        const { error: mechanicError } = await supabase
-          .from("mechanic_profiles")
-          .insert({
-            id: authData.user.id
-          });
-
-        if (mechanicError) {
-          console.error('❌ Mechanic profile creation error:', mechanicError);
-          setState(prev => ({ ...prev, loading: false }));
-          return { error: mechanicError, data: null };
-        }
-        console.log('✅ Mechanic profile created');
-      }
-
-      // Don't set loading to false here - let the auth state change handler do it
-      // This ensures the user stays logged in after registration
-      return { error: null, data: { user: authData.user, profile: profileData } };
-    }
-
-    setState(prev => ({ ...prev, loading: false }));
-    return { error: new Error("Failed to create user"), data: null };
+  const loading = busy || !initialized || Boolean(session && !user && !profileError);
+  const value: AuthContextType = {
+    session, user, loading, initialized, profileError, refreshProfile,
+    signIn: (email, password) => run(() => supabase.auth.signInWithPassword({ email: email.trim(), password })),
+    signUp: async (email, password, details) => {
+      const result = await run(() => supabase.auth.signUp({
+        email: email.trim(), password,
+        options: {
+          emailRedirectTo: window.location.origin + "/",
+          data: {
+            fixup_signup: true, account_type: details.role === "mechanic" ? "mechanic" : "customer",
+            phone: details.phone, first_name: details.firstName, last_name: details.lastName, full_name: details.fullName,
+          },
+        },
+      }));
+      return { error: result.error, needsConfirmation: "data" in result && !result.data.session };
+    },
+    signOut: async () => {
+      const { error } = await run(() => supabase.auth.signOut());
+      if (error) throw error;
+    },
+    resetPassword: email => run(() => supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: window.location.origin + "/update-password",
+    })),
+    updatePassword: password => run(() => supabase.auth.updateUser({ password })),
   };
 
-  const signOut = async () => {
-    console.log('🚪 Signing out user');
-    setState(prev => ({ ...prev, loading: true }));
-    await supabase.auth.signOut();
-    setState({ user: null, initialized: true, loading: false });
-  };
-
-  const resetPassword = async (email: string) => {
-    console.log('🔑 Requesting password reset for:', email);
-    setState(prev => ({ ...prev, loading: true }));
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/update-password`,
-    });
-    setState(prev => ({ ...prev, loading: false }));
-    if (error) {
-      console.error('❌ Password reset error:', error);
-    } else {
-      console.log('✅ Password reset email sent');
-    }
-    return { error };
-  };
-
-  const updatePassword = async (newPassword: string) => {
-    console.log('🔑 Updating password');
-    setState(prev => ({ ...prev, loading: true }));
-    const { error } = await supabase.auth.updateUser({
-      password: newPassword
-    });
-    setState(prev => ({ ...prev, loading: false }));
-    if (error) {
-      console.error('❌ Password update error:', error);
-    } else {
-      console.log('✅ Password updated successfully');
-    }
-    return { error };
-  };
-
-  const refreshProfile = async () => {
-    if (!state.user) return;
-    const { data, error } = await supabase.from('profiles').select('*').eq('id', state.user.id).single();
-    if (error) throw error;
-    setState(previous => ({ ...previous, user: previous.user ? { ...previous.user,
-      firstName: data.first_name, lastName: data.last_name, fullName: data.full_name,
-      avatarUrl: data.avatar_url, phone: data.phone, city: data.city, district: data.district,
-      street: data.street, fullAddress: data.full_address,
-    } : null }));
-  };
-
-  const value = {
-    session,
-    user: state.user,
-    initialized: state.initialized,
-    loading: state.loading,
-    signIn,
-    signUp,
-    refreshProfile,
-    signOut,
-    resetPassword,
-    updatePassword,
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return (
+    <AuthContext.Provider value={value}>
+      {profileError && (
+        <div role="alert" className="flex flex-wrap items-center justify-center gap-3 bg-amber-50 px-4 py-3 text-sm text-slate-900">
+          პროფილი ვერ ჩაიტვირთა.
+          <button className="font-semibold underline" onClick={retry}>ხელახლა ცდა</button>
+          <button className="underline" disabled={busy} onClick={() => void value.signOut().catch(() => {
+            toast.error("გასვლა ვერ მოხერხდა");
+          })}>გასვლა</button>
+        </div>
+      )}
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (context === undefined) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
+  if (context === undefined) throw new Error("useAuth must be used within an AuthProvider");
   return context;
 }

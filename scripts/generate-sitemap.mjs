@@ -222,6 +222,7 @@ const STATIC_PAGES = [
   '/mechanic',
   '/about',
   '/contact',
+  '/request',
   '/map',
   '/map/chargers',
   '/map/stations',
@@ -247,20 +248,20 @@ async function main() {
 
   if (!SUPABASE_URL || !SERVICE_KEY) {
     // Public landing pages do not require database credentials. Preserve the
-    // committed database-backed sitemaps, but discover newly shipped fuel URLs.
+    // committed database-backed sitemaps, while adding new static URLs.
     const file = new URL('../public/static-sitemap.xml', import.meta.url);
     const previous = await readFile(file, 'utf8');
     const now = new Date().toISOString();
-    const missing = fuelLandingPages.filter(page => !previous.includes(`<loc>${SITE_URL}/fuel-prices/${page.slug}</loc>`));
+    const missing = STATIC_PAGES.filter(path => !previous.includes(`<loc>${SITE_URL}${path}</loc>`));
     if (missing.length) {
-      const entries = missing.map(page => urlEntry({ loc: `${SITE_URL}/fuel-prices/${page.slug}`, lastmod: now })).join('');
+      const entries = missing.map(path => urlEntry({ loc: `${SITE_URL}${path}`, lastmod: now })).join('');
       await writeFile(file, previous.replace('</urlset>', `${entries}\n</urlset>`));
       for (const name of ['sitemap_index.xml', 'sitemap-index.xml', 'sitemap.xml']) {
         const indexFile = new URL(`../public/${name}`, import.meta.url);
         const index = await readFile(indexFile, 'utf8');
         await writeFile(indexFile, index.replace(/(<loc>https:\/\/fixup\.ge\/static-sitemap\.xml<\/loc>\s*<lastmod>)[^<]+/, `$1${now}`));
       }
-      console.log(`[sitemap] Added ${missing.length} public fuel landing pages.`);
+      console.log(`[sitemap] Added ${missing.length} public landing pages.`);
     }
     console.warn('[sitemap] SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY missing — skipping regeneration.');
     process.exit(0);
@@ -299,7 +300,7 @@ async function main() {
     { data: vacancies, error: vacanciesErr },
   ] = await Promise.all([
     supabase.from('mechanic_services')
-      .select('id, name, slug, description, updated_at, created_at, photos, videos, category_id, district, mechanic_id, car_brands')
+      .select('id, name, slug, description, updated_at, created_at, photos, videos, category_id, city, district, mechanic_id, car_brands')
       .eq('is_active', true)
       .order('id'),
     supabase.from('service_categories')
@@ -416,7 +417,7 @@ async function main() {
   // re-scan the full list once per category.
   const districtsByCategory = new Map();
   for (const s of services || []) {
-    if (!s.category_id || !s.district) continue;
+    if (!s.category_id || s.city !== 'თბილისი' || !s.district) continue;
     const districtSlug = DISTRICT_NAME_TO_SLUG[s.district];
     if (!districtSlug) continue; // unsupported district — skip
     if (!districtsByCategory.has(s.category_id)) {
@@ -504,7 +505,7 @@ async function main() {
   // ---- Videos ----
   // Google requires thumbnail + title + description + content_loc per video.
   // Skip services without a usable thumbnail (first http(s) photo).
-  const servicesWithVideos = (services || []).filter((s) => {
+  const servicesWithVideos = indexableServices.filter((s) => {
     const v = Array.isArray(s.videos) ? s.videos : [];
     const p = Array.isArray(s.photos) ? s.photos : [];
     return v.some((x) => typeof x === 'string' && x.startsWith('http'))

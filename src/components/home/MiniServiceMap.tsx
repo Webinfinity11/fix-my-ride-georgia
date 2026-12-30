@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import * as L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
@@ -23,14 +24,7 @@ type Pt = [number, number];
 
 const MiniServiceMap = ({ layer }: { layer: MapLayer }) => {
   const ref = useRef<HTMLDivElement>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const mapRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const groupRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const LRef = useRef<any>(null);
-  const [ready, setReady] = useState(false);
-
+  const groupRef = useRef<L.LayerGroup | null>(null);
 
   const { stations } = useFuelStations(layer === "fuel");
   const { chargers } = useChargers(layer === "ev");
@@ -54,38 +48,29 @@ const MiniServiceMap = ({ layer }: { layer: MapLayer }) => {
     },
   });
 
-  // Create the map once.
+  // The whole widget is already lazy. Its boundary also handles a missing Leaflet bundle.
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      const L = await import("leaflet");
-      if (cancelled || !ref.current || mapRef.current) return;
-      LRef.current = L;
-      const map = L.map(ref.current, {
-        zoomControl: false,
-        attributionControl: false,
-        scrollWheelZoom: false,
-      }).setView([41.72, 44.83], 11);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png").addTo(map);
-      groupRef.current = L.layerGroup().addTo(map);
-      mapRef.current = map;
-      setReady(true);
-      setTimeout(() => map.invalidateSize(), 120);
-    })();
+    if (!ref.current) return;
+    const map = L.map(ref.current, {
+      zoomControl: false,
+      scrollWheelZoom: false,
+    }).setView([41.72, 44.83], 11);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    groupRef.current = L.layerGroup().addTo(map);
+    const timer = setTimeout(() => map.invalidateSize(), 120);
     return () => {
-      cancelled = true;
-      if (mapRef.current) {
-        mapRef.current.remove();
-        mapRef.current = null;
-      }
+      clearTimeout(timer);
+      groupRef.current = null;
+      map.remove();
     };
   }, []);
 
   // Draw markers for the active layer whenever it (or its data) changes.
   useEffect(() => {
-    const L = LRef.current;
     const group = groupRef.current;
-    if (!ready || !L || !group) return;
+    if (!group) return;
     group.clearLayers();
     const pts: Pt[] =
       layer === "mechanic"
@@ -97,7 +82,7 @@ const MiniServiceMap = ({ layer }: { layer: MapLayer }) => {
     pts.forEach((p) =>
       L.circleMarker(p, { radius: 4, color: "#ffffff", weight: 1.5, fillColor: color, fillOpacity: 1 }).addTo(group),
     );
-  }, [ready, layer, services, stations, chargers]);
+  }, [layer, services, stations, chargers]);
 
   return <div ref={ref} className="absolute inset-0 h-full w-full" style={{ background: "#E8ECF3" }} />;
 };

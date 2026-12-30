@@ -1,3 +1,4 @@
+import CatalogueLoadError from "@/components/services/CatalogueLoadError";
 import { useCatalogueState, useCatalogueResume } from "@/hooks/useCatalogueState";
 import { cataloguePath, readBrandQuery } from "@/utils/catalogueNavigation";
 import { getCityByName } from "@/utils/locationCatalogue";
@@ -71,7 +72,6 @@ const ServicesDetail = () => {
   const rawRedirect = (legacyCity || legacyCategory) && [...searchParams.keys()].every(key => ['city', 'category', 'brands'].includes(key)) && (!searchParams.has('city') || legacyCity) && (!searchParams.has('category') || legacyCategory)
     ? cataloguePath({ citySlug: legacyCity?.slug, categorySlug: legacyCategory ? createCategorySlug(legacyCategory.name) : undefined, brands: readBrandQuery(searchParams) }) : null;
   const redirectToCatalogue = rawRedirect ? lPath(rawRedirect) : null;
-  const [page, setPage] = useCatalogueState(0, "page");
   const searchRequest = useRef(0);
   const [sortBy, setSortBy] = useCatalogueState<SortOption>("rotation", "sortBy");
   const {
@@ -80,12 +80,15 @@ const ServicesDetail = () => {
     districts,
     loading,
     loadingMore,
+    loadMoreServices,
+    loadFailed,
+    retryServices,
     totalCount,
     hasMore,
     fetchInitialData,
     fetchDistricts,
     fetchServices,
-  } = useServices();
+  } = useServices(undefined, { inlineError: true });
 
   // Filter states - initialized from URL params
   const [searchTerm, setSearchTerm] = useCatalogueState(searchParams.get("q") || "", "searchTerm");
@@ -171,7 +174,6 @@ const ServicesDetail = () => {
       minRating,
       sortBy,
     };
-    setPage(0);
     await fetchServices(filters, 0);
     // Only the latest search may update the URL after the network response.
     if (request === searchRequest.current) updateURL();
@@ -187,14 +189,13 @@ const ServicesDetail = () => {
     if (onSiteOnly) params.set("onSite", "true");
     if (minRating) params.set("minRating", minRating.toString());
     console.log("🔗 New URL params:", params.toString());
-    setSearchParams(params);
+    if (params.toString() !== searchParams.toString()) setSearchParams(params);
   };
   // Clear only the text search and re-show results (other filters kept).
   const handleClearSearch = async () => {
     console.log("❌ Clearing search term");
     const request = ++searchRequest.current;
     setSearchTerm("");
-    setPage(0);
     await fetchServices({
       searchTerm: "",
       selectedCategory,
@@ -218,7 +219,6 @@ const ServicesDetail = () => {
     setOnSiteOnly(false);
     setMinRating(null);
     setSearchParams({});
-    setPage(0);
     // Explicitly refetch with empty filters — state updates are async, and the
     // auto-search effect no longer watches searchTerm, so a text-only reset
     // wouldn't otherwise re-trigger a search.
@@ -237,25 +237,6 @@ const ServicesDetail = () => {
     console.log("🚀 Manual search button clicked");
     if (searchTerm.trim()) trackSearch(searchTerm, "services");
     await performSearch();
-  };
-  // Fetch the next page and append (results come back already ordered from the
-  // server: active VIP first, then the chosen sort).
-  const loadMoreServices = () => {
-    const next = page + 1;
-    setPage(next);
-    fetchServices(
-      {
-        searchTerm: searchTerm.trim(),
-        selectedCategory,
-        selectedCity,
-        selectedDistrict,
-        selectedBrands,
-        onSiteOnly,
-        minRating,
-        sortBy,
-      },
-      next,
-    );
   };
   const hasActiveFilters =
     searchTerm ||
@@ -351,9 +332,8 @@ const ServicesDetail = () => {
             </div>
 
             {/* Choose a Craftsman Promotional Box */}
-            <div
-              className="bg-card/80 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-md md:shadow-lg p-3 md:p-6 border border-border mb-4 md:mb-8 cursor-pointer hover:shadow-xl transition-all duration-300"
-              onClick={() => (window.location.href = "tel:+995574047994")}
+            <a href="tel:+995574047994"
+              className="block focus-visible:ring-2 focus-visible:ring-primary bg-card/80 backdrop-blur-sm rounded-xl md:rounded-2xl shadow-md md:shadow-lg p-3 md:p-6 border border-border mb-4 md:mb-8 cursor-pointer hover:shadow-xl transition-all duration-300"
             >
               <div className="flex flex-row items-center justify-between gap-3 md:gap-4">
                 <div className="min-w-0">
@@ -369,17 +349,11 @@ const ServicesDetail = () => {
                   </p>
                   <p className="text-sm md:text-lg font-semibold text-primary mt-0.5 md:mt-1">+995 574 04 79 94</p>
                 </div>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    window.location.href = "tel:+995574047994";
-                  }}
-                  className="bg-primary text-primary-foreground px-4 py-2 md:px-6 md:py-3 rounded-lg text-sm md:text-base font-semibold hover:bg-primary/90 transition-colors duration-200 flex items-center gap-2 shrink-0"
-                >
+                <span aria-hidden="true" className="bg-primary text-primary-foreground inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-lg md:px-6">
                   📞 <span className="hidden md:inline">{t.call}</span>
-                </button>
+                </span>
               </div>
-            </div>
+            </a>
 
             {/* Results Section */}
             {loading ? (
@@ -388,6 +362,8 @@ const ServicesDetail = () => {
                   <ServiceCardSkeleton key={i} />
                 ))}
               </div>
+            ) : loadFailed ? (
+              <CatalogueLoadError retry={retryServices} />
             ) : services.length > 0 ? (
               <div>
                 {/* Results Header */}
@@ -450,15 +426,15 @@ const ServicesDetail = () => {
                   <div className="w-24 h-24 mx-auto mb-6 bg-muted rounded-full flex items-center justify-center">
                     <span className="text-4xl">🔍</span>
                   </div>
-                  <h3 className="text-xl font-semibold text-foreground mb-2">სერვისები ვერ მოიძებნა</h3>
+                  <h3 className="text-xl font-semibold text-foreground mb-2">{lang === "en" ? "No services found" : lang === "ru" ? "Услуги не найдены" : "სერვისები ვერ მოიძებნა"}</h3>
                   <p className="text-muted-foreground mb-6">
                     {hasActiveFilters
-                      ? "შეცვალეთ საძიებო კრიტერიუმები ან გაასუფთავეთ ფილტრები"
-                      : "ჯერ არ არის დამატებული სერვისები"}
+                      ? lang === "en" ? "Change your search or clear the filters." : lang === "ru" ? "Измените запрос или сбросьте фильтры." : "შეცვალეთ საძიებო კრიტერიუმები ან გაასუფთავეთ ფილტრები"
+                      : lang === "en" ? "No services have been added yet." : lang === "ru" ? "Услуг пока нет." : "ჯერ არ არის დამატებული სერვისები"}
                   </p>
                   {hasActiveFilters && (
                     <Button onClick={handleResetFilters} variant="outline">
-                      ფილტრების გასუფთავება
+                      {lang === "en" ? "Clear filters" : lang === "ru" ? "Сбросить фильтры" : "ფილტრების გასუფთავება"}
                     </Button>
                   )}
                 </div>

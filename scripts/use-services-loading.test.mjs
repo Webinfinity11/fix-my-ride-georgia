@@ -239,3 +239,37 @@ test('model searches require the matching brand-model pair and category before r
  assert.ok(request.calls.some(([op,column,value])=>op==='eq'&&column==='district'&&value==='გლდანი'));
  request.resolve({data:[],count:0,error:null}); await pending;
 });
+
+test('a failed page does not advance the cursor and a failed search is not an empty result', async () => {
+  const h = harness();
+  const request = async (page, response) => {
+    const pending = h.hook.fetchServices(filters, page);
+    h.requests.at(-1).resolve(response);
+    await pending;
+  };
+  await request(0, { data: [{ id: 1, accepts_cash_payment: false }], count: 55 });
+  assert.equal(h.states[0][0].accepts_cash_payment, false);
+  await request(1, { error: { message: 'Offline' } });
+  assert.equal(h.states[9], 0);
+  assert.equal(h.states[7], true);
+  assert.equal(h.states[0].length, 1);
+  await request(1, { data: [{ id: 25 }], count: 55 });
+  assert.equal(h.states[9], 1);
+  await request(0, { error: { message: 'Offline' } });
+  assert.equal(h.states[10], true);
+  assert.equal(h.states[6], 0);
+  assert.equal(h.states[7], false);
+  await request(0, { data: [], count: 0 });
+  assert.equal(h.states[10], false);
+});
+
+test('rotation avoids exact counts and advances past deactivated IDs on the last page', async () => {
+  const h = harness();
+  const pending = h.hook.fetchServices({ ...filters, sortBy: 'rotation' });
+  h.requests[0].resolve({ data: [{ id: 1 }, { id: 2 }] });
+  await tick();
+  h.requests[1].resolve({ data: [{ id: 2 }] });
+  await pending;
+  for (const request of h.requests) assert.equal(request.calls.find(([method]) => method === 'select')[2].count, undefined);
+  assert.equal(h.states[7], false);
+});

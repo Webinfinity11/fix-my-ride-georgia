@@ -12,7 +12,7 @@ if(!url || !key) throw new Error('Public client configuration unavailable');
 const client=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const services=[];
 for(let from=0;;from+=1000) {
- const {data,error}=await client.from('mechanic_services').select('id,name,description,photos,category_id,district,updated_at,slug,mechanic_id').eq('is_active',true).order('id').range(from,from+999);
+ const {data,error}=await client.from('mechanic_services').select('id,name,description,photos,category_id,city,district,updated_at,slug,mechanic_id').eq('is_active',true).order('id').range(from,from+999);
  if(error) throw error;services.push(...data);if(data.length<1000) break;
 }
 const {data:categories,error}=await client.from('service_categories').select('id,name');
@@ -21,6 +21,14 @@ const routes=catalogueRoutes(services,categories || []);
 const {data:profiles,error:profileError}=await client.from('profiles').select('id,first_name,last_name,city,mechanic_profiles!inner(display_id,description)').eq('role','mechanic').range(0,4999);
 if(profileError) throw profileError;
 routes.mechanics=mechanicRoutes(services,profiles || []);
+const vacancies=[];
+for(let from=0;;from+=1000) {
+ const {data,error}=await client.from('mechanic_vacancies').select('id,updated_at,created_at,profiles!mechanic_vacancies_mechanic_id_fkey!inner(id)').eq('is_active',true).order('id').range(from,from+999);
+ if(error) throw error;
+ vacancies.push(...data);
+ if(data.length<1000) break;
+}
+routes.vacancies=vacancies.map(v=>`/vacancy/${v.id}`);
 const now=new Date().toISOString();
 const aliases=new Map([...serviceAliases(services,categories || []),...mechanicAliases(routes.mechanics)].map(alias=>[alias.path,alias.target]));
 const reviewMechanics=[];
@@ -46,11 +54,11 @@ await writeFile(new URL('scripts/catalogue-aliases.json',root),JSON.stringify([.
 await writeFile(new URL('scripts/review-mechanic-routes.json',root),JSON.stringify([...new Set(reviewMechanics)],null,2)+'\n');
 const escape=value=>String(value).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const byPath=new Map(services.map(s=>[servicePath(s),s]));
+const vacancyDates=new Map(vacancies.map(v=>[`/vacancy/${v.id}`,v.updated_at || v.created_at]));
 const oldIndex=await readFile(new URL("public/sitemap_index.xml",root),"utf8");
 const previousDates=new Map([...oldIndex.matchAll(/<loc>https:\/\/fixup\.ge\/([^<]+)<\/loc>\s*<lastmod>([^<]+)<\/lastmod>/g)].map(m=>[m[1],m[2]]));
 const references=[];
-for(const kind of ['service','category','mechanic']) {
- const paths=routes[kind==='service'?'services':kind==='mechanic'?'mechanics':'categories'];
+for(const [kind,paths] of Object.entries({service:routes.services,category:routes.categories,mechanic:routes.mechanics,vacancy:routes.vacancies})) {
  const names=[];
  for(let offset=0;offset<paths.length;offset+=2000) {
   const chunk=offset/2000;const name=`${kind}-sitemap${chunk || ''}.xml`;names.push(name);
@@ -60,7 +68,7 @@ for(const kind of ['service','category','mechanic']) {
   const locs=paths.slice(offset,offset+2000).map(path=>`https://fixup.ge${path}`);
   const changed=JSON.stringify(locs)!==JSON.stringify(previousLocs);
   const entries=paths.slice(offset,offset+2000).map(path=>{
-   const service=byPath.get(path);const updated=service?.updated_at ? new Date(service.updated_at).toISOString() : changed ? now : previousDate;
+   const service=byPath.get(path);const date=service?.updated_at || vacancyDates.get(path);const updated=date ? new Date(date).toISOString() : changed ? now : previousDate;
    const images=(service?.photos || []).filter(p=>typeof p==='string'&&p.startsWith('http')).slice(0,5).map(p=>`<image:image><image:loc>${escape(p)}</image:loc></image:image>`).join('');
    return `  <url><loc>https://fixup.ge${path}</loc><lastmod>${updated}</lastmod>${images}</url>`;
   });
@@ -72,15 +80,20 @@ for(const kind of ['service','category','mechanic']) {
 }
 for(const name of ['sitemap_index.xml','sitemap-index.xml','sitemap.xml']) {
  const file=new URL(`public/${name}`,root);let xml=await readFile(file,'utf8');
- xml=xml.replace(/\s*<sitemap>\s*<loc>https:\/\/fixup\.ge\/(?:service|category|mechanic)-sitemap\d*\.xml<\/loc>[\s\S]*?<\/sitemap>/g,'');
+ xml=xml.replace(/\s*<sitemap>\s*<loc>https:\/\/fixup\.ge\/(?:service|category|mechanic|vacancy)-sitemap\d*\.xml<\/loc>[\s\S]*?<\/sitemap>/g,'');
  xml=xml.replace('</sitemapindex>',`${references.join('\n')}\n</sitemapindex>`);await writeFile(file,xml);
 }
 // Legacy video URLs must point at the same canonical service documents.
 const videoFile=new URL('public/video-sitemap.xml',root);
 const video=await readFile(videoFile,'utf8').catch(()=>null);
 if(video) {
- const byId=new Map(services.map(s=>[String(s.id),servicePath(s)]));
- const corrected=video.replace(/https:\/\/fixup\.ge\/service\/(\d+)[^"<\s]*/g,(match,id)=>byId.has(id)?`https://fixup.ge${byId.get(id)}`:match);
+ const byId=new Map(routes.services.map(path=>[path.split('/')[2].split('-')[0],path]));
+ const corrected=video.replace(/<url>[\s\S]*?<\/url>/g, entry=>{
+  const id=entry.match(/<loc>https:\/\/fixup\.ge\/service\/(\d+)/)?.[1];
+  if(!id) return entry;
+  if(!byId.has(id)) return '';
+  return entry.replace(/https:\/\/fixup\.ge\/service\/\d+[^"<\s]*/g,`https://fixup.ge${byId.get(id)}`);
+ });
  if(corrected!==video) {
   await writeFile(videoFile,corrected);
   const indexFile=new URL('public/sitemap_index.xml',root);

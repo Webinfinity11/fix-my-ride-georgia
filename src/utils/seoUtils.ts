@@ -233,7 +233,8 @@ export const generateSEOTitle = (pageType: string, data: any, customTitle?: stri
     case 'mechanic': {
       // Only add rating when a real numeric rating exists (no "null/5").
       const ratingPart = data.rating ? ` | რეიტინგი ${data.rating}/5` : '';
-      return `${data.name} - ხელოსანი ${data.city || 'საქართველო'}-ში${ratingPart} | ავტოხელოსანი`;
+      const place = [data.city, data.district].filter(Boolean).join(', ') || 'საქართველო';
+      return `${data.name} — ${place}${ratingPart} | ავტოხელოსანი`;
     }
     case 'category':
       return `${data.name} - ავტოსერვისები საქართველოში | ავტოხელოსანი`;
@@ -334,7 +335,8 @@ export const generateSEODescription = (pageType: string, data: any, customDescri
         ? `რეიტინგი: ${data.rating}/5 (${data.review_count} შეფასება). `
         : '';
       const sp = data.specialization ? `სპეციალიზაცია: ${data.specialization}. ` : '';
-      return `${data.name} - გამოცდილი ხელოსანი ${data.city || 'საქართველო'}-ში. ${rt}${sp}დაუკავშირდით ახლავე!`;
+      const place = [data.city, data.district].filter(Boolean).join(', ') || 'საქართველო';
+      return `${data.name} — ${place}. ${rt}${sp}ნახეთ მომსახურებები და დაუკავშირდით ხელოსანს.`;
     }
     case 'category':
       return `${data.name} - იპოვეთ საუკეთესო ხელოსნები ${data.name}-ის სფეროში საქართველოში. ხარისხიანი სერვისი, მიმდინარე ფასები, დადასტურებული ხელოსნები.`;

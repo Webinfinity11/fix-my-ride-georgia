@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { FuelStation, FuelBrand, brandNameMap } from "@/types/fuelStation";
 
+const emptyRows: FuelStation[] = [];
+
 interface GeoJSONFeature {
   type: string;
   geometry: {
@@ -69,7 +71,8 @@ const fetchFuelStations = async (): Promise<FuelStation[]> => {
   return geojson.features
     .filter((f) => f.geometry?.type === 'Point' && f.geometry?.coordinates)
     .map((feature, index) => ({
-      id: `station-${feature.properties.id || index}`,
+      // Supplier IDs repeat at different coordinates. Keep every source row selectable.
+      id: `station-${index}`,
       name: feature.properties.name || 'Unknown Station',
       brand: normalizeBrand(feature.properties.brand),
       latitude: feature.geometry.coordinates[1],
@@ -104,9 +107,10 @@ export const useFuelStations = (enabled = true) => {
   });
 
   return {
-    stations: query.data || [],
+    stations: query.data ?? emptyRows,
     isLoading: query.isLoading,
     error: query.error,
+    refetch: query.refetch,
     hasData: query.data !== undefined,
   };
 };

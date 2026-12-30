@@ -1,3 +1,4 @@
+import { openDirectChat } from "@/lib/directChat";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Header } from "@/components/layout/Header";
@@ -46,7 +47,7 @@ type MechanicType = {
     review_count: number;
     is_mobile: boolean;
     accepts_card_payment: boolean;
-    working_hours: any | null;
+    working_hours: import("@/integrations/supabase/types").Json;
     verified_at: string | null;
   };
 };
@@ -290,7 +291,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
 
   // Generate initials from name for avatar fallback
   const initials = mechanic
-    ? `${mechanic.profile.first_name.charAt(0)}${mechanic.profile.last_name.charAt(0)}`
+    ? `${mechanic.profile.first_name?.charAt(0) || ""}${mechanic.profile.last_name?.charAt(0) || ""}`
     : "";
     
   const handleBooking = (serviceId?: number) => {
@@ -311,74 +312,17 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
       navigate("/login");
       return;
     }
-
-    if (!id) return;
-
+    const recipient = mechanic?.id;
+    if (!recipient) return;
+    if (user.id === recipient) {
+      toast.error("საკუთარ თავთან მიწერა შეუძლებელია");
+      return;
+    }
     try {
-      // Check for existing direct chat
-      const { data: existingChats, error: chatError } = await supabase
-        .from('chat_rooms')
-        .select(`
-          id,
-          chat_participants!inner(user_id)
-        `)
-        .eq('type', 'direct');
-
-      let existingChatId = null;
-
-      if (existingChats) {
-        // Find a direct chat where both users are participants
-        for (const chat of existingChats) {
-          const participantIds = chat.chat_participants.map((p: any) => p.user_id);
-          if (participantIds.includes(user.id) && participantIds.includes(id) && participantIds.length === 2) {
-            existingChatId = chat.id;
-            break;
-          }
-        }
-      }
-
-      if (!existingChatId) {
-        // Create new direct chat
-        const { data: newRoom, error: createError } = await supabase
-          .from('chat_rooms')
-          .insert({
-            type: 'direct',
-            is_public: false,
-            created_by: user.id
-          })
-          .select()
-          .single();
-
-        if (createError || !newRoom) {
-          console.error('Error creating room:', createError);
-          toast.error('ჩატის შექმნისას შეცდომა დაფიქსირდა');
-          return;
-        }
-
-        // Add participants
-        const { error: participantsError } = await supabase
-          .from('chat_participants')
-          .insert([
-            { room_id: newRoom.id, user_id: user.id },
-            { room_id: newRoom.id, user_id: id }
-          ]);
-
-        if (participantsError) {
-          console.error('Error adding participants:', participantsError);
-          toast.error('მონაწილეების დამატებისას შეცდომა დაფიქსირდა');
-          return;
-        }
-
-        existingChatId = newRoom.id;
-      }
-      
-      // Navigate to chat page with the room ID as a query parameter
-      navigate(`/chat?room=${existingChatId}`);
-      toast.success(`${mechanic?.profile.first_name}-თან ჩატი გაიხსნა`);
-      
-    } catch (error) {
-      console.error('Error creating direct chat:', error);
-      toast.error("ჩატის გახსნისას შეცდომა დაფიქსირდა");
+      const roomId = await openDirectChat(user.id, recipient);
+      navigate(`/chat?room=${roomId}`);
+    } catch {
+      toast.error("ჩატის გახსნა ვერ მოხერხდა. სცადეთ ხელახლა");
     }
   };
 
@@ -557,21 +501,14 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
   }
   
   // SEO data
-  const pageTitle = generateSEOTitle('mechanic', {
-    name: `${mechanic.profile.first_name} ${mechanic.profile.last_name}`,
-    city: mechanic.profile.city,
-    rating: mechanic.mechanic_profile.rating,
-    specialization: mechanic.mechanic_profile.specialization
-  });
-
-  const pageDescription = generateSEODescription('mechanic', {
-    name: `${mechanic.profile.first_name} ${mechanic.profile.last_name}`,
-    city: mechanic.profile.city,
-    rating: mechanic.mechanic_profile.rating,
-    review_count: mechanic.mechanic_profile.review_count,
+  const fullName = [mechanic.profile.first_name, mechanic.profile.last_name].filter(Boolean).join(" ").trim();
+  const profileMeta = {
+    name: fullName, city: mechanic.profile.city, district: mechanic.profile.district,
+    rating: mechanic.mechanic_profile.rating, review_count: mechanic.mechanic_profile.review_count,
     specialization: mechanic.mechanic_profile.specialization,
-    experience_years: mechanic.mechanic_profile.experience_years
-  });
+  };
+  const pageTitle = generateSEOTitle("mechanic", profileMeta);
+  const pageDescription = generateSEODescription("mechanic", profileMeta);
 
   const canonicalUrl = generateCanonicalURL('mechanic', {
     display_id: mechanic.display_id,
@@ -594,7 +531,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
   const breadcrumbItems = [
     { name: 'მთავარი', url: 'https://fixup.ge/' },
     { name: 'ხელოსნები', url: 'https://fixup.ge/mechanic' },
-    { name: `${mechanic.profile.first_name} ${mechanic.profile.last_name}`, url: canonicalUrl }
+    { name: fullName, url: canonicalUrl }
   ];
 
   return (
@@ -602,7 +539,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
       <SEOHead
         title={pageTitle}
         description={pageDescription}
-        keywords={`${mechanic.profile.first_name} ${mechanic.profile.last_name}, ავტოხელოსანი, მექანიკოსი, ${mechanic.profile.city}, ${mechanic.mechanic_profile.specialization || 'ავტოსერვისი'}`}
+        keywords={`${fullName}, ავტოხელოსანი, მექანიკოსი, ${mechanic.profile.city}, ${mechanic.mechanic_profile.specialization || 'ავტოსერვისი'}`}
         image={generateMechanicOGImage({
           first_name: mechanic.profile.first_name,
           last_name: mechanic.profile.last_name,
@@ -620,7 +557,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
 
       {/* Person Schema for mechanic */}
       <PersonSchema
-        name={`${mechanic.profile.first_name} ${mechanic.profile.last_name}`}
+        name={fullName}
         jobTitle={mechanic.mechanic_profile.specialization || "ავტოხელოსანი"}
         url={canonicalUrl}
         telephone={mechanic.profile.phone}
@@ -638,7 +575,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
       {/* LocalBusiness Schema if mechanic has physical location */}
       {mechanic.profile.street && (
         <LocalBusinessSchema
-          name={`${mechanic.profile.first_name} ${mechanic.profile.last_name} - ავტოსერვისი`}
+          name={`${fullName} - ავტოსერვისი`}
           address={{
             streetAddress: mechanic.profile.street,
             addressLocality: mechanic.profile.city,
@@ -664,7 +601,6 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
       
       {(() => {
         const m = mechanic;
-        const fullName = `${m.profile.first_name} ${m.profile.last_name}`.trim();
         const initials = `${m.profile.first_name?.charAt(0) || ""}${m.profile.last_name?.charAt(0) || ""}`.toUpperCase();
         const phone = m.profile.phone || "";
         const hasPhone = !!phone;

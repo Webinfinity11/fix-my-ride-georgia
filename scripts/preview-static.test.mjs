@@ -20,6 +20,8 @@ test('open local tabs keep lazy chunks after a rebuild; HTML is fresh and missin
     writeFileSync(join(dir, 'assets', 'About-new.js'), 'export default 2;');
     assert.equal(await (await fetch(`${base}/assets/About-old.js`)).text(), 'export default 1;');
     assert.equal(await (await fetch(`${base}/assets/About-new.js`)).text(), 'export default 2;');
+    mkdirSync(join(dir, 'category', 'brakes', 'city'), { recursive: true });
+    assert.equal(await (await fetch(`${base}/category/brakes`)).text(), 'version two');
     const html = await fetch(`${base}/about`);
     assert.equal(await html.text(), 'version two');
     assert.equal(html.headers.get('cache-control'), 'no-store');

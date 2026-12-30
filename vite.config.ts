@@ -120,6 +120,10 @@ export default defineConfig(({ mode }) => ({
         // Claim clients after installation; the next navigation uses the new shell.
         skipWaiting: true,
         clientsClaim: true,
+        // precacheAndRoute runs before runtimeCaching. Its default directory
+        // index would serve / from the precache even with the denylist below.
+        directoryIndex: null,
+        importScripts: ['/sw-cleanup.js'],
         // Every online navigation must revalidate its own document. A cached
         // universal shell can reference deleted chunks after deployment.
         navigateFallbackDenylist: [/./],
@@ -150,7 +154,21 @@ export default defineConfig(({ mode }) => ({
             handler: 'CacheFirst',
             options: {
               cacheName: 'app-assets',
-              cacheableResponse: { statuses: [200] },
+              // An SPA host can return its HTML fallback with 200 for a removed
+              // chunk. Never keep it as JS/CSS or reuse it from an older worker.
+              plugins: [{
+                cachedResponseWillBeUsed: async ({ cachedResponse }) =>
+                  cachedResponse?.headers.get('content-type')?.includes('text/html') ? null : cachedResponse,
+                cacheWillUpdate: async ({ request, response }) => {
+                  const mime = response.headers.get('content-type')?.split(';')[0].trim().toLowerCase();
+                  const css = new URL(request.url).pathname.endsWith('.css');
+                  const valid = css ? mime === 'text/css' : /^(text|application)\/(java|ecma)script$/.test(mime || '');
+                  return response.status === 200 && valid ? response : null;
+                },
+                // Retry a dropped connection once, below the browser module
+                // loader. HTTP errors (including removed files) are not retried.
+                handlerDidError: async ({ request }) => fetch(request, { cache: 'reload' } as RequestInit),
+              }],
               expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },
             },
           },
@@ -165,7 +183,7 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
-            urlPattern: /^https:\/\/kwozniwtygkdoagjegom\.supabase\.co\/storage\/.*/i,
+            urlPattern: /^https:\/\/kwozniwtygkdoagjegom\.supabase\.co\/storage\/v1\/object\/public\//i,
             handler: 'CacheFirst',
             options: {
               cacheName: 'supabase-images',
@@ -176,17 +194,7 @@ export default defineConfig(({ mode }) => ({
               cacheableResponse: { statuses: [0, 200] }
             }
           },
-          {
-            urlPattern: /^https:\/\/kwozniwtygkdoagjegom\.supabase\.co\/rest\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'supabase-api',
-              expiration: {
-                maxEntries: 50,
-                maxAgeSeconds: 60 * 60 * 24 // 24 hours
-              }
-            }
-          },
+          // REST and private storage responses must not outlive the session.
           {
             urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
             handler: 'CacheFirst',

@@ -50,6 +50,9 @@ export function assertRouteDocument(html, route) {
   if (links.length !== 1 || canonical?.replace(/\/$/, '') !== expected) {
     throw new Error(`Wrong canonical for ${route}: ${canonical}`);
   }
+  if (/<div\b[^>]*(?:data-catalogue-error|id="fixup-update-notice")/.test(html)) {
+    throw new Error(`Load failure on ${route}`);
+  }
   if (html.includes('დაფიქსირდა შეცდომა')) {
     throw new Error(`ErrorBoundary rendered on ${route}`);
   }

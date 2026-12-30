@@ -7,11 +7,13 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { SavedServicesProvider } from "@/hooks/useSavedServices";
 import { AuthProvider } from "@/context/AuthContext";
 import ScrollToTop from "@/components/layout/ScrollToTop";
 import { InstallPWA } from "@/components/mobile/InstallPWA";
 import { IOSAppPromo } from "@/components/mobile/IOSAppPromo";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import ReviewPrompt from "./components/reviews/ReviewPrompt";
 
 // Lazy load routes so each page downloads only the code it needs.
 const Index = lazy(() => import("./pages/Index"));
@@ -26,7 +28,6 @@ const Contact = lazy(() => import("./pages/Contact"));
 const Vip = lazy(() => import("./pages/Vip"));
 const SmsLink = lazy(() => import("./pages/SmsLink"));
 const DriverRequest = lazy(() => import("./pages/DriverRequest"));
-const ReviewPrompt = lazy(() => import("./components/reviews/ReviewPrompt"));
 const Login = lazy(() => import("./pages/Login"));
 const Register = lazy(() => import("./pages/Register"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
@@ -78,6 +79,7 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
           <BrowserRouter>
             <ScrollToTop />
             <AuthProvider>
+              <SavedServicesProvider>
               <ErrorBoundary>
                 <Suspense fallback={<CategoryBootShell />}>
                 <Routes>
@@ -170,8 +172,9 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
                   <Route path="*" element={<NotFound />} />
                 </Routes>
                 </Suspense>
-                <Suspense fallback={null}><ReviewPrompt /></Suspense>
               </ErrorBoundary>
+              <ErrorBoundary fallback={null}><ReviewPrompt /></ErrorBoundary>
+              </SavedServicesProvider>
             </AuthProvider>
           </BrowserRouter>
         </TooltipProvider>

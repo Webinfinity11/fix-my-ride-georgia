@@ -49,6 +49,9 @@ const ROUTES = [
   '/',
   '/about',
   '/contact',
+  '/request',
+  '/community',
+  '/brand',
   '/privacy-policy',
   // Phase A.2 — first dynamic listing page (safe: it's a route folder, not the
   // root SPA-fallback index.html). Bakes the H1 + services + canonical into
@@ -362,7 +365,10 @@ async function main() {
       const url = `http://localhost:${PORT}${route}`;
       await page.evaluateOnNewDocument(() => { window.__fixupPrerenderCapture = true; });
       await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      if (route.startsWith('/service/')) {
+      if (/^\/(?:(?:en|ru)\/)?map(?:\/|$)/.test(route)) {
+        await page.waitForSelector('[data-map-ready="true"], [data-map-error]', { timeout: 15000 });
+        if (await page.$('[data-map-error]')) throw new Error('Map layer failed to load');
+      } else if (route.startsWith('/service/')) {
         const expectedId = route.match(/^\/service\/(\d+)/)[1];
         await page.waitForSelector(`[data-service-page-id="${expectedId}"]`, { timeout: 20000 });
       } else {

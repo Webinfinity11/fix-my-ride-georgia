@@ -7,8 +7,8 @@ test('sitemap and frontend canonical ignore legacy stored slugs and use the curr
  for(const service of [{id:21,name:'ყველა სახის სერვისი ჰონდა ფიტზე',slug:'qvela-sakhis-servisi-honda-fitze'},{id:46,name:'კაბრიოლეტების შეკეთება წყლის სისტემის გამორეცხვა',slug:'46-old-short-name'}]) assert.equal(servicePath(service),`/service/${exports.createServiceSlug(service.id,service.name)}`);
 });
 test('one active listing qualifies its category and district; unrelated and empty combinations are absent',()=>{
- const category={id:23,name:'ფარების აღდგენა'};const service={id:1,name:'ფარის აღდგენა',category_id:23,district:'გლდანი',description:'რეალური მომსახურების დეტალური აღწერა'};
- const routes=catalogueRoutes([service,{...service,id:2,district:'ისანი',is_active:false}],[category,{id:24,name:'საქარე მინები'}]);
+ const category={id:23,name:'ფარების აღდგენა'};const service={id:1,name:'ფარის აღდგენა',category_id:23,city:'თბილისი',district:'გლდანი',description:'რეალური მომსახურების დეტალური აღწერა'};
+ const routes=catalogueRoutes([service,{...service,id:2,district:'ისანი',is_active:false},{...service,id:3,city:'ბათუმი',district:'დიდუბე',description:''}],[category,{id:24,name:'საქარე მინები'}]);
  assert.deepEqual(routes.categories,['/category/parebis-aghdgena','/category/parebis-aghdgena/gldani']);assert.equal(routes.services.length,1);
  assert.equal(serviceIndexable({...service,description:'',photos:[]}),false);assert.equal(serviceIndexable({...service,description:'',photos:['photo.jpg']}),true);
 });
