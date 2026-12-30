@@ -1,4 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useAuth } from '@/context/AuthContext';
 import { Card, CardContent } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -23,7 +25,7 @@ import { MessageCircle, Bookmark, Flag, MoreVertical, Pencil, Trash2, Share2, Pi
 import { formatDistanceToNow } from 'date-fns';
 import { ka } from 'date-fns/locale';
 import { CommunityPost, useToggleSave, useDeletePost, useTogglePin } from '@/hooks/useCommunityPosts';
-import { useToggleReaction } from '@/hooks/useReactions';
+import { useToggleReaction, type ReactionType } from '@/hooks/useReactions';
 import { CommentList } from './CommentList';
 import { ReportDialog } from './ReportDialog';
 import { EditPostDialog } from './EditPostDialog';
@@ -45,52 +47,37 @@ export function PostCard({ post, isAuthenticated, onAuthRequired }: PostCardProp
   const [showEdit, setShowEdit] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showGallery, setShowGallery] = useState(false);
-  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [isAdmin, setIsAdmin] = useState(false);
-  const [reactions, setReactions] = useState<any[]>([]);
-  
+  const { user, session } = useAuth();
+  const currentUserId = session?.user.id;
+  const isAdmin = user?.role === 'admin';
+
   const saveMutation = useToggleSave(post.post_id);
   const deletePost = useDeletePost();
   const toggleReaction = useToggleReaction();
   const togglePinMutation = useTogglePin();
 
-  useEffect(() => {
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      setCurrentUserId(session?.user?.id || null);
-      
-      // Check if user is admin
-      if (session?.user?.id) {
-        const { data: profile } = await supabase
-          .from('profiles')
-          .select('role')
-          .eq('id', session.user.id)
-          .single();
-        setIsAdmin(profile?.role === 'admin');
-      }
-    });
-    
-    // Fetch reactions
-    fetchReactions();
-  }, []);
-
-  const fetchReactions = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    const { data, error } = await supabase
-      .from('reactions')
-      .select('reaction_type, user_id')
-      .eq('post_id', post.post_id);
-    
-    if (!error && data) {
-      const grouped = ['like', 'funny', 'fire', 'helpful'].map(type => ({
+  const { data: reactions = [], refetch: fetchReactions } = useQuery({
+    queryKey: ['post-reactions', post.post_id, currentUserId],
+    queryFn: async () => {
+      // Totals are public. Only request the current user's own reaction types.
+      const [totals, mine] = await Promise.all([
+        supabase.rpc('get_reaction_counts', { p_post_id: post.post_id }),
+        currentUserId
+          ? supabase.from('reactions').select('reaction_type')
+              .eq('post_id', post.post_id).eq('user_id', currentUserId)
+          : null,
+      ]);
+      if (totals.error) throw totals.error;
+      if (mine?.error) throw mine.error;
+      const counts = totals.data as Partial<Record<ReactionType, number>>;
+      return (['like', 'funny', 'fire', 'helpful'] as const).map(type => ({
         type,
-        count: data.filter(r => r.reaction_type === type).length,
-        userReacted: session?.user ? data.some(r => r.reaction_type === type && r.user_id === session.user.id) : false,
+        count: counts?.[type] ?? 0,
+        userReacted: !!mine?.data.some(row => row.reaction_type === type),
       }));
-      setReactions(grouped);
-    }
-  };
-  
+    },
+  });
+
   const contentLength = post.content?.length || 0;
   const shouldTruncate = contentLength > 200;
   
@@ -100,7 +87,7 @@ export function PostCard({ post, isAuthenticated, onAuthRequired }: PostCardProp
       return;
     }
     toggleReaction.mutate(
-      { postId: post.post_id, reactionType: reactionType as any },
+      { postId: post.post_id, reactionType: reactionType as ReactionType },
       {
         onSuccess: () => {
           fetchReactions();

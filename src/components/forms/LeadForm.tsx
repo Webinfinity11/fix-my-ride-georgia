@@ -41,9 +41,6 @@ export function LeadForm({ leadType, title, description, onSuccess }: LeadFormPr
 
   const onSubmit = async (values: FormValues) => {
     setIsSubmitting(true);
-    console.log('🚀 Form submission started');
-    console.log('📝 Form values:', values);
-    console.log('🏷️ Lead type:', leadType);
     
     try {
       const { error } = await supabase.from("auto_leads").insert({
@@ -59,7 +56,6 @@ export function LeadForm({ leadType, title, description, onSuccess }: LeadFormPr
         throw error;
       }
 
-      console.log('✅ Insert successful');
       setIsSuccess(true);
       toast.success("თქვენი განაცხადი წარმატებით გაიგზავნა!", {
         description: "ჩვენი მენეჯერი მალე დაგიკავშირდებათ",
@@ -69,11 +65,10 @@ export function LeadForm({ leadType, title, description, onSuccess }: LeadFormPr
       
       // Reset success state after 2 seconds and call onSuccess
       setTimeout(() => {
-        console.log('🔄 Resetting success state and calling onSuccess');
         setIsSuccess(false);
         onSuccess?.();
       }, 2000);
-    } catch (error: any) {
+    } catch (error) {
       console.error("❌ Error submitting lead:", error);
       toast.error("დაფიქსირდა შეცდომა", {
         description: "გთხოვთ სცადოთ მოგვიანებით",

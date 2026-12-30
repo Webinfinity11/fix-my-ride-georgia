@@ -36,6 +36,7 @@ async function setup(width, state = {}) {
   await page.setRequestInterception(true);
   page.on('request', request => {
     const url = new URL(request.url());
+    if (url.origin === origin && url.pathname.startsWith('/fuel-company-logos/')) return request.continue();
     if (request.resourceType() === 'image') return request.respond({contentType: 'image/png',body: tile});
     if (url.origin === origin) return request.continue();
     if (!url.pathname.startsWith('/rest/v1/')) return request.abort();
@@ -80,7 +81,35 @@ async function measure(path,width) {
   return result;
 }
 
+async function stationLogos(width) {
+  const page = await setup(width);
+  try {
+    await page.goto(origin + '/map/stations', {waitUntil:'domcontentloaded'});
+    await page.waitForSelector('.station-pin img', {timeout:12000});
+    for (let step = 0; step <= 4; step++) {
+      if (step) await page.click('.leaflet-control-zoom-out');
+      await page.waitForNetworkIdle({idleTime:400});
+      const logos = await page.$$eval('.station-pin img', images => images.map(image => {
+        const outer = image.closest('.station-pin').getBoundingClientRect();
+        const inner = image.getBoundingClientRect();
+        return {
+          logo: image.getAttribute('src'), natural: image.naturalWidth,
+          width: inner.width, height: inner.height,
+          inside: inner.left >= outer.left && inner.top >= outer.top &&
+            inner.right <= outer.right && inner.bottom <= outer.bottom,
+        };
+      }));
+      assert.ok(logos.length > 0);
+      for (const logo of logos) {
+        assert.ok(logo.natural > 1 && logo.inside && logo.width === 22 && logo.height === 22,
+          JSON.stringify({width, step, logo}));
+      }
+    }
+  } finally { await page.close(); }
+}
+
 async function interactions() {
+  for (const width of [1280,375]) await stationLogos(width);
   const state = { fail: true };
   const page = await setup(375,state);
   page.setDefaultTimeout(12000);
@@ -144,6 +173,7 @@ async function interactions() {
     await page.waitForSelector('.pin-count');
     await page.evaluate(()=>document.querySelector('.pin-count').click());
     await page.waitForSelector('.pin-choice');
+    await page.waitForFunction(()=>!document.querySelector('.leaflet-pan-anim'));
     await page.click('.pin-choice');
     await page.waitForSelector('.leaflet-popup a[href^="/service/"]');
     await page.click('[data-map-city]');
