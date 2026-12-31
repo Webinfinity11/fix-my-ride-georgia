@@ -1,3 +1,4 @@
+import { adminProfileEmails } from "@/lib/adminProfileEmails";
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -65,21 +66,23 @@ export const SavedServicesManagement = () => {
             id,
             first_name,
             last_name,
-            email,
             role
           )
         `)
         .order('created_at', { ascending: false });
 
       if (error) {
-        console.error('Supabase query error:', error);
+        console.error("Supabase query error");
         throw error;
       }
 
-      console.log('Fetched saved services:', data);
-      setSavedServices((data as any) || []);
-    } catch (error: any) {
-      console.error('Error fetching saved services:', error);
+      const emails = await adminProfileEmails(data.map(row => row.user?.id));
+      setSavedServices(data.map(row => ({
+        ...row,
+        user: row.user && { ...row.user, email: emails.get(row.user.id) ?? '' },
+      })));
+    } catch (error) {
+      console.error("Error fetching saved services");
       toast.error('შენახული სერვისების ჩატვირთვა ვერ მოხერხდა');
     } finally {
       setLoading(false);

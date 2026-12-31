@@ -89,7 +89,7 @@ const LandingHero = () => {
         .not("latitude", "is", null)
         .not("longitude", "is", null);
       if (active && typeof count === "number") setServiceCount(count);
-    })().catch(error => console.error("Homepage metadata failed:", error));
+    })().catch(error => console.error("Homepage metadata failed"));
     return () => { active = false; };
   }, []);
 

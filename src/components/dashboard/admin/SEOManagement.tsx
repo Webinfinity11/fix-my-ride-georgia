@@ -100,7 +100,7 @@ const SEOManagement = () => {
       setServices(servicesResponse.data || []);
       setCategories(categoriesResponse.data || []);
     } catch (error) {
-      console.error("Error fetching data:", error);
+      console.error("Error fetching data");
       toast.error("მონაცემების ჩატვირთვის შეცდომა");
     } finally {
       setLoading(false);
@@ -126,7 +126,7 @@ const SEOManagement = () => {
       fetchData();
       resetForm();
     } catch (error) {
-      console.error("Error saving SEO data:", error);
+      console.error("Error saving SEO data");
       toast.error("შენახვის შეცდომა");
     }
   };
@@ -139,7 +139,7 @@ const SEOManagement = () => {
       toast.success("SEO მონაცემები წაიშალა");
       fetchData();
     } catch (error) {
-      console.error("Error deleting SEO data:", error);
+      console.error("Error deleting SEO data");
       toast.error("წაშლის შეცდომა");
     }
   };

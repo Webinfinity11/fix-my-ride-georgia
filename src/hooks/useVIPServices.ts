@@ -136,7 +136,7 @@ export const useVIPServices = (limit: number = 10) => {
 
         setServices(sortedData);
       } catch (err: any) {
-        console.error("Error fetching VIP services:", err);
+        console.error("Error fetching VIP services");
         setError(err.message);
       } finally {
         setLoading(false);

@@ -15,19 +15,16 @@ export const useAdminChatRooms = () => {
   return useQuery({
     queryKey: ["admin-chat-rooms"],
     queryFn: async () => {
-      console.log('🏠 Admin fetching chat rooms...');
-      
       const { data, error } = await supabase
         .from("chat_rooms")
         .select("id, name, type, description, created_at, is_public")
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error('❌ Error fetching admin chat rooms:', error);
+        console.error("❌ Error fetching admin chat rooms");
         throw new Error(`Chat rooms fetch failed: ${error.message}`);
       }
       
-      console.log('✅ Admin chat rooms fetched:', data?.length || 0, 'rooms');
       return data as AdminChatRoom[] || [];
     },
     retry: 1,

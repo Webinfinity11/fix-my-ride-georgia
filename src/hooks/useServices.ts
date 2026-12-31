@@ -211,7 +211,6 @@ export const useServices = (
   }, []);
 
   const fetchInitialData = useCallback(async () => {
-    console.log("🔄 Fetching initial data...");
     try {
       // Filter metadata is independent: neither query waits for the other.
       await Promise.all([
@@ -223,19 +222,18 @@ export const useServices = (
           try {
             setCities(await getPublicServiceCities());
           } catch (error) {
-            console.error("Cities error:", error);
+            console.error("Cities error");
           }
         })(),
       ]);
 
     } catch (error) {
-      console.error("❌ Error fetching initial data:", error);
+      console.error("❌ Error fetching initial data");
       toast.error("მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
     }
   }, [setCategories, setCities]);
 
   const fetchDistricts = useCallback(async (city: string) => {
-    console.log("🏘️ Fetching districts for city:", city);
     try {
       const { data, error } = await supabase
         .from("mechanic_services")
@@ -245,17 +243,16 @@ export const useServices = (
         .not("district", "is", null);
 
       if (error) {
-        console.error("❌ Districts error:", error);
+        console.error("❌ Districts error");
         return;
       }
 
       const uniqueDistricts = Array.from(
         new Set(data?.map(s => s.district).filter(Boolean) as string[])
       ).sort();
-      console.log("✅ Districts fetched:", uniqueDistricts);
       setDistricts(uniqueDistricts);
     } catch (error) {
-      console.error("❌ Error fetching districts:", error);
+      console.error("❌ Error fetching districts");
     }
   }, [setDistricts]);
 
@@ -408,7 +405,7 @@ export const useServices = (
     } catch (error) {
       if (request !== serviceRequest.current) return;
       if (typeof window !== 'undefined') window.__fixupRecovery?.catalogue?.(options?.retry ? "retry_failed" : "failed");
-      console.error("Error fetching services:", error);
+      console.error("Error fetching services");
       if (page === 0 && !options?.background) {
         setServices([]);
         setTotalCount(0);

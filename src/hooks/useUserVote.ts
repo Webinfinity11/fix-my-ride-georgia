@@ -40,7 +40,7 @@ export const useUserVote = (userId: string | undefined) => {
       toast.success("თქვენი ხმა წარმატებით დაფიქსირდა!");
     },
     onError: (error) => {
-      console.error("Vote error:", error);
+      console.error("Vote error");
       toast.error("ხმის მიცემა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.");
     },
   });

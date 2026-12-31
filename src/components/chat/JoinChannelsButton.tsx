@@ -43,7 +43,7 @@ export const JoinChannelsButton = () => {
         setIsCreateDialogOpen(false);
       }
     } catch (error) {
-      console.error('Error creating channel:', error);
+      console.error("Error creating channel");
     } finally {
       setIsCreating(false);
     }

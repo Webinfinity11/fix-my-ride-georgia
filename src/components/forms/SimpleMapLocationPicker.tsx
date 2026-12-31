@@ -30,8 +30,6 @@ const SimpleMapLocationPicker = ({
   onLocationChange, 
   interactive = true 
 }: SimpleMapLocationPickerProps) => {
-  console.log("🗺️ SimpleMapLocationPicker rendering", { latitude, longitude, interactive });
-  
   const [position, setPosition] = useState<[number, number] | null>(null);
   const [map, setMap] = useState<L.Map | null>(null);
   const [isReady, setIsReady] = useState(false);
@@ -53,7 +51,6 @@ const SimpleMapLocationPicker = ({
   }, []);
 
   useEffect(() => {
-    console.log("🗺️ Position useEffect triggered", { latitude, longitude });
     if (latitude !== undefined && longitude !== undefined) {
       setPosition([latitude, longitude]);
     }
@@ -63,7 +60,6 @@ const SimpleMapLocationPicker = ({
   useEffect(() => {
     if (map && interactive) {
       const handleMapClick = (e: L.LeafletMouseEvent) => {
-        console.log("🗺️ Map clicked", e.latlng);
         const { lat, lng } = e.latlng;
         setPosition([lat, lng]);
         onLocationChange(lat, lng);
@@ -80,8 +76,6 @@ const SimpleMapLocationPicker = ({
   // Default center: Tbilisi, Georgia
   const defaultCenter: [number, number] = [41.7151, 44.8271];
   const center: [number, number] = position || defaultCenter;
-
-  console.log("🗺️ Rendering map with center:", center, "position:", position);
 
   if (!isReady) {
     return (
@@ -120,7 +114,7 @@ const SimpleMapLocationPicker = ({
       </div>
     );
   } catch (error) {
-    console.error("🗺️ Error rendering SimpleMapLocationPicker:", error);
+    console.error("🗺️ Error rendering SimpleMapLocationPicker");
     return (
       <div className="h-64 w-full rounded-lg overflow-hidden border border-primary/20 flex items-center justify-center bg-gray-100 relative z-10" style={{ zIndex: 1 }}>
         <p className="text-gray-500">Map failed to load</p>

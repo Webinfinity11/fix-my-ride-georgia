@@ -35,7 +35,7 @@ const FuelImporterManagement = () => {
     try {
       await deleteMutation.mutateAsync(id);
     } catch (error) {
-      console.error("Error deleting fuel importer:", error);
+      console.error("Error deleting fuel importer");
     }
   };
 

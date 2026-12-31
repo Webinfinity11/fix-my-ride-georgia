@@ -55,7 +55,23 @@ async function intercept(request) {
     writes.push(table);
     return reply([]);
   }
-  if (table === 'profiles') {
+  if (table === 'admin_profile_contacts') {
+    assert.equal(request.headers().authorization, 'Bearer test-operator');
+    const args = JSON.parse(request.postData() || '{}');
+    if (args.p_ids) {
+      assert.deepEqual(args.p_ids, ['fixture']);
+      assert.equal(get('select'), 'id,email');
+    }
+    return reply([{id:'fixture', first_name:'Test', last_name:'User', role:'customer',
+      email:'contact@example.invalid', created_at:'2026-01-01T00:00:00Z'}]);
+  }
+  if (table === 'bookings' && get('mechanic_id') === 'bob') {
+    assert.ok(!get('select').includes('*'));
+    return reply([{id:555,status:'pending',scheduled_date:'2026-01-01',scheduled_time:'12:00:00',
+      service:{name:'Fixture repair'}, customer_profile:{first_name:'Client',last_name:'Test',phone:'555777999'}}]);
+  }
+  if (table === 'profiles' || table === 'my_account_profile') {
+    if (method === 'GET' && table === 'profiles') return reply({message:'private columns denied'},403);
     if (method === 'POST') {
       writes.push(table);
       newProfile = JSON.parse(request.postData());
@@ -66,10 +82,17 @@ async function intercept(request) {
     if (id === 'new-user') return reply(newProfile ? [newProfile] : []);
     if (profileFailure) return reply({ message: 'offline' }, 503);
     if (slowProfile && id === 'alice') await sleep(750);
-    return reply([{ id, first_name: id, role: id === 'bob' ? 'mechanic' : 'customer' }]);
+    assert.equal(request.headers().authorization, 'Bearer test-'+id);
+    return reply([{ id, first_name: id, full_address: 'Private '+id,
+      role: id === 'bob' ? 'mechanic' : id === 'operator' ? 'admin' : 'customer' }]);
   }
   if (table === 'saved_services') {
     const id = get('user_id');
+    if (get('select')?.includes('user:profiles(')) {
+      assert.ok(!get('select').includes('email'));
+      return reply([{id:'saved', created_at:'2026-01-01T00:00:00Z',user:{id:'fixture',first_name:'Test'},
+        service:{name:'Service',slug:'slug',city:'Tbilisi'}}]);
+    }
     if (method === 'DELETE') {
       if (failSaved) return reply({ message: 'denied' }, 403);
       account[id] = account[id].filter(n => n !== Number(get('service_id')));
@@ -272,6 +295,23 @@ try {
   assert.equal(newProfile.phone, '555000000');
   assert.deepEqual(errors, []);
   console.log('Registration awaiting confirmation, sign-in and mechanic profile initialization passed');
+
+  const dashboardAs = async (id, route) => {
+    await page.evaluate((key, data) => localStorage.setItem(key,JSON.stringify(data)),authKey,session(id));
+    await page.goto(base+'/dashboard/'+route);
+  };
+  await dashboardAs('alice','profile');
+  await page.waitForFunction(()=>[...document.querySelectorAll('input')].some(input=>input.value==='Private alice'));
+  await dashboardAs('bob','bookings');
+  await see(page,'Fixture repair');
+  await dashboardAs('operator','admin/users');
+  await see(page,'contact@example.invalid');
+  await click(page,'რედაქტირება');
+  await page.waitForFunction(()=>[...document.querySelectorAll('input')].some(input=>input.value==='contact@example.invalid'));
+  await dashboardAs('operator','admin/saved-services');
+  await see(page,'contact@example.invalid');
+  assert.deepEqual(errors, []);
+  console.log('Private profile, mechanic bookings, admin contact editing and saved-service emails passed');
 } catch (error) {
   console.error(errors.slice(0, 5), page?.url(), await page?.evaluate(() => document.body.innerText.slice(0, 500)));
   throw error;

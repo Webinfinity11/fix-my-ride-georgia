@@ -41,7 +41,7 @@ export const useSEOData = (pageType: string, pageId: string) => {
         if (!controller.signal.aborted) setSeoData(data);
       } catch (error) {
         if (controller.signal.aborted) return;
-        console.error('Error fetching SEO data:', error);
+        console.error('Error fetching SEO data');
         setSeoData(null);
       } finally {
         if (!controller.signal.aborted) setLoading(false);

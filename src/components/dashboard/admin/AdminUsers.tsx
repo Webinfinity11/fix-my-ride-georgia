@@ -35,25 +35,20 @@ const AdminUsers = () => {
   const { data: users, isLoading } = useQuery({
     queryKey: ['admin-users'],
     queryFn: async () => {
-      console.log('Fetching users...');
       const { data, error } = await supabase
-        .from('profiles')
-        .select('*')
+        .rpc('admin_profile_contacts')
         .order('created_at', { ascending: false });
       
       if (error) {
-        console.error('Error fetching users:', error);
+        console.error("Error fetching users");
         throw error;
       }
-      console.log('Fetched users:', data);
       return data as User[];
     },
   });
 
   const toggleVerificationMutation = useMutation({
     mutationFn: async ({ userId, verified }: { userId: string; verified: boolean }) => {
-      console.log('Toggling verification for user:', userId, 'to:', verified);
-      
       // Get current admin user
       const { data: { user: currentUser } } = await supabase.auth.getUser();
       if (!currentUser) {
@@ -63,7 +58,7 @@ const AdminUsers = () => {
       // Get current user data for logging
       const { data: currentUserProfile } = await supabase
         .from('profiles')
-        .select('*')
+        .select('is_verified')
         .eq('id', userId)
         .single();
 
@@ -77,7 +72,7 @@ const AdminUsers = () => {
         .eq('id', userId);
       
       if (error) {
-        console.error('Verification toggle error:', error);
+        console.error("Verification toggle error");
         throw error;
       }
 
@@ -96,7 +91,7 @@ const AdminUsers = () => {
         });
 
       if (logError) {
-        console.warn('Failed to log admin action:', logError);
+        console.warn("Failed to log admin action");
         // Don't throw error for logging failure
       }
     },
@@ -105,7 +100,7 @@ const AdminUsers = () => {
       toast.success('მომხმარებლის სტატუსი წარმატებით განახლდა');
     },
     onError: (error) => {
-      console.error('Verification error:', error);
+      console.error("Verification error");
       toast.error('შეცდომა მომხმარებლის სტატუსის განახლებისას: ' + error.message);
     },
   });
@@ -149,13 +144,11 @@ const AdminUsers = () => {
   };
 
   const handleEditUser = (user: User) => {
-    console.log('Opening edit dialog for user:', user);
     setSelectedUser(user);
     setEditDialogOpen(true);
   };
 
   const handleViewServices = (user: User) => {
-    console.log('Opening services dialog for user:', user);
     setServicesUser(user);
     setServicesDialogOpen(true);
   };
@@ -163,7 +156,6 @@ const AdminUsers = () => {
   const handleEditDialogClose = (open: boolean) => {
     setEditDialogOpen(open);
     if (!open) {
-      console.log('Closing edit dialog, clearing selected user');
       setSelectedUser(null);
     }
   };
@@ -171,7 +163,6 @@ const AdminUsers = () => {
   const handleServicesDialogClose = (open: boolean) => {
     setServicesDialogOpen(open);
     if (!open) {
-      console.log('Closing services dialog, clearing services user');
       setServicesUser(null);
     }
   };

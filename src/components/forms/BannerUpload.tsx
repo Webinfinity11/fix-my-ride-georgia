@@ -43,7 +43,7 @@ const BannerUpload = ({
       toast.success("ბანერი წარმატებით აიტვირთა");
       
     } catch (error: any) {
-      console.error('Error uploading banner:', error);
+      console.error("Error uploading banner");
       toast.error(`ბანერის ატვირთვისას შეცდომა: ${error.message}`);
     } finally {
       setUploading(false);
@@ -83,13 +83,13 @@ const BannerUpload = ({
         .remove([fileName]);
 
       if (error) {
-        console.error('Delete error:', error);
+        console.error("Delete error");
       }
 
       onBannerChange(null);
       toast.success("ბანერი წაიშალა");
     } catch (error: any) {
-      console.error('Error removing banner:', error);
+      console.error("Error removing banner");
       onBannerChange(null);
       toast.error(`ბანერის წაშლისას შეცდომა: ${error.message}`);
     }

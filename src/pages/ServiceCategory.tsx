@@ -133,7 +133,7 @@ const ServiceCategory = () => {
         setResolvedCategoryParam(categoryParam);
       } catch (error) {
         if (!active) return;
-        console.error("Error fetching category:", error);
+        console.error("Error fetching category");
         if (!background) setCategoryFailed(true);
       } finally {
         if (active) setCategoryLoading(false);

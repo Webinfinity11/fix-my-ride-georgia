@@ -32,8 +32,6 @@ const MapLocationPicker = ({
   onLocationChange, 
   interactive = false 
 }: MapLocationPickerProps) => {
-  console.log("🗺️ MapLocationPicker rendering", { latitude, longitude, interactive });
-  
   // Default coordinates for Tbilisi
   const defaultLat = 41.7151;
   const defaultLng = 44.8271;
@@ -55,7 +53,6 @@ const MapLocationPicker = ({
 
   // Handle location change with validation
   const handleLocationChange = useCallback((lat: number, lng: number) => {
-    console.log("🗺️ Location changed", { lat, lng });
     // Validate coordinates
     if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
       onLocationChange(lat, lng);
@@ -66,7 +63,6 @@ const MapLocationPicker = ({
   useEffect(() => {
     if (map && interactive) {
       const handleMapClick = (e: L.LeafletMouseEvent) => {
-        console.log("🗺️ Map clicked", e.latlng);
         const { lat, lng } = e.latlng;
         handleLocationChange(lat, lng);
       };
@@ -98,7 +94,6 @@ const MapLocationPicker = ({
       
       markerRef.on('dragend', (e: any) => {
         const newPos = e.target.getLatLng();
-        console.log("🗺️ Marker dragged", newPos);
         handleLocationChange(newPos.lat, newPos.lng);
       });
     }

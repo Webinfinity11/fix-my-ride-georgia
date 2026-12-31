@@ -73,7 +73,7 @@ export const useCreatePartsOrder = () => {
         description: "შეკვეთის გაგზავნისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error creating parts order:", error);
+      console.error("Error creating parts order");
     },
   });
 };
@@ -108,7 +108,7 @@ export const useUpdatePartsOrderStatus = () => {
         description: "სტატუსის განახლებისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error updating parts order status:", error);
+      console.error("Error updating parts order status");
     },
   });
 };
@@ -140,7 +140,7 @@ export const useDeletePartsOrder = () => {
         description: "შეკვეთის წაშლისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error deleting parts order:", error);
+      console.error("Error deleting parts order");
     },
   });
 };

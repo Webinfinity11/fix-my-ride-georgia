@@ -305,7 +305,7 @@ const ServiceSearch = () => {
       setVisibleCount(12);
     } catch (e) {
       if (controller.signal.aborted) return;
-      console.error("Error fetching services:", e);
+      console.error("Error fetching services");
       toast.error("სერვისების ჩატვირთვისას შეცდომა");
     } finally { setLoading(false); }
   };

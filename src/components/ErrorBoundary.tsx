@@ -1,4 +1,4 @@
-import { Component, ErrorInfo, ReactNode } from "react";
+import { Component, ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle } from "lucide-react";
 
@@ -31,7 +31,7 @@ class ErrorBoundary extends Component<Props, State> {
     return { hasError: true, error };
   }
 
-  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+  componentDidCatch(error: Error) {
     window.__fixupRecovery?.caught?.(error);
     if (this.props.fallback === undefined && window.__fixupRecovery?.isLoadFailure(error)) {
       // A failed stylesheet can also raise a resource error before React catches it.
@@ -39,7 +39,7 @@ class ErrorBoundary extends Component<Props, State> {
     }
     // Keep this — surfaces uncaught errors during development.
     // In production, drop() in vite.config strips console calls.
-    console.error("ErrorBoundary caught:", error, errorInfo);
+    console.error("ErrorBoundary caught");
   }
 
   render() {

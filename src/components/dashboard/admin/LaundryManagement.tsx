@@ -32,7 +32,7 @@ const LaundryManagement = () => {
     try {
       await deleteLaundryMutation.mutateAsync(id);
     } catch (error) {
-      console.error("Error deleting laundry:", error);
+      console.error("Error deleting laundry");
     }
   };
 

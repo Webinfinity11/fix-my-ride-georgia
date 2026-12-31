@@ -52,13 +52,11 @@ const PhotoUpload = ({
         .getPublicUrl(fileName);
 
       const newPhotoUrl = urlData.publicUrl;
-      console.log('Photo uploaded successfully:', newPhotoUrl);
-      
       onPhotosChange([...photos, newPhotoUrl]);
       toast.success("ფოტო წარმატებით აიტვირთა");
       
     } catch (error: any) {
-      console.error('Error uploading photo:', error);
+      console.error("Error uploading photo");
       toast.error(`ფოტოს ატვირთვისას შეცდომა: ${error.message}`);
     } finally {
       setUploading(false);
@@ -105,21 +103,19 @@ const PhotoUpload = ({
       const urlParts = photoUrl.split('/');
       const fileName = urlParts.slice(-2).join('/'); // Get the last two parts (mechanicId/filename)
       
-      console.log('Deleting from bucket:', bucketName, 'file:', fileName);
-      
       const { error } = await supabase.storage
         .from(bucketName)
         .remove(photoStoragePaths(fileName));
 
       if (error) {
-        console.error('Delete error:', error);
+        console.error("Delete error");
         // Don't throw error, just log it - remove from UI anyway
       }
 
       onPhotosChange(photos.filter(photo => photo !== photoUrl));
       toast.success("ფოტო წაიშალა");
     } catch (error: any) {
-      console.error('Error removing photo:', error);
+      console.error("Error removing photo");
       // Remove from UI even if storage deletion fails
       onPhotosChange(photos.filter(photo => photo !== photoUrl));
       toast.error(`ფოტოს წაშლისას შეცდომა: ${error.message}`);
@@ -145,7 +141,7 @@ const PhotoUpload = ({
                 alt={`ფოტო ${index + 1}`}
                 className="w-full h-32 object-cover rounded-lg border border-primary/20"
                 onError={(e) => {
-                  console.error('Image failed to load:', photo);
+                  console.error("Image failed to load");
                   e.currentTarget.style.display = 'none';
                 }}
               />

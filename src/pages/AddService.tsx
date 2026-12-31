@@ -31,20 +31,17 @@ const AddService = () => {
     // Wait for auth to initialize before checking access
     if (initialized && !loading && !profileError) {
       if (!user) {
-        console.log('❌ No user found, redirecting to registration for mechanics');
         toast.error("სერვისის დასამატებლად გაიარეთ რეგისტრაცია ხელოსნად");
         navigate("/register?type=mechanic");
         return;
       }
       
       if (user.role !== "mechanic") {
-        console.log('❌ User is not a mechanic, redirecting to dashboard services');
         toast.error("მხოლოდ მექანიკოსებს შეუძლიათ სერვისის დამატება");
         navigate("/dashboard/services");
         return;
       }
       
-      console.log('✅ Mechanic access granted');
     }
   }, [user, loading, initialized, profileError, navigate]);
 
@@ -54,17 +51,15 @@ const AddService = () => {
 
   const fetchCategories = async () => {
     try {
-      console.log('📋 Fetching service categories');
       const { data, error } = await supabase
         .from("service_categories")
         .select("id, name, description")
         .order("name", { ascending: true });
 
       if (error) throw error;
-      console.log('✅ Categories loaded:', data?.length);
       setCategories(data || []);
     } catch (error) {
-      console.error('❌ Categories fetch error:', error);
+      console.error("❌ Categories fetch error");
       toast.error("კატეგორიების ჩატვირთვა ვერ მოხერხდა");
     } finally {
       setLoadingCategories(false);
@@ -72,8 +67,6 @@ const AddService = () => {
   };
 
   const handleFormSubmit = async (serviceId?: number) => {
-    console.log('✅ Service added successfully', serviceId);
-    
     if (serviceId) {
       // Fetch service name
       try {
@@ -87,7 +80,7 @@ const AddService = () => {
         setNewServiceName(data?.name || "");
         setShowSuccessDialog(true);
       } catch (error) {
-        console.error("Error fetching service name:", error);
+        console.error("Error fetching service name");
         navigate("/dashboard/services");
       }
     } else {
@@ -96,7 +89,6 @@ const AddService = () => {
   };
 
   const handleCancel = () => {
-    console.log('❌ Service addition cancelled');
     navigate("/dashboard/services");
   };
 

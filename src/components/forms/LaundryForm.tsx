@@ -98,7 +98,7 @@ const LaundryForm = ({ laundry, onSuccess }: LaundryFormProps) => {
       }
       onSuccess?.();
     } catch (error) {
-      console.error("Error saving laundry:", error);
+      console.error("Error saving laundry");
     }
   };
 

@@ -87,7 +87,7 @@ const MechanicVacancies = () => {
       handleCloseDialog();
     },
     onError: (error: any) => {
-      console.error('Error creating vacancy:', error);
+      console.error('Error creating vacancy');
       toast.error('ვაკანსიის დამატებისას შეცდომა დაფიქსირდა');
     },
   });
@@ -111,7 +111,7 @@ const MechanicVacancies = () => {
       handleCloseDialog();
     },
     onError: (error: any) => {
-      console.error('Error updating vacancy:', error);
+      console.error('Error updating vacancy');
       toast.error('ვაკანსიის განახლებისას შეცდომა დაფიქსირდა');
     },
   });
@@ -130,7 +130,7 @@ const MechanicVacancies = () => {
       toast.success('ვაკანსია წარმატებით წაიშალა');
     },
     onError: (error: any) => {
-      console.error('Error deleting vacancy:', error);
+      console.error('Error deleting vacancy');
       toast.error('ვაკანსიის წაშლისას შეცდომა დაფიქსირდა');
     },
   });

@@ -68,7 +68,7 @@ export const useCreateEvacuatorRequest = () => {
         description: "მოთხოვნის გაგზავნისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error creating evacuator request:", error);
+      console.error("Error creating evacuator request");
     },
   });
 };
@@ -103,7 +103,7 @@ export const useUpdateEvacuatorRequestStatus = () => {
         description: "სტატუსის განახლებისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error updating evacuator request status:", error);
+      console.error("Error updating evacuator request status");
     },
   });
 };
@@ -135,7 +135,7 @@ export const useDeleteEvacuatorRequest = () => {
         description: "მოთხოვნის წაშლისას მოხდა შეცდომა",
         variant: "destructive",
       });
-      console.error("Error deleting evacuator request:", error);
+      console.error("Error deleting evacuator request");
     },
   });
 };

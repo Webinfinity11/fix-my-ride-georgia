@@ -99,8 +99,6 @@ const Book = () => {
   };
 
   useEffect(() => {
-    console.log("📝 Book component mounted with params:", { serviceId, mechanicId, paramMechanicId });
-    
     if (!user) {
       toast.error("გთხოვთ შედით სისტემაში");
       navigate("/login");
@@ -108,20 +106,16 @@ const Book = () => {
     }
 
     if (serviceId) {
-      console.log("🔧 Fetching service data for ID:", serviceId);
       fetchService();
     } else if (mechanicId) {
-      console.log("👨‍🔧 Checking mechanic ID format:", mechanicId);
-      
       // Validate mechanic ID format
       if (!isValidUUID(mechanicId)) {
-        console.error("❌ Invalid mechanic ID format:", mechanicId);
+        console.error("❌ Invalid mechanic ID format");
         toast.error("არასწორი ხელოსნის ID ფორმატი");
         navigate("/services-detail");
         return;
       }
       
-      console.log("✅ Valid mechanic UUID, fetching data");
       fetchMechanic();
     } else {
       toast.error("სერვისი ან ხელოსანი არ არის მითითებული");
@@ -134,8 +128,6 @@ const Book = () => {
 
     try {
       setLoading(true);
-      console.log("🔍 Fetching service with ID:", serviceId);
-      
       const { data: serviceData, error: serviceError } = await supabase
         .from("mechanic_services")
         .select(`
@@ -166,7 +158,7 @@ const Book = () => {
         .single();
 
       if (serviceError) {
-        console.error("❌ Service fetch error:", serviceError);
+        console.error("❌ Service fetch error");
         throw serviceError;
       }
 
@@ -175,8 +167,6 @@ const Book = () => {
         navigate("/services-detail");
         return;
       }
-
-      console.log("✅ Service data fetched:", serviceData);
 
       const mechanicProfile = Array.isArray(serviceData.mechanic_profiles) 
         ? serviceData.mechanic_profiles[0] 
@@ -212,7 +202,7 @@ const Book = () => {
       }
       
     } catch (error: any) {
-      console.error("❌ Error fetching service:", error);
+      console.error("❌ Error fetching service");
       toast.error("სერვისის ჩატვირთვისას შეცდომა დაფიქსირდა");
       navigate("/services-detail");
     } finally {
@@ -225,8 +215,6 @@ const Book = () => {
 
     try {
       setLoading(true);
-      console.log("🔍 Fetching mechanic with ID:", mechanicId);
-      
       const { data: mechanicData, error: mechanicError } = await supabase
         .from("profiles")
         .select(`
@@ -242,7 +230,7 @@ const Book = () => {
         .single();
 
       if (mechanicError) {
-        console.error("❌ Mechanic fetch error:", mechanicError);
+        console.error("❌ Mechanic fetch error");
         throw mechanicError;
       }
 
@@ -251,8 +239,6 @@ const Book = () => {
         navigate("/services-detail");
         return;
       }
-
-      console.log("✅ Mechanic data fetched:", mechanicData);
 
       const mechanicProfile = Array.isArray(mechanicData.mechanic_profiles) 
         ? mechanicData.mechanic_profiles[0] 
@@ -273,7 +259,7 @@ const Book = () => {
       setMechanic(transformedMechanic);
       
     } catch (error: any) {
-      console.error("❌ Error fetching mechanic:", error);
+      console.error("❌ Error fetching mechanic");
       toast.error("ხელოსნის ჩატვირთვისას შეცდომა დაფიქსირდა");
       navigate("/services-detail");
     } finally {
@@ -313,21 +299,17 @@ const Book = () => {
 
     try {
       const targetMechanicId = service?.mechanic.id || mechanicId!;
-      console.log("📝 Submitting booking with mechanic ID:", targetMechanicId);
-
       // Validate mechanic ID before submitting
       if (!isValidUUID(targetMechanicId)) {
-        console.error("❌ Invalid mechanic ID format for booking:", targetMechanicId);
+        console.error("❌ Invalid mechanic ID format for booking");
         toast.error("არასწორი ხელოსნის ID");
         return;
       }
 
       // Validate service ID if provided
       const numericServiceId = serviceId ? parseInt(serviceId) : null;
-      console.log("📝 Service ID validation:", { serviceId, numericServiceId });
-      
       if (serviceId && (isNaN(numericServiceId!) || numericServiceId! <= 0)) {
-        console.error("❌ Invalid service ID:", serviceId);
+        console.error("❌ Invalid service ID");
         toast.error("არასწორი სერვისის ID");
         return;
       }
@@ -345,38 +327,19 @@ const Book = () => {
         status: "pending"
       };
 
-      console.log("📋 Final booking data to submit:", JSON.stringify(bookingData, null, 2));
-
-      const { data: result, error } = await supabase
+      const { error } = await supabase
         .from("bookings")
-        .insert([bookingData])
-        .select();
+        .insert([bookingData]);
 
-      if (error) {
-        console.error("❌ Detailed booking submission error:", {
-          error,
-          message: error.message,
-          details: error.details,
-          hint: error.hint,
-          code: error.code
-        });
-        throw error;
-      }
+      if (error) throw error;
 
-      console.log("✅ Booking submitted successfully:", result);
       toast.success("ჯავშანი წარმატებით გაიგზავნა!");
       
       // Navigate to success page or dashboard
       navigate("/dashboard/bookings");
       
     } catch (error: any) {
-      console.error("❌ Error submitting booking:", {
-        error,
-        message: error?.message,
-        details: error?.details,
-        hint: error?.hint,
-        code: error?.code
-      });
+      console.error("❌ Error submitting booking");
       
       // More specific error messages
       if (error?.code === '23503') {

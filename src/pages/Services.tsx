@@ -40,7 +40,7 @@ const Services = () => {
         if (error) throw error;
         setCategories(data || []);
       } catch (error: any) {
-        console.error("Error fetching service categories:", error);
+        console.error("Error fetching service categories");
         toast.error("სერვისების კატეგორიების ჩატვირთვისას შეცდომა დაფიქსირდა");
       } finally {
         setLoading(false);

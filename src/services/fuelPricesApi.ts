@@ -244,7 +244,7 @@ async function fetchWithRetry<T>(
         const retryAfter = errorData.retryAfter || Math.pow(2, attempt + 1);
 
         if (attempt < maxRetries - 1) {
-          console.warn(`Rate limited. Retrying after ${retryAfter}s...`);
+          console.warn("Rate limited. Retrying request.");
           await sleep(retryAfter * 1000);
           continue;
         }
@@ -288,7 +288,7 @@ async function fetchWithRetry<T>(
       // Network error - retry with exponential backoff
       if (error instanceof TypeError) {
         const delay = baseDelay * Math.pow(2, attempt);
-        console.warn(`Network error. Retrying in ${delay}ms... (attempt ${attempt + 1}/${maxRetries})`);
+        console.warn("Network error. Retrying request.");
         await sleep(delay);
         continue;
       }

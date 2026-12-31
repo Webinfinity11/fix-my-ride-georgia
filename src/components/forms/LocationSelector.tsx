@@ -78,14 +78,14 @@ const LocationSelector = ({
           .order("name", { ascending: true });
 
         if (error) {
-          console.error("Error fetching cities:", error);
+          console.error("Error fetching cities");
           return;
         }
 
         const cityNames = data?.map(city => city.name) || [];
         setCities(cityNames);
       } catch (error) {
-        console.error("Error fetching cities:", error);
+        console.error("Error fetching cities");
       } finally {
         setLoadingCities(false);
       }

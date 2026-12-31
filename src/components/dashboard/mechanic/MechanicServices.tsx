@@ -156,7 +156,7 @@ const MechanicServices = () => {
       toast.success('სერვისი წარმატებით წაიშალა');
       refetch();
     } catch (error: any) {
-      console.error('Error deleting service:', error);
+      console.error('Error deleting service');
       toast.error('სერვისის წაშლისას შეცდომა დაფიქსირდა');
     }
   };
@@ -196,7 +196,7 @@ const MechanicServices = () => {
       setVipMessage("");
       refetch();
     } catch (error: any) {
-      console.error("VIP request error:", error);
+      console.error("VIP request error");
       toast.error(error.message || "მოთხოვნის გაგზავნა ვერ მოხერხდა");
     }
   };

@@ -108,7 +108,7 @@ export const useMechanics = () => {
       if (error) throw error;
       setCities(mergedNames(data?.map((p) => p.city) ?? [], cityName));
     } catch (error) {
-      console.error("Error fetching cities:", error);
+      console.error("Error fetching cities");
     }
   };
 
@@ -123,7 +123,7 @@ export const useMechanics = () => {
       if (error) throw error;
       setDistricts(mergedNames(data?.map((p) => p.district) ?? [], districtName).sort((a, b) => a.localeCompare(b, "ka")));
     } catch (error) {
-      console.error("Error fetching districts:", error);
+      console.error("Error fetching districts");
     }
   };
 
@@ -201,7 +201,7 @@ export const useMechanics = () => {
         setTotalCount(count ?? 0);
       }
     } catch (error) {
-      console.error("Error fetching mechanics:", error);
+      console.error("Error fetching mechanics");
       if (isFirst) {
         toast.error("ხელოსნების ჩატვირთვისას შეცდომა დაფიქსირდა");
         setMechanics([]);

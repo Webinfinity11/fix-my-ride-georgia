@@ -280,7 +280,7 @@ const Laundries = () => {
           });
         });
       } catch (error) {
-        console.error('Error updating markers:', error);
+        console.error('Error updating markers');
       }
     };
 

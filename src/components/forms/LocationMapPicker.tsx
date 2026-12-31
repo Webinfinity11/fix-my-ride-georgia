@@ -79,7 +79,7 @@ const LocationMapPicker = ({
         alert("მისამართი ვერ მოიძებნა. გთხოვთ სცადოთ სხვა მისამართი.");
       }
     } catch (error) {
-      console.error("Error searching location:", error);
+      console.error("Error searching location");
       alert("ძიებისას მოხდა შეცდომა. გთხოვთ სცადოთ თავიდან.");
     } finally {
       setIsSearching(false);

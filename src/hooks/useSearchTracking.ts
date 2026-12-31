@@ -7,9 +7,9 @@ export const useSearchTracking = () => {
     try {
       // The write-only RPC never exposes other visitors' searches.
       const { error } = await supabase.rpc('record_search_query', { p_query: cleanQuery });
-      if (error) console.error('Error tracking search query:', error);
+      if (error) console.error("Error tracking search query");
     } catch (error) {
-      console.error('Error tracking search query:', error);
+      console.error("Error tracking search query");
     }
   };
   return { trackSearch };

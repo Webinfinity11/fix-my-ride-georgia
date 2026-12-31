@@ -290,7 +290,7 @@ export function useTogglePin() {
     },
     onError: (error: any) => {
       toast.error('დაფიქსირდა შეცდომა');
-      console.error('Error toggling pin:', error);
+      console.error('Error toggling pin');
     }
   });
 }

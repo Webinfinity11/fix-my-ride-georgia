@@ -95,7 +95,7 @@ const Vacancies = () => {
 
         setVacancies(formattedVacancies);
       } catch (error: any) {
-        console.error("Error fetching vacancies:", error);
+        console.error("Error fetching vacancies");
         toast.error("ვაკანსიების ჩატვირთვისას შეცდომა დაფიქსირდა");
       } finally {
         setLoading(false);

@@ -76,7 +76,7 @@ export const useCreateBanner = () => {
       toast.success("ბანერი წარმატებით დაემატა");
     },
     onError: (error) => {
-      console.error("Error creating banner:", error);
+      console.error("Error creating banner");
       toast.error("ბანერის დამატებისას მოხდა შეცდომა");
     },
   });
@@ -104,7 +104,7 @@ export const useUpdateBanner = () => {
       toast.success("ბანერი წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating banner:", error);
+      console.error("Error updating banner");
       toast.error("ბანერის განახლებისას მოხდა შეცდომა");
     },
   });
@@ -129,7 +129,7 @@ export const useDeleteBanner = () => {
       toast.success("ბანერი წარმატებით წაიშალა");
     },
     onError: (error) => {
-      console.error("Error deleting banner:", error);
+      console.error("Error deleting banner");
       toast.error("ბანერის წაშლისას მოხდა შეცდომა");
     },
   });

@@ -29,7 +29,7 @@ export function useToggleReaction() {
     },
     onError: (error: any) => {
       toast.error('რეაქციის დამატება ვერ მოხერხდა');
-      console.error('Error toggling reaction:', error);
+      console.error('Error toggling reaction');
     }
   });
 }

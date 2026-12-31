@@ -117,7 +117,7 @@ const ServiceManagement = () => {
       setCarBrands(brandsData || []);
 
     } catch (error: any) {
-      console.error("Error fetching data:", error);
+      console.error("Error fetching data");
       toast.error("მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
     } finally {
       setLoading(false);
@@ -224,7 +224,7 @@ const ServiceManagement = () => {
       resetForm();
       fetchData();
     } catch (error: any) {
-      console.error("Error:", error);
+      console.error("Error");
       toast.error("შეცდომა: " + error.message);
     }
   };
@@ -251,7 +251,7 @@ const ServiceManagement = () => {
       if (type === "category") await invalidatePublicServiceCategories();
       fetchData();
     } catch (error: any) {
-      console.error("Error deleting:", error);
+      console.error("Error deleting");
       toast.error("წაშლისას შეცდომა დაფიქსირდა");
     }
   };

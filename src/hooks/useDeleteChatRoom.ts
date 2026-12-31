@@ -8,8 +8,6 @@ export const useDeleteChatRoom = () => {
 
   return useMutation({
     mutationFn: async (roomId: string) => {
-      console.log('🗑️ Deleting chat room:', roomId);
-
       // Delete participants first
       const { error: participantsError } = await supabase
         .from("chat_participants")
@@ -17,7 +15,7 @@ export const useDeleteChatRoom = () => {
         .eq("room_id", roomId);
 
       if (participantsError) {
-        console.error('❌ Error deleting participants:', participantsError);
+        console.error("❌ Error deleting participants");
         throw new Error(`Failed to delete participants: ${participantsError.message}`);
       }
 
@@ -28,7 +26,7 @@ export const useDeleteChatRoom = () => {
         .eq("room_id", roomId);
 
       if (messagesError) {
-        console.error('❌ Error deleting messages:', messagesError);
+        console.error("❌ Error deleting messages");
         throw new Error(`Failed to delete messages: ${messagesError.message}`);
       }
 
@@ -39,11 +37,10 @@ export const useDeleteChatRoom = () => {
         .eq("id", roomId);
 
       if (roomError) {
-        console.error('❌ Error deleting room:', roomError);
+        console.error("❌ Error deleting room");
         throw new Error(`Failed to delete room: ${roomError.message}`);
       }
 
-      console.log('✅ Chat room deleted successfully');
       return roomId;
     },
     onSuccess: () => {
@@ -51,7 +48,7 @@ export const useDeleteChatRoom = () => {
       toast.success("ჩატის ოთახი წარმატებით წაიშალა");
     },
     onError: (error: Error) => {
-      console.error("❌ Delete room error:", error);
+      console.error("❌ Delete room error");
       toast.error(error.message || "ჩატის ოთახის წაშლა ვერ მოხერხდა");
     },
   });

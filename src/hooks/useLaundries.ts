@@ -19,7 +19,7 @@ export const useLaundries = (enabled = true) => {
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("Error fetching laundries:", error);
+        console.error("Error fetching laundries");
         throw error;
       }
 
@@ -47,7 +47,7 @@ export const useCreateLaundry = () => {
       toast.success("სამრეცხაო წარმატებით დაემატა");
     },
     onError: (error) => {
-      console.error("Error creating laundry:", error);
+      console.error("Error creating laundry");
       toast.error("სამრეცხაოს დამატება ვერ მოხერხდა");
     },
   });
@@ -73,7 +73,7 @@ export const useUpdateLaundry = () => {
       toast.success("სამრეცხაო წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating laundry:", error);
+      console.error("Error updating laundry");
       toast.error("სამრეცხაოს განახლება ვერ მოხერხდა");
     },
   });
@@ -96,7 +96,7 @@ export const useDeleteLaundry = () => {
       toast.success("სამრეცხაო წარმატებით წაიშალა");
     },
     onError: (error) => {
-      console.error("Error deleting laundry:", error);
+      console.error("Error deleting laundry");
       toast.error("სამრეცხაოს წაშლა ვერ მოხერხდა");
     },
   });

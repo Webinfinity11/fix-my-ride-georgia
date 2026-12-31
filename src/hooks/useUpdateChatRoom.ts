@@ -14,8 +14,6 @@ export const useUpdateChatRoom = () => {
 
   return useMutation({
     mutationFn: async ({ roomId, data }: { roomId: string; data: UpdateChatRoomData }) => {
-      console.log('🔄 Updating chat room:', roomId, data);
-      
       const { data: room, error } = await supabase
         .from("chat_rooms")
         .update(data)
@@ -24,11 +22,10 @@ export const useUpdateChatRoom = () => {
         .single();
 
       if (error) {
-        console.error('❌ Error updating chat room:', error);
+        console.error("❌ Error updating chat room");
         throw new Error(`Room update failed: ${error.message}`);
       }
 
-      console.log('✅ Chat room updated successfully:', room);
       return room;
     },
     onSuccess: () => {
@@ -36,7 +33,7 @@ export const useUpdateChatRoom = () => {
       toast.success("ჩატის ოთახი წარმატებით განახლდა");
     },
     onError: (error: Error) => {
-      console.error("❌ Update room error:", error);
+      console.error("❌ Update room error");
       toast.error(error.message || "ჩატის ოთახის განახლება ვერ მოხერხდა");
     },
   });

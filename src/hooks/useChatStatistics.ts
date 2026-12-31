@@ -14,12 +14,9 @@ export const useChatStatistics = (roomId: string) => {
     queryKey: ["chat-statistics", roomId],
     queryFn: async () => {
       if (!roomId) {
-        console.log('❌ No room ID for statistics');
         return null;
       }
 
-      console.log('📊 Fetching chat statistics for room:', roomId);
-      
       try {
         // Get participant count
         const { count: participantCount, error: participantError } = await supabase
@@ -28,7 +25,7 @@ export const useChatStatistics = (roomId: string) => {
           .eq("room_id", roomId);
 
         if (participantError) {
-          console.error('❌ Error fetching participant count:', participantError);
+          console.error("❌ Error fetching participant count");
           throw new Error(`Participant count failed: ${participantError.message}`);
         }
 
@@ -39,7 +36,7 @@ export const useChatStatistics = (roomId: string) => {
           .eq("room_id", roomId);
 
         if (messageError) {
-          console.error('❌ Error fetching message count:', messageError);
+          console.error("❌ Error fetching message count");
           throw new Error(`Message count failed: ${messageError.message}`);
         }
 
@@ -53,7 +50,7 @@ export const useChatStatistics = (roomId: string) => {
           .maybeSingle();
 
         if (lastActivityError) {
-          console.error('❌ Error fetching last activity:', lastActivityError);
+          console.error("❌ Error fetching last activity");
           // Don't throw here, just log the error
         }
 
@@ -64,10 +61,9 @@ export const useChatStatistics = (roomId: string) => {
           lastActivity: lastMessage?.created_at || null
         };
 
-        console.log('✅ Statistics fetched successfully:', statistics);
         return statistics;
       } catch (error) {
-        console.error('❌ Statistics fetch error:', error);
+        console.error("❌ Statistics fetch error");
         throw error;
       }
     },

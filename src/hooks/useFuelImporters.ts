@@ -158,7 +158,7 @@ export const useFuelImporters = (options: UseFuelImportersOptions = {}) => {
           }
         }
       } catch (e) {
-        console.warn("fuel-prices edge function unavailable — falling back to direct API", e);
+        console.warn("fuel-prices edge function unavailable — falling back to direct API");
       }
 
       try {
@@ -188,10 +188,10 @@ export const useFuelImporters = (options: UseFuelImportersOptions = {}) => {
               const importer = transformCompanyToImporter(company, index, response.timestamp);
               importers.push(importer);
             } catch (transformError) {
-              console.error(`Failed to transform ${companies[index]}:`, transformError);
+              console.error("Fuel price transformation failed");
             }
           } else {
-            console.warn(`Failed to fetch ${companies[index]}:`, result.reason?.message || result.reason);
+            console.warn("Fuel price request failed");
           }
         });
 
@@ -203,7 +203,7 @@ export const useFuelImporters = (options: UseFuelImportersOptions = {}) => {
         writeFuelCache(english, importers);
         return importers;
       } catch (error) {
-        console.error("Error fetching fuel prices from API:", error);
+        console.error("Error fetching fuel prices from API");
 
         // Handle rate limit errors specially
         if (error instanceof RateLimitError) {
@@ -277,7 +277,7 @@ export const useCreateFuelImporter = () => {
       toast.success("კომპანია წარმატებით დაემატა");
     },
     onError: (error) => {
-      console.error("Error creating fuel importer:", error);
+      console.error("Error creating fuel importer");
       toast.error("კომპანიის დამატებისას მოხდა შეცდომა");
     },
   });
@@ -303,7 +303,7 @@ export const useUpdateFuelImporter = () => {
       toast.success("კომპანია წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating fuel importer:", error);
+      console.error("Error updating fuel importer");
       toast.error("კომპანიის განახლებისას მოხდა შეცდომა");
     },
   });
@@ -326,7 +326,7 @@ export const useDeleteFuelImporter = () => {
       toast.success("კომპანია წარმატებით წაიშალა");
     },
     onError: (error) => {
-      console.error("Error deleting fuel importer:", error);
+      console.error("Error deleting fuel importer");
       toast.error("კომპანიის წაშლისას მოხდა შეცდომა");
     },
   });
@@ -366,7 +366,7 @@ export const useUpdateFuelPageBanner = () => {
       toast.success("ბანერი წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating banner:", error);
+      console.error("Error updating banner");
       toast.error("შეცდომა ბანერის განახლებისას");
     },
   });

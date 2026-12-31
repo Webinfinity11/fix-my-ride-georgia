@@ -1,4 +1,4 @@
-
+import { adminProfileEmails } from "@/lib/adminProfileEmails";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -22,12 +22,9 @@ export const useChatParticipants = (roomId: string) => {
     queryKey: ["chat-participants", roomId],
     queryFn: async () => {
       if (!roomId) {
-        console.log('❌ No room ID provided');
         return [];
       }
 
-      console.log('👥 Fetching participants for room:', roomId);
-      
       const { data, error } = await supabase
         .from("chat_participants")
         .select(`
@@ -39,7 +36,6 @@ export const useChatParticipants = (roomId: string) => {
           profiles:user_id (
             first_name,
             last_name,
-            email,
             avatar_url
           )
         `)
@@ -47,15 +43,15 @@ export const useChatParticipants = (roomId: string) => {
         .order("joined_at", { ascending: false });
 
       if (error) {
-        console.error('❌ Error fetching chat participants:', error);
+        console.error("❌ Error fetching chat participants");
         throw new Error(`Participants fetch failed: ${error.message}`);
       }
 
       if (!data) {
-        console.log('📝 No participants found for room:', roomId);
         return [];
       }
 
+      const emails = await adminProfileEmails(data.map(row => row.user_id));
       const transformedData: ChatParticipant[] = data.map(participant => ({
         id: participant.id,
         user_id: participant.user_id,
@@ -65,12 +61,11 @@ export const useChatParticipants = (roomId: string) => {
         profile: {
           first_name: participant.profiles?.first_name || 'უცნობი',
           last_name: participant.profiles?.last_name || 'მომხმარებელი',
-          email: participant.profiles?.email || 'N/A',
+          email: emails.get(participant.user_id) || 'N/A',
           avatar_url: participant.profiles?.avatar_url || null,
         }
       }));
 
-      console.log('✅ Participants fetched successfully:', transformedData.length);
       return transformedData;
     },
     enabled: !!roomId,
@@ -86,19 +81,16 @@ export const useRemoveParticipant = () => {
 
   return useMutation({
     mutationFn: async ({ participantId, roomId }: { participantId: string; roomId: string }) => {
-      console.log('🗑️ Removing participant:', participantId, 'from room:', roomId);
-      
       const { error } = await supabase
         .from("chat_participants")
         .delete()
         .eq("id", participantId);
 
       if (error) {
-        console.error('❌ Error removing participant:', error);
+        console.error("❌ Error removing participant");
         throw new Error(`Failed to remove participant: ${error.message}`);
       }
       
-      console.log('✅ Participant removed successfully');
       return { participantId, roomId };
     },
     onSuccess: (data) => {
@@ -110,7 +102,7 @@ export const useRemoveParticipant = () => {
       });
     },
     onError: (error: Error) => {
-      console.error("❌ Remove participant error:", error);
+      console.error("❌ Remove participant error");
       toast({
         title: "შეცდომა",
         description: error.message || "მონაწილის წაშლა ვერ მოხერხდა",
@@ -126,8 +118,6 @@ export const useAddParticipant = () => {
 
   return useMutation({
     mutationFn: async ({ userId, roomId }: { userId: string; roomId: string }) => {
-      console.log('➕ Adding participant:', userId, 'to room:', roomId);
-      
       const { data, error } = await supabase
         .from("chat_participants")
         .insert({
@@ -138,11 +128,10 @@ export const useAddParticipant = () => {
         .single();
 
       if (error) {
-        console.error('❌ Error adding participant:', error);
+        console.error("❌ Error adding participant");
         throw new Error(`Failed to add participant: ${error.message}`);
       }
       
-      console.log('✅ Participant added successfully:', data);
       return data;
     },
     onSuccess: (data) => {
@@ -156,7 +145,7 @@ export const useAddParticipant = () => {
       });
     },
     onError: (error: Error) => {
-      console.error("❌ Add participant error:", error);
+      console.error("❌ Add participant error");
       toast({
         title: "შეცდომა",
         description: error.message || "მონაწილის დამატება ვერ მოხერხდა",

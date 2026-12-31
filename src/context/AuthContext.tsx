@@ -32,7 +32,7 @@ function toUser(profile: Profile, session: Session): User {
 
 async function readProfile(session: Session, signal: AbortSignal) {
   const { id, email, user_metadata: metadata } = session.user;
-  const read = () => supabase.from("profiles").select("*").eq("id", id).abortSignal(signal).maybeSingle();
+  const read = () => supabase.rpc("my_account_profile", {}, { get: true }).eq("id", id).abortSignal(signal).maybeSingle();
   let { data, error } = await read();
   if (error) throw error;
 

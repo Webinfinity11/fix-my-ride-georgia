@@ -48,7 +48,7 @@ const SearchFilter = () => {
         const uniqueCities = Array.from(new Set(mechanicsData?.map((m) => m.city).filter(Boolean) as string[])).sort();
         setCities(uniqueCities);
       } catch (error: any) {
-        console.error("Error fetching filter data:", error);
+        console.error("Error fetching filter data");
         toast.error("მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
       } finally {
         setLoading(false);

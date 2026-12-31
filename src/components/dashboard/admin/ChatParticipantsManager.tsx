@@ -27,7 +27,7 @@ export const ChatParticipantsManager: React.FC<Props> = ({ roomId, roomName }) =
           roomId: participant.room_id 
         });
       } catch (error) {
-        console.error('Remove participant failed:', error);
+        console.error("Remove participant failed");
       }
     }
   };

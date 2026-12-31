@@ -1,3 +1,4 @@
+import { adminProfileEmails } from "@/lib/adminProfileEmails";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
@@ -55,7 +56,7 @@ export function useServiceVIPRequest(serviceId: number) {
         .maybeSingle();
 
       if (error) {
-        console.error('Error fetching VIP request:', error);
+        console.error("Error fetching VIP request");
         throw error;
       }
       return data as VIPRequest | null;
@@ -116,7 +117,7 @@ export function useCreateVIPRequest() {
         .single();
 
       if (error) {
-        console.error('VIP request creation error:', error);
+        console.error("VIP request creation error");
         throw new Error(error.message || 'მოთხოვნის შექმნა ვერ მოხერხდა');
       }
       
@@ -128,7 +129,7 @@ export function useCreateVIPRequest() {
       toast.success('✅ VIP მოთხოვნა წარმატებით გაიგზავნა!');
     },
     onError: (error: Error) => {
-      console.error('VIP request mutation error:', error);
+      console.error("VIP request mutation error");
       toast.error(error.message || 'მოთხოვნის გაგზავნა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
     },
   });
@@ -151,7 +152,6 @@ export function useAllVIPRequests(status?: VIPRequestStatus) {
           mechanic:profiles!vip_requests_mechanic_id_fkey (
             first_name,
             last_name,
-            email,
             phone
           )
         `)
@@ -164,10 +164,15 @@ export function useAllVIPRequests(status?: VIPRequestStatus) {
       const { data, error } = await query;
 
       if (error) {
-        console.error('Error fetching admin VIP requests:', error);
+        console.error("Error fetching admin VIP requests");
         throw error;
       }
-      return data as VIPRequest[];
+      const requests = data as VIPRequest[];
+      const emails = await adminProfileEmails(requests.map(row => row.mechanic_id));
+      return requests.map(row => ({
+        ...row,
+        mechanic: row.mechanic && { ...row.mechanic, email: emails.get(row.mechanic_id) ?? '' },
+      }));
     },
   });
 }
@@ -205,7 +210,7 @@ export function useApproveVIPRequest() {
         .single();
 
       if (fetchError) {
-        console.error('Failed to fetch VIP request:', fetchError);
+        console.error("Failed to fetch VIP request");
         throw new Error('მოთხოვნის მოძიება ვერ მოხერხდა');
       }
 
@@ -233,7 +238,7 @@ export function useApproveVIPRequest() {
         });
 
       if (serviceError) {
-        console.error('Failed to update service VIP status:', serviceError);
+        console.error("Failed to update service VIP status");
         throw new Error('სერვისის განახლება ვერ მოხერხდა');
       }
 
@@ -252,7 +257,7 @@ export function useApproveVIPRequest() {
         .eq('id', params.requestId);
 
       if (updateError) {
-        console.error('Failed to update VIP request:', updateError);
+        console.error("Failed to update VIP request");
         throw new Error('მოთხოვნის განახლება ვერ მოხერხდა');
       }
 
@@ -265,7 +270,7 @@ export function useApproveVIPRequest() {
       toast.success('✅ VIP მოთხოვნა დამტკიცდა!');
     },
     onError: (error: Error) => {
-      console.error('VIP approval error:', error);
+      console.error("VIP approval error");
       toast.error(error.message || 'დამტკიცება ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
     },
   });
@@ -306,7 +311,7 @@ export function useRejectVIPRequest() {
         .eq('id', params.requestId);
 
       if (error) {
-        console.error('VIP rejection error:', error);
+        console.error("VIP rejection error");
         throw new Error('უარყოფა ვერ მოხერხდა');
       }
       
@@ -317,7 +322,7 @@ export function useRejectVIPRequest() {
       toast.success('❌ VIP მოთხოვნა უარყოფილია');
     },
     onError: (error: Error) => {
-      console.error('VIP rejection error:', error);
+      console.error("VIP rejection error");
       toast.error(error.message || 'უარყოფა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
     },
   });
@@ -358,7 +363,7 @@ export function useRequestVIPInfo() {
         .eq('id', params.requestId);
 
       if (error) {
-        console.error('VIP info request error:', error);
+        console.error("VIP info request error");
         throw new Error('მოთხოვნა ვერ მოხერხდა');
       }
       
@@ -369,7 +374,7 @@ export function useRequestVIPInfo() {
       toast.success('ℹ️ დამატებითი ინფორმაციის მოთხოვნა გაიგზავნა');
     },
     onError: (error: Error) => {
-      console.error('VIP info request error:', error);
+      console.error("VIP info request error");
       toast.error(error.message || 'მოთხოვნა ვერ მოხერხდა. გთხოვთ სცადოთ თავიდან.');
     },
   });

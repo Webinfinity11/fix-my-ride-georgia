@@ -15,8 +15,6 @@ export const useCreateChatRoom = () => {
 
   return useMutation({
     mutationFn: async (data: CreateChatRoomData) => {
-      console.log('🏗️ Creating chat room:', data);
-
       // მივიღოთ მიმდინარე მომხმარებლის ID
       const { data: { user } } = await supabase.auth.getUser();
       
@@ -37,7 +35,7 @@ export const useCreateChatRoom = () => {
         .single();
 
       if (error) {
-        console.error('❌ Error creating chat room:', error);
+        console.error("❌ Error creating chat room");
         throw new Error(`Room creation failed: ${error.message}`);
       }
 
@@ -50,12 +48,11 @@ export const useCreateChatRoom = () => {
         });
 
       if (participantError) {
-        console.error('❌ Error adding creator as participant:', participantError);
+        console.error("❌ Error adding creator as participant");
         // არ ვაგდებთ error-ს, რომ ჩატი მაინც შეიქმნას
         console.warn('Chat created but creator not added as participant');
       }
 
-      console.log('✅ Chat room created successfully:', room);
       return room;
     },
     onSuccess: () => {
@@ -63,7 +60,7 @@ export const useCreateChatRoom = () => {
       toast.success("ჩატის ოთახი წარმატებით შეიქმნა");
     },
     onError: (error: Error) => {
-      console.error("❌ Create room error:", error);
+      console.error("❌ Create room error");
       toast.error(error.message || "ჩატის ოთახის შექმნა ვერ მოხერხდა");
     },
   });

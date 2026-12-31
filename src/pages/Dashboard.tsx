@@ -447,7 +447,7 @@ const Dashboard = () => {
       </div>
     );
   } catch (error) {
-    console.error("🏠 Error rendering Dashboard:", error);
+    console.error("🏠 Error rendering Dashboard");
     return (
       <Layout>
         <div className="text-center py-8">

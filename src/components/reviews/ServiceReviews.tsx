@@ -150,7 +150,7 @@ const ServiceReviews = ({ serviceId, onReviewAdded }: ServiceReviewsProps) => {
       setReviews(reviewsWithProfiles);
       if (user) setUserHasReviewed(reviewsWithProfiles.some((r) => r.user_id === user.id));
     } catch (error) {
-      console.error("Error fetching reviews:", error);
+      console.error("Error fetching reviews");
       toast.error(c.loadErr);
     } finally {
       setLoading(false);
@@ -186,7 +186,7 @@ const ServiceReviews = ({ serviceId, onReviewAdded }: ServiceReviewsProps) => {
       await fetchReviews();
       onReviewAdded?.();
     } catch (error) {
-      console.error("Error submitting review:", error);
+      console.error("Error submitting review");
       toast.error(c.sendErr);
     } finally {
       setSubmitting(false);

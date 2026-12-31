@@ -1,6 +1,5 @@
 
 import { useLocation, Link } from "react-router-dom";
-import { useEffect } from "react";
 import { Helmet } from "react-helmet-async";
 import { Button } from "@/components/ui/button";
 import Header from "@/components/layout/Header";
@@ -10,13 +9,6 @@ import { useLanguage } from "@/i18n/useLanguage";
 const NotFound = () => {
   const location = useLocation();
   const { lang, lPath } = useLanguage();
-
-  useEffect(() => {
-    console.error(
-      "404 Error: User attempted to access non-existent route:",
-      location.pathname
-    );
-  }, [location.pathname]);
 
   const title =
     lang === "en"

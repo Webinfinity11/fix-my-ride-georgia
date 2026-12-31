@@ -99,7 +99,7 @@ export const BlogRichTextEditor = ({
         editor?.chain().focus().setImage({ src: publicUrl }).run();
         toast.success('სურათი აიტვირთა');
       } catch (error) {
-        console.error('Error uploading image:', error);
+        console.error('Error uploading image');
         toast.error('სურათის ატვირთვა ვერ მოხერხდა');
       }
     };

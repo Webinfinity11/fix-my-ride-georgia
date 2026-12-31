@@ -52,7 +52,7 @@ export function LeadForm({ leadType, title, description, onSuccess }: LeadFormPr
       });
 
       if (error) {
-        console.error('❌ Supabase error:', error);
+        console.error("❌ Supabase error");
         throw error;
       }
 
@@ -69,7 +69,7 @@ export function LeadForm({ leadType, title, description, onSuccess }: LeadFormPr
         onSuccess?.();
       }, 2000);
     } catch (error) {
-      console.error("❌ Error submitting lead:", error);
+      console.error("❌ Error submitting lead");
       toast.error("დაფიქსირდა შეცდომა", {
         description: "გთხოვთ სცადოთ მოგვიანებით",
       });

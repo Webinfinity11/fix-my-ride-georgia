@@ -58,7 +58,7 @@ const FuelImporterForm = ({ importer, onSuccess }: FuelImporterFormProps) => {
       
       onSuccess?.();
     } catch (error) {
-      console.error("Error saving fuel importer:", error);
+      console.error("Error saving fuel importer");
     }
   };
 

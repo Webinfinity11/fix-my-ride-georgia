@@ -43,7 +43,7 @@ const BookingManagement = () => {
         .single();
 
       if (error && error.code !== 'PGRST116') {
-        console.error('Error loading booking settings:', error);
+        console.error("Error loading booking settings");
         toast.error('შეცდომა პარამეტრების ჩატვირთვისას');
         return;
       }
@@ -52,7 +52,7 @@ const BookingManagement = () => {
         setSettings(data as unknown as BookingSettings);
       }
     } catch (error) {
-      console.error('Error loading booking settings:', error);
+      console.error("Error loading booking settings");
       toast.error('შეცდომა პარამეტრების ჩატვირთვისას');
     } finally {
       setLoading(false);
@@ -71,14 +71,14 @@ const BookingManagement = () => {
         });
 
       if (error) {
-        console.error('Error saving booking settings:', error);
+        console.error("Error saving booking settings");
         toast.error('შეცდომა პარამეტრების შენახვისას');
         return;
       }
 
       toast.success('პარამეტრები წარმატებით შენახულია');
     } catch (error) {
-      console.error('Error saving booking settings:', error);
+      console.error("Error saving booking settings");
       toast.error('შეცდომა პარამეტრების შენახვისას');
     } finally {
       setSaving(false);

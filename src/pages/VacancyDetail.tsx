@@ -104,7 +104,7 @@ const VacancyDetail = () => {
         if (mechanicError) throw mechanicError;
         setMechanic(mechanicData);
       } catch (error) {
-        console.error("Error fetching vacancy data:", error);
+        console.error("Error fetching vacancy data");
         setVacancy(null);
       } finally {
         setLoading(false);

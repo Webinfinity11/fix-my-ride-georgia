@@ -42,7 +42,6 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
   }, [mechanicId]);
 
   const fetchReviews = async () => {
-    console.log("📋 Fetching reviews for mechanic:", mechanicId);
     setLoading(true);
     
     try {
@@ -60,11 +59,9 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
         .order("created_at", { ascending: false });
 
       if (reviewsError) {
-        console.error("❌ Error fetching reviews:", reviewsError);
+        console.error("❌ Error fetching reviews");
         throw reviewsError;
       }
-
-      console.log("✅ Reviews fetched:", reviewsData);
 
       // If we have reviews, fetch the associated profile data
       let reviewsWithProfiles: Review[] = [];
@@ -80,11 +77,9 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
           .in("id", userIds);
 
         if (profilesError) {
-          console.error("❌ Error fetching profiles:", profilesError);
+          console.error("❌ Error fetching profiles");
           // Continue without profile data
         }
-
-        console.log("👤 Profiles fetched:", profilesData);
 
         // Combine reviews with profile data
         reviewsWithProfiles = reviewsData.map(review => {
@@ -109,7 +104,7 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
       }
 
     } catch (error: any) {
-      console.error("❌ Error fetching reviews:", error);
+      console.error("❌ Error fetching reviews");
       toast.error("შეფასებების ჩატვირთვისას შეცდომა დაფიქსირდა");
     } finally {
       setLoading(false);
@@ -127,7 +122,6 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
       return;
     }
 
-    console.log("📝 Submitting review:", { mechanicId, rating: newRating, comment: newComment });
     setSubmitting(true);
 
     try {
@@ -141,11 +135,10 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
         });
 
       if (error) {
-        console.error("❌ Error submitting review:", error);
+        console.error("❌ Error submitting review");
         throw error;
       }
 
-      console.log("✅ Review submitted successfully");
       toast.success("შეფასება წარმატებით დაემატა");
       
       // Reset form
@@ -163,7 +156,7 @@ const MechanicReviews = ({ mechanicId, onReviewAdded }: MechanicReviewsProps) =>
       }
 
     } catch (error: any) {
-      console.error("❌ Error submitting review:", error);
+      console.error("❌ Error submitting review");
       toast.error("შეფასების დამატებისას შეცდომა დაფიქსირდა");
     } finally {
       setSubmitting(false);

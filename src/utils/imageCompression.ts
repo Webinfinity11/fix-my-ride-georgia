@@ -88,10 +88,6 @@ export const compressImage = (
             type: 'image/webp',
           });
 
-          console.log(
-            `Image compressed: ${(file.size / 1024).toFixed(0)}KB → ${(compressedFile.size / 1024).toFixed(0)}KB (${Math.round((1 - compressedFile.size / file.size) * 100)}% savings)`
-          );
-
           resolve(compressedFile);
         },
         'image/webp',

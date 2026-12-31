@@ -114,7 +114,7 @@ export const useUpdateLeadStatus = () => {
       toast.success("სტატუსი წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating lead status:", error);
+      console.error("Error updating lead status");
       toast.error("სტატუსის განახლება ვერ მოხერხდა");
     },
   });
@@ -137,7 +137,7 @@ export const useDeleteLead = () => {
       toast.success("ლიდი წარმატებით წაიშალა");
     },
     onError: (error) => {
-      console.error("Error deleting lead:", error);
+      console.error("Error deleting lead");
       toast.error("ლიდის წაშლა ვერ მოხერხდა");
     },
   });

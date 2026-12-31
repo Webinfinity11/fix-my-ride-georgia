@@ -22,12 +22,6 @@ export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => 
   const [selectedRooms, setSelectedRooms] = useState<string[]>([]);
   const [bulkDeleteMode, setBulkDeleteMode] = useState(false);
   
-  console.log('AdminChatList render:', { 
-    rooms: rooms?.length, 
-    isLoading, 
-    error: error?.message 
-  });
-
   const handleBulkDelete = async () => {
     if (selectedRooms.length === 0) {
       toast({
@@ -43,7 +37,7 @@ export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => 
         try {
           await deleteChatRoom.mutateAsync(roomId);
         } catch (error) {
-          console.error('Error deleting room:', roomId, error);
+          console.error("Error deleting room");
         }
       }
       setSelectedRooms([]);
@@ -80,7 +74,7 @@ export const AdminChatList: React.FC<Props> = ({ onSelect, selectedRoomId }) => 
   }
   
   if (error) {
-    console.error('Error in AdminChatList:', error);
+    console.error("Error in AdminChatList");
     return (
       <Card className="p-3 flex flex-col gap-4 w-full h-full max-w-xs bg-background shadow-none">
         <div className="text-red-600 text-center py-4">

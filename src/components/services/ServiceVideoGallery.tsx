@@ -59,7 +59,7 @@ const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) 
             preload={near ? "metadata" : "none"}
             muted
             onError={(e) => {
-              console.error('Video failed to load:', videos[currentVideoIndex]);
+              console.error("Video failed to load");
             }}
           />
           
@@ -127,7 +127,7 @@ const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) 
                   preload={near ? "metadata" : "none"}
                   muted
                   onError={(e) => {
-                    console.error('Thumbnail video failed to load:', video);
+                    console.error("Thumbnail video failed to load");
                   }}
                 />
                 <div className="absolute inset-0 flex items-center justify-center bg-black bg-opacity-30">
@@ -160,7 +160,7 @@ const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) 
                 autoPlay
                 preload="metadata"
                 onError={(e) => {
-                  console.error('Fullscreen video failed to load:', videos[currentVideoIndex]);
+                  console.error("Fullscreen video failed to load");
                 }}
               />
             </div>

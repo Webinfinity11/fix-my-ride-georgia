@@ -52,7 +52,6 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
   // Reset form when user changes or dialog opens
   useEffect(() => {
     if (user && open) {
-      console.log('Resetting form with user data:', user);
       reset({
         first_name: user.first_name || '',
         last_name: user.last_name || '',
@@ -68,8 +67,6 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
   const updateUserMutation = useMutation({
     mutationFn: async (formData: FormData) => {
       if (!user?.id) throw new Error('User ID is required');
-      
-      console.log('Updating user with data:', formData, 'role:', selectedRole);
       
       // Get current admin user
       const { data: { user: currentUser } } = await supabase.auth.getUser();
@@ -89,21 +86,18 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
         updated_at: new Date().toISOString()
       };
 
-      console.log('Sending update data to Supabase:', updateData);
-      
       // Use direct database update with RLS policies
       const { data, error } = await supabase
         .from('profiles')
         .update(updateData)
         .eq('id', user.id)
-        .select();
+        .select('id')
+        .single();
       
       if (error) {
-        console.error('Update error:', error);
+        console.error("Update error");
         throw error;
       }
-
-      console.log('Update successful, data returned:', data);
 
       // Log admin action separately
       const { error: logError } = await supabase
@@ -114,26 +108,28 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
           target_id: user.id,
           action: 'update',
           details: {
-            old_data: JSON.parse(JSON.stringify(user)),
-            new_data: { ...formData, role: selectedRole }
+            changed_fields: (Object.keys(formData) as (keyof FormData)[]).filter(
+              key => (user[key] ?? '') !== formData[key]
+            ),
+            old_role: user.role,
+            new_role: selectedRole
           }
         });
 
       if (logError) {
-        console.warn('Failed to log admin action:', logError);
+        console.warn("Failed to log admin action");
         // Don't throw error for logging failure
       }
 
       return data;
     },
-    onSuccess: (data) => {
-      console.log('Update mutation successful:', data);
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       toast.success('მომხმარებლის ინფორმაცია წარმატებით განახლდა');
       onOpenChange(false);
     },
     onError: (error) => {
-      console.error('User update failed:', error);
+      console.error("User update failed");
       toast.error('შეცდომა მომხმარებლის ინფორმაციის განახლებისას: ' + error.message);
     },
   });
@@ -141,8 +137,6 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
   const deleteUserMutation = useMutation({
     mutationFn: async () => {
       if (!user?.id) throw new Error('User ID is required');
-      
-      console.log('Deleting user:', user.id);
       
       // Get current admin user
       const { data: { user: currentUser } } = await supabase.auth.getUser();
@@ -158,11 +152,11 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
           target_type: 'user_profile',
           target_id: user.id,
           action: 'delete',
-          details: JSON.parse(JSON.stringify(user))
+          details: { old_role: user.role }
         });
 
       if (logError) {
-        console.warn('Failed to log admin action:', logError);
+        console.warn("Failed to log admin action");
       }
 
       // Delete user profile (cascading deletes will handle related data)
@@ -172,7 +166,7 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
         .eq('id', user.id);
       
       if (error) {
-        console.error('Delete error:', error);
+        console.error("Delete error");
         throw error;
       }
     },
@@ -182,7 +176,7 @@ const UserEditDialog = ({ user, open, onOpenChange }: UserEditDialogProps) => {
       onOpenChange(false);
     },
     onError: (error) => {
-      console.error('User deletion failed:', error);
+      console.error("User deletion failed");
       toast.error('შეცდომა მომხმარებლის წაშლისას: ' + error.message);
     },
   });

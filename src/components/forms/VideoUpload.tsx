@@ -32,8 +32,6 @@ const VideoUpload = ({
       const fileExt = file.name.split('.').pop();
       const fileName = `${mechanicId}/${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
       
-      console.log('Uploading video to bucket:', bucketName, 'file:', fileName);
-      
       const { data, error } = await supabase.storage
         .from(bucketName)
         .upload(fileName, file, {
@@ -42,7 +40,7 @@ const VideoUpload = ({
         });
 
       if (error) {
-        console.error('Upload error:', error);
+        console.error("Upload error");
         throw error;
       }
 
@@ -52,13 +50,11 @@ const VideoUpload = ({
         .getPublicUrl(fileName);
 
       const newVideoUrl = urlData.publicUrl;
-      console.log('Video uploaded successfully:', newVideoUrl);
-      
       onVideosChange([...videos, newVideoUrl]);
       toast.success("ვიდეო წარმატებით აიტვირთა");
       
     } catch (error: any) {
-      console.error('Error uploading video:', error);
+      console.error("Error uploading video");
       toast.error(`ვიდეოს ატვირთვისას შეცდომა: ${error.message}`);
     } finally {
       setUploading(false);
@@ -105,21 +101,19 @@ const VideoUpload = ({
       const urlParts = videoUrl.split('/');
       const fileName = urlParts.slice(-2).join('/'); // Get the last two parts (mechanicId/filename)
       
-      console.log('Deleting from bucket:', bucketName, 'file:', fileName);
-      
       const { error } = await supabase.storage
         .from(bucketName)
         .remove([fileName]);
 
       if (error) {
-        console.error('Delete error:', error);
+        console.error("Delete error");
         // Don't throw error, just log it - remove from UI anyway
       }
 
       onVideosChange(videos.filter(video => video !== videoUrl));
       toast.success("ვიდეო წაიშალა");
     } catch (error: any) {
-      console.error('Error removing video:', error);
+      console.error("Error removing video");
       // Remove from UI even if storage deletion fails
       onVideosChange(videos.filter(video => video !== videoUrl));
       toast.error(`ვიდეოს წაშლისას შეცდომა: ${error.message}`);
@@ -149,7 +143,7 @@ const VideoUpload = ({
                 controls
                 preload="metadata"
                 onError={(e) => {
-                  console.error('Video failed to load:', video);
+                  console.error("Video failed to load");
                   e.currentTarget.style.display = 'none';
                 }}
               />

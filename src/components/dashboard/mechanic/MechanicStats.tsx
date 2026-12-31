@@ -62,7 +62,7 @@ const MechanicStats = () => {
       setProfileViews(views?.length || 0);
 
     } catch (error: any) {
-      console.error('Error fetching stats:', error);
+      console.error('Error fetching stats');
     } finally {
       setLoading(false);
     }

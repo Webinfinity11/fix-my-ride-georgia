@@ -297,7 +297,7 @@ const Contact = () => {
         topic: "",
       });
     } catch (error) {
-      console.error("Error submitting form:", error);
+      console.error("Error submitting form");
       toast.error(
         lang === "en"
           ? "Failed to send message. Please try calling us."

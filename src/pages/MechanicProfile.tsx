@@ -261,7 +261,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
         setVacancies(vacanciesData || []);
 
       } catch (error) {
-        console.error("Error fetching mechanic data:", error);
+        console.error("Error fetching mechanic data");
         toast.error("ხელოსნის მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
         navigate("/search");
       } finally {

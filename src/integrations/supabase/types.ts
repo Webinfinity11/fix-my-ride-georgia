@@ -2307,6 +2307,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      my_account_profile: {
+        Args: Record<string, never>
+        Returns: Database["public"]["Tables"]["profiles"]["Row"][]
+      }
+      admin_profile_contacts: {
+        Args: { p_ids?: string[] }
+        Returns: Pick<Database["public"]["Tables"]["profiles"]["Row"],
+          "id" | "first_name" | "last_name" | "email" | "phone" | "city" | "district" | "role" | "is_verified" | "created_at">[]
+      }
       can_view_chat_presence: {
         Args: { target_user: string }
         Returns: boolean

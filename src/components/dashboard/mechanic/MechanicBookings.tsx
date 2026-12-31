@@ -39,10 +39,6 @@ type BookingType = {
   scheduled_time: string;
   notes: string | null;
   price: number | null;
-  user: {
-    id: string;
-    email: string;
-  };
   customer_profile: {
     first_name: string;
     last_name: string;
@@ -62,7 +58,6 @@ const MechanicBookings = () => {
 
   useEffect(() => {
     if (user) {
-      console.log("MechanicBookings - current user:", user);
       fetchBookings();
     }
   }, [user]);
@@ -71,13 +66,10 @@ const MechanicBookings = () => {
     if (!user) return;
 
     try {
-      console.log("Fetching bookings for mechanic ID:", user.id);
-      
       const { data, error } = await supabase
         .from("bookings")
         .select(`
-          *,
-          user:user_id(*),
+          id, status, scheduled_date, scheduled_time, notes, price,
           customer_profile:user_id(
             id,
             first_name,
@@ -89,22 +81,13 @@ const MechanicBookings = () => {
         .eq("mechanic_id", user.id)
         .order("scheduled_date", { ascending: false });
 
-      if (error) {
-        console.error("Error in Supabase query:", error);
-        throw error;
-      }
+      if (error) throw error;
 
-      console.log("Fetched bookings:", data);
-      
-      // Check if data is empty
-      if (!data || data.length === 0) {
-        console.log("No bookings found for this mechanic");
-      }
       
       // Ensure type compatibility - we need to cast the data to match our BookingType
       setBookings(data as unknown as BookingType[]);
     } catch (error: any) {
-      console.error("Error fetching bookings:", error);
+      console.error("Error fetching bookings");
       toast.error(`ჯავშნების ჩატვირთვა ვერ მოხერხდა: ${error.message}`);
     } finally {
       setLoading(false);

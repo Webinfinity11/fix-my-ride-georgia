@@ -51,7 +51,7 @@ const MechanicProfile = () => {
           }));
         }
       } catch (error) {
-        console.error("Error fetching mechanic profile:", error);
+        console.error("Error fetching mechanic profile");
       } finally {
         setProfileLoading(false);
       }

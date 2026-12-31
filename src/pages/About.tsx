@@ -32,8 +32,8 @@ const About = () => {
     const fetchStats = async () => {
       try {
         const [m, c, s, b] = await Promise.all([
-          supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "mechanic"),
-          supabase.from("profiles").select("*", { count: "exact", head: true }).eq("role", "customer"),
+          supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "mechanic"),
+          supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "customer"),
           supabase.from("mechanic_services").select("*", { count: "exact", head: true }),
           supabase.from("bookings").select("*", { count: "exact", head: true }).eq("status", "completed"),
         ]);
@@ -44,7 +44,7 @@ const About = () => {
           completedBookings: Math.max(b.count || 0, BASELINE.completedBookings),
         });
       } catch (error) {
-        console.error("Error fetching stats:", error);
+        console.error("Error fetching stats");
       } finally {
         setLoading(false);
       }

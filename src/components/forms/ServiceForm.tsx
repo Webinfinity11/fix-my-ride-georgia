@@ -160,7 +160,7 @@ const ServiceFormFields = ({ service, categories, onSubmit, onCancel }: ServiceF
           .maybeSingle();
 
         if (mechError) {
-          console.error("Mechanic profile check error:", mechError);
+          console.error("Mechanic profile check error");
         }
 
         // თუ mechanic_profiles არ არსებობს, ვქმნით
@@ -170,7 +170,7 @@ const ServiceFormFields = ({ service, categories, onSubmit, onCancel }: ServiceF
             .insert([{ id: user.id }]);
 
           if (createMechError) {
-            console.error("Failed to create mechanic profile:", createMechError);
+            console.error("Failed to create mechanic profile");
             throw new Error("მექანიკოსის პროფილის შექმნა ვერ მოხერხდა");
           }
         }

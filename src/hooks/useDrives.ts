@@ -19,7 +19,7 @@ export const useDrives = (enabled = true) => {
         .order("created_at", { ascending: false });
 
       if (error) {
-        console.error("Error fetching drives:", error);
+        console.error("Error fetching drives");
         throw error;
       }
 
@@ -47,7 +47,7 @@ export const useCreateDrive = () => {
       toast.success("დრაივი წარმატებით დაემატა");
     },
     onError: (error) => {
-      console.error("Error creating drive:", error);
+      console.error("Error creating drive");
       toast.error("დრაივის დამატება ვერ მოხერხდა");
     },
   });
@@ -73,7 +73,7 @@ export const useUpdateDrive = () => {
       toast.success("დრაივი წარმატებით განახლდა");
     },
     onError: (error) => {
-      console.error("Error updating drive:", error);
+      console.error("Error updating drive");
       toast.error("დრაივის განახლება ვერ მოხერხდა");
     },
   });
@@ -96,7 +96,7 @@ export const useDeleteDrive = () => {
       toast.success("დრაივი წარმატებით წაიშალა");
     },
     onError: (error) => {
-      console.error("Error deleting drive:", error);
+      console.error("Error deleting drive");
       toast.error("დრაივის წაშლა ვერ მოხერხდა");
     },
   });

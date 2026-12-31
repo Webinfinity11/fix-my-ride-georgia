@@ -50,7 +50,7 @@ const CategoryList = () => {
           - (bRank === -1 ? featuredOrder.length : bRank);
       }));
     } catch (error: unknown) {
-      console.error("Error fetching categories:", error);
+      console.error("Error fetching categories");
       toast.error(lang === "en" ? "Failed to load categories" : lang === "ru" ? "Ошибка загрузки категорий" : "კატეგორიების ჩატვირთვისას შეცდომა დაფიქსირდა");
     } finally {
       setLoading(false);

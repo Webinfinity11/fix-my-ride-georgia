@@ -191,7 +191,7 @@ const Search = () => {
     } catch (error) {
       if (controller.signal.aborted) return;
       setMechanics([]);
-      console.error("Error searching mechanics:", error);
+      console.error("Error searching mechanics");
       toast.error("ხელოსნების ძიებისას შეცდომა დაფიქსირდა");
     } finally {
       if (!controller.signal.aborted) setMechanicsLoading(false);

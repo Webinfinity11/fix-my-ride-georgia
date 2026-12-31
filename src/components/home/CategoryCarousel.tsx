@@ -118,7 +118,7 @@ const CategoryCarousel = () => {
 
         setCategories(sortedData);
       } catch (err) {
-        console.error("Error fetching categories:", err);
+        console.error("Error fetching categories");
       } finally {
         setLoading(false);
       }

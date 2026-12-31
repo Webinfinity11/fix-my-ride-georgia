@@ -44,7 +44,7 @@ export const BlogImageUpload = ({ currentImage, onImageUploaded }: BlogImageUplo
       onImageUploaded(publicUrl);
       toast.success('სურათი აიტვირთა');
     } catch (error) {
-      console.error('Error uploading image:', error);
+      console.error("Error uploading image");
       toast.error('სურათის ატვირთვა ვერ მოხერხდა');
     } finally {
       setUploading(false);
@@ -61,7 +61,7 @@ export const BlogImageUpload = ({ currentImage, onImageUploaded }: BlogImageUplo
         onImageUploaded('');
         toast.success('სურათი წაიშალა');
       } catch (error) {
-        console.error('Error removing image:', error);
+        console.error("Error removing image");
         toast.error('სურათის წაშლა ვერ მოხერხდა');
       }
     }
