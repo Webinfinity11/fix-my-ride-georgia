@@ -7,6 +7,11 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 
+import { buildSync } from 'esbuild';
+
+const bundle = buildSync({ entryPoints: ['src/lib/serviceSearch.ts'], bundle: true, write: false, format: 'esm' });
+const searchUtils = await import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].contents).toString('base64'));
+
 const clients = [];
 afterEach(() => { for (const client of clients.splice(0)) client.clear(); });
 
@@ -23,6 +28,7 @@ function harness(initial) {
     },
     useRef: current => ({ current }),
     useEffect() {},
+    useCallback: callback => callback,
   };
   const supabase = {
     from(table) {
@@ -58,11 +64,7 @@ function harness(initial) {
     exports,
     require(name) {
       if (name === '@/utils/serviceModels') return loadModelHelpers();
-      if (name === '@/lib/phoneSearch') {
-        const helpers = {};
-        vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/phoneSearch.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: helpers });
-        return helpers;
-      }
+      if (name === '@/lib/serviceSearch') return searchUtils;
       if (name === 'react') return react;
       if (name === '@/hooks/useCatalogueState') return { useCatalogueState: react.useState, useCatalogueResume: () => ({ current: false }) };
       if (name === '@/utils/serviceRotation') {
@@ -276,4 +278,47 @@ test('rotation avoids exact counts and advances past deactivated IDs on the last
   await pending;
   for (const request of h.requests) assert.equal(request.calls.find(([method]) => method === 'select')[2].count, undefined);
   assert.equal(h.states[7], false);
+});
+
+test('service search distinguishes IDs, permalinks, formatted phones and free text', () => {
+  const { serviceSearch } = searchUtils;
+  for (const input of ['100', '#100', '№ 100', '/service/100-old-name', 'https://fixup.ge/en/service/100-test?q=test']) {
+    assert.equal(serviceSearch(input).listingId, 100);
+  }
+  assert.equal(serviceSearch('/ru/service/legacy-slug').slug, 'legacy-slug');
+  assert.equal(serviceSearch('+995 555-12-34-56').phone, '555123456');
+  assert.equal(serviceSearch('  bMw    X5  ').text, 'bmw x5');
+  assert.equal(serviceSearch('Ford Fusion').words[1].model, 'fusion');
+  assert.equal(serviceSearch('კონდიციონერი').words[0].categories.includes(25), true);
+});
+
+test('multi-word predicates can match different fields including the provider', () => {
+  const { serviceSearch, applyServiceSearch, searchRelation, searchPattern } = searchUtils;
+  for (const text of ['დიაგნოსტიკა თბილისში', 'diagnostics Tbilisi', 'диагностика Тбилиси']) {
+    const search = serviceSearch(text);
+    assert.equal(search.words[1].location, 'თბილისი');
+    assert.match(searchRelation(search), /search_mechanic_1:profiles/);
+    const groups = [];
+    const aliases = [];
+    applyServiceSearch({ or(value, options) {
+      if (options) aliases.push(options.referencedTable);
+      else groups.push(value);
+    } }, search);
+    assert.deepEqual(aliases, ['search_mechanic', 'search_mechanic_1']);
+    assert.equal(groups.length, 2);
+    assert.match(groups[0], /category_id.in.\(17\)/);
+    assert.match(groups[1], /city.eq."თბილისი"/);
+  }
+  assert.equal(JSON.parse(searchPattern('a,b"c%_')), '%a,b"c\\%\\_%');
+});
+
+test('relevance keeps paid tiers, prioritizes exact titles and retains rotation for ties', () => {
+  const { rankSearch, serviceSearch } = searchUtils;
+  const rows = [
+    {id:1, category_id:17}, {id:2, category_id:17}, {id:3, name:'დიაგნოსტიკა'},
+    {id:4, is_vip_active:true, vip_status:'vip'}, {id:5, is_vip_active:true, vip_status:'super_vip'},
+    {id:6, is_vip_active:true, vip_status:'vip', vip_until:'2000-01-01'},
+  ];
+  assert.deepEqual(rankSearch([6,2,1,3,4,5], rows, serviceSearch('დიაგნოსტიკა')), [5,4,3,2,1,6]);
+  assert.deepEqual(rankSearch([1,2], [{id:1,broad:'Ford'}, {id:2,broad:null}], serviceSearch('ბმვ')), [2,1]);
 });

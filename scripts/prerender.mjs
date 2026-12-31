@@ -456,7 +456,7 @@ async function main() {
         if (!rendered.document.includes(rendered.oldRoot) || !rendered.html.includes('<!--$-->')) {
           throw new Error('Service snapshot is not safe to hydrate');
         }
-        html = cleanPrerenderResources('<!DOCTYPE html>' + restoreCapturedHead(rendered.document, rendered.head).replace(rendered.oldRoot, `<div id="root">${rendered.html}</div>`), pristineShell);
+        html = cleanPrerenderResources('<!DOCTYPE html>' + restoreCapturedHead(rendered.document, rendered.head).replace(rendered.oldRoot, `<div id="root">${rendered.html}</div>`), pristineShell, route);
         serviceSnapshot = rendered.snapshot;
       }
 

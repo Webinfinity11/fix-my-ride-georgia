@@ -1,6 +1,7 @@
 import { useCatalogueState, useCatalogueResume } from "@/hooks/useCatalogueState";
+import { specialistMaxBrands } from "@/data/brand-indexing.json";
 import { rotateServiceIds, serviceRotationSeed } from "@/utils/serviceRotation";
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -17,6 +18,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import ServiceCard from "@/components/services/ServiceCard";
 import ServiceCardSkeleton from "@/components/services/ServiceCardSkeleton";
+import { applyServiceSearch, rankSearch, searchRelation, serviceSearch } from "@/lib/serviceSearch";
 import { trackSearch } from "@/utils/tracking";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -216,21 +218,10 @@ const ServiceSearch = () => {
     if (searchQuery) p.set("q", searchQuery);
     if (selectedCategory) p.set("category", String(selectedCategory));
     if (selectedCity) p.set("city", selectedCity);
-    setSearchParams(p, { replace: true });
-  }, [searchQuery, selectedCategory, selectedCity, setSearchParams]);
+    if (p.toString() !== searchParams.toString()) setSearchParams(p, { replace: true });
+  }, [searchQuery, selectedCategory, selectedCity, setSearchParams, searchParams]);
 
-  useEffect(() => { fetchInitialData(); }, []);
-  useEffect(() => {
-    if (selectedCity === "თბილისი") fetchDistricts();
-    else { setDistricts([]); setSelectedDistrict(null); }
-  }, [selectedCity]);
-  useEffect(() => {
-    if (resumeCatalogue.current) { resumeCatalogue.current = false; return; }
-    fetchServices();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchQuery, selectedCategory, selectedCity, selectedDistrict]);
-
-  const fetchInitialData = async () => {
+  const fetchInitialData = useCallback(async () => {
     try {
       const { data: cats } = await supabase.from("service_categories").select("id, name").order("name");
       setCategories(cats || []);
@@ -240,17 +231,34 @@ const ServiceSearch = () => {
       (rows || []).forEach(r => (r.car_brands || []).forEach((b: string) => brands.add(b)));
       setBrandOptions(Array.from(brands).sort());
     } catch { toast.error("მონაცემების ჩატვირთვისას შეცდომა"); }
-  };
+  }, [setCategories, setCities, setBrandOptions]);
 
-  const fetchDistricts = async () => {
+  const fetchDistricts = useCallback(async () => {
     const { data } = await supabase.from("mechanic_services").select("district").eq("city", "თბილისი").not("district", "is", null);
     setDistricts(Array.from(new Set((data || []).map(r => r.district).filter(Boolean) as string[])).sort());
-  };
+  }, [setDistricts]);
 
+  useEffect(() => { void fetchInitialData(); }, [fetchInitialData]);
+  useEffect(() => {
+    if (selectedCity === "თბილისი") fetchDistricts();
+    else { setDistricts([]); setSelectedDistrict(null); }
+  }, [selectedCity, fetchDistricts, setDistricts, setSelectedDistrict]);
+  useEffect(() => {
+    if (resumeCatalogue.current) { resumeCatalogue.current = false; return; }
+    fetchServices();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchQuery, selectedCategory, selectedCity, selectedDistrict]);
+
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => activeRequest.current?.abort(), []);
   const fetchServices = async () => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const search = serviceSearch(searchQuery,categories);
     setLoading(true);
     try {
-      let query = supabase.from("mechanic_services").select(`
+      const fields = `
         id, name, description, price_from, price_to, estimated_hours,
         city, district, address, car_brands, on_site_service,
         accepts_card_payment, accepts_cash_payment, rating, review_count,
@@ -258,15 +266,19 @@ const ServiceSearch = () => {
         working_days, working_hours_start, working_hours_end,
         vip_status, vip_until, is_vip_active,
         service_categories(id, name),
-        profiles!mechanic_id(id, first_name, last_name, phone, mechanic_profiles(display_id, rating, is_mobile))
-      `).eq("is_active", true);
+        profiles!fk_mechanic_services_profiles(id, first_name, last_name, phone, mechanic_profiles(display_id, rating, is_mobile))
+      `;
+      // Empty profile embeds only filter rows, leaving the response shape intact.
+      const select = (fields + searchRelation(search)) as typeof fields;
+      let query = supabase.from("mechanic_services").select(select).eq("is_active", true);
 
-      if (searchQuery) query = query.or(`name.ilike.%${searchQuery}%,description.ilike.%${searchQuery}%`);
+      applyServiceSearch(query,search);
       if (selectedCategory) query = query.eq("category_id", selectedCategory);
       if (selectedCity) query = query.eq("city", selectedCity);
       if (selectedDistrict) query = query.eq("district", selectedDistrict);
 
-      const { data, error } = await query.order("created_at", { ascending: false });
+      const { data, error } = await query.order("created_at", { ascending: false }).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
       if (error) throw error;
 
       const mapped: ServiceType[] = (data || []).map((s) => {
@@ -292,6 +304,7 @@ const ServiceSearch = () => {
       setRawServices(mapped);
       setVisibleCount(12);
     } catch (e) {
+      if (controller.signal.aborted) return;
       console.error("Error fetching services:", e);
       toast.error("სერვისების ჩატვირთვისას შეცდომა");
     } finally { setLoading(false); }
@@ -311,6 +324,11 @@ const ServiceSearch = () => {
     }
     if (sortBy === "recommended") {
       const ids = rotateServiceIds(list.map(service => ({ ...service, mechanic_id: service.mechanic.id })), serviceRotationSeed());
+      if (searchQuery) {
+        rankSearch(ids, list.map(s => ({
+          ...s, category_id: s.category?.id, broad: s.car_brands?.[specialistMaxBrands],
+        })), serviceSearch(searchQuery, categories));
+      }
       const positions = new Map(ids.map((id, index) => [id, index]));
       return [...list].sort((a, b) => positions.get(a.id)! - positions.get(b.id)!);
     }
@@ -329,7 +347,7 @@ const ServiceSearch = () => {
         default: return byVip(a, b) || byNew(a, b);
       }
     });
-  }, [rawServices, withPhotos, openNow, onSiteOnly, cardOnly, selectedBrands, sortBy, userLoc]);
+  }, [rawServices, withPhotos, openNow, onSiteOnly, cardOnly, selectedBrands, sortBy, userLoc, searchQuery, categories]);
 
   const requestLocation = () => {
     if (!navigator.geolocation) { toast.error("ბრაუზერი არ უჭერს მხარს გეოლოკაციას"); return; }
@@ -349,7 +367,7 @@ const ServiceSearch = () => {
   };
 
   type Chip = { key: string; label: string; logo?: string; clear: () => void };
-  const activeChips: Chip[] = useMemo(() => {
+  const activeChips: Chip[] = (() => {
     const c: Chip[] = [];
     if (selectedCategory) c.push({ key: "cat", label: categories.find(x => x.id === selectedCategory)?.name || "კატეგორია", clear: () => setSelectedCategory(null) });
     selectedBrands.forEach(b => c.push({ key: "b-" + b, label: b, logo: CAR_BRAND_LOGOS[b], clear: () => toggleBrand(b) }));
@@ -360,7 +378,7 @@ const ServiceSearch = () => {
     if (onSiteOnly) c.push({ key: "onsite", label: "ადგილზე მისვლა", clear: () => setOnSiteOnly(false) });
     if (cardOnly) c.push({ key: "card", label: "ბარათით", clear: () => setCardOnly(false) });
     return c;
-  }, [selectedCategory, selectedBrands, selectedCity, selectedDistrict, withPhotos, openNow, onSiteOnly, cardOnly, categories]);
+  })();
 
   const total = services.length;
 

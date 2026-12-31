@@ -97,7 +97,7 @@ const Catalogue = () => {
     fetchInitialData,
     fetchDistricts,
     fetchServices,
-  } = useServices(undefined, { inlineError: true, fallbackCategories: categoryNavigationSnapshot });
+  } = useServices(undefined, { inlineError: true });
 
   // Only a submitted query belongs to a history entry. A pending response
   // must never navigate, overwrite a newer query or capture the previous list.

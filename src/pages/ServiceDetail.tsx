@@ -1,51 +1,38 @@
 import CatalogueLoadError from "@/components/services/CatalogueLoadError";
-import { rememberCall } from "@/lib/reviewPrompt";
-import { normalizeModels, modelPath } from '@/utils/serviceModels';
+import { trackServicePhone } from "@/utils/tracking";
+import ErrorBoundary from "@/components/ErrorBoundary";
+import { modelPath } from '@/utils/serviceModels';
 import { BRAND_PAGES } from '@/utils/carBrands';
-import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
-import { performRedirect, needsCanonicalRedirect } from "@/utils/redirectUtils";
+import { listingKey, useServiceListing } from "@/hooks/useServiceListing";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { createSlug, createMechanicSlug, createCategorySlug } from "@/utils/slugUtils";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Separator } from "@/components/ui/separator";
-import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import {
   Clock,
   MapPin,
   Star,
   CreditCard,
-  Banknote,
   Car,
   ArrowLeft,
   Phone,
   Eye,
-  EyeOff,
   Image,
   Video,
-  Award,
   CheckCircle,
-  Navigation,
-  Heart,
-  Share2,
   Flag,
   Maximize2,
   X,
   ChevronLeft,
   ChevronRight,
-  Copy,
   Home,
   ArrowRight,
-  Wrench
 } from "lucide-react";
 import { toast } from "sonner";
 const LocationMapPicker = lazy(() => import("@/components/forms/LocationMapPicker"));
 const ServiceReviews = lazy(() => import("@/components/reviews/ServiceReviews"));
-import ServiceGallery from "@/components/services/ServiceGallery";
 import ServiceVideoGallery from "@/components/services/ServiceVideoGallery";
 import { CategoryBootShell } from "@/components/layout/CategoryBootShell";
 import Layout from "@/components/layout/Layout";
@@ -67,25 +54,29 @@ import { NearViewport } from "@/components/ui/near-viewport";
 import { LazyImage } from "@/components/ui/lazy-image";
 import { getOptimizedImageUrl } from "@/utils/imageCompression";
 
-import type { ServiceType } from "@/types/service";
-import { readServiceSnapshot } from "@/lib/serviceSnapshot";
 import { useLanguage } from "@/i18n/useLanguage";
 import { transliterateGeorgianName } from "@/i18n/translations";
 import { useServiceTranslation } from "@/i18n/serviceTranslations";
 
 const ServiceDetail = () => {
+  const { id = "" } = useParams<{ id: string }>();
+  return <Listing key={listingKey(id)} id={id} />;
+};
+
+function thumbnail(url: string) {
+  const optimized = getOptimizedImageUrl(url, 160, 120, 60, { cropToFit: true });
+  return optimized === url ? undefined : optimized;
+}
+
+const Listing = ({ id }: { id: string }) => {
   const { lang, t, lPath, translateCategory, translateCity, translateDistrict } = useLanguage();
-  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const handleBack = () => {
     if ((window.history.state?.idx ?? 0) > 0 || (document.referrer && window.history.length > 1)) navigate(-1);
     else navigate(lPath("/services"), { replace: true });
   };
-  const [service, setService] = useState<ServiceType | null>(() => readServiceSnapshot());
+  const { service, loading, loadFailed, refresh } = useServiceListing(id);
   const aiTrans = useServiceTranslation(service?.id ?? 0, lang);
-  const [loading, setLoading] = useState(() => !readServiceSnapshot());
-  const serviceRequest = useRef(0);
-  const [loadFailed, setLoadFailed] = useState(false);
   // "?review=1" (from the review prompt) opens the page at the reviews.
   const reviewsAnchor = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -93,12 +84,23 @@ const ServiceDetail = () => {
     const timer = setTimeout(() => reviewsAnchor.current?.scrollIntoView({ block: "start" }), 800);
     return () => clearTimeout(timer);
   }, [service?.id]);
-  const [showFullPhone, setShowFullPhone] = useState(false);
   // New design (Planflow) interactive state
   const [activeImg, setActiveImg] = useState(0);
   const [lightbox, setLightbox] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  useEffect(() => {
+    if (!lightbox && !reportOpen) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setLightbox(false);
+        setReportOpen(false);
+      }
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [lightbox, reportOpen]);
+
   // Scroll hint: show the thin scrollbar briefly on load, then hide it so it
   // doesn't visually nag. Re-shown on actual scroll via onScroll below.
   const [showScrollHint, setShowScrollHint] = useState(true);
@@ -123,17 +125,17 @@ const ServiceDetail = () => {
 
   const { seoData } = useSEOData('service', service?.id.toString() || '');
 
-  useEffect(() => {
-    if (id) fetchServiceBySlugOrId(id);
-    return () => { serviceRequest.current++; };
-  }, [id]);
-
   // Track a service-page view (once per session per service) for analytics
   useEffect(() => {
     if (!service?.id || window.__fixupPrerenderCapture) return;
     const key = `sv_${service.id}`;
-    if (sessionStorage.getItem(key)) return;
-    sessionStorage.setItem(key, "1");
+    try {
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // Private browsing can block storage. Skip analytics, never the listing.
+      return;
+    }
     (async () => {
       const { data: { user } } = await supabase.auth.getUser();
       await supabase.from("service_views").insert({
@@ -147,194 +149,6 @@ const ServiceDetail = () => {
   const isValidUUID = (uuid: string) => {
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
     return uuidRegex.test(uuid);
-  };
-
-  const fetchServiceBySlugOrId = async (slugOrId: string) => {
-    const request = ++serviceRequest.current;
-    const sameListing = service && (slugOrId === String(service.id) || slugOrId.startsWith(`${service.id}-`));
-    setLoadFailed(false);
-    if (!sameListing) setLoading(true);
-    
-    try {
-      let serviceData, serviceError;
-
-      // Check for ID-slug format (e.g., "425-slug-name")
-      const idSlugMatch = slugOrId.match(/^(\d+)-(.+)$/);
-      const isNumericId = /^\d+$/.test(slugOrId);
-      
-      if (isNumericId || idSlugMatch) {
-        // Fetch by ID (either pure ID or extracted from ID-slug format)
-        const serviceId = idSlugMatch ? parseInt(idSlugMatch[1]) : parseInt(slugOrId);
-        const result = await supabase
-          .from("mechanic_services")
-          .select(`
-            id, name, description, price_from, price_to, estimated_hours,
-            city, district, address, latitude, longitude, car_brands, vehicle_models,
-            on_site_service, accepts_card_payment, accepts_cash_payment,
-            rating, review_count, photos, videos, category_id, mechanic_id,
-            service_categories(id, name),
-            mechanic_profiles(
-              display_id, rating,
-              profiles(id, first_name, last_name, phone)
-            )
-          `)
-          .eq("id", serviceId)
-          .eq("is_active", true)
-          .maybeSingle();
-        
-        if (request !== serviceRequest.current) return;
-        serviceData = result.data;
-        serviceError = result.error;
-        
-        // If we found the service and it was accessed via ID-slug format, 
-        // redirect to canonical URL if needed
-        if (!serviceError && serviceData && (idSlugMatch || isNumericId)) {
-          const correctSlug = `${serviceData.id}-${createSlug(serviceData.name)}`;
-          if (needsCanonicalRedirect(slugOrId, correctSlug)) {
-            performRedirect(navigate, lPath(`/service/${correctSlug}`), { permanent: true });
-            return; // Stop processing to prevent double navigation
-          }
-        }
-      } else {
-        // Fetch by legacy slug
-        const result = await supabase
-          .from("mechanic_services")
-          .select(`
-            id, name, description, price_from, price_to, estimated_hours,
-            city, district, address, latitude, longitude, car_brands, vehicle_models,
-            on_site_service, accepts_card_payment, accepts_cash_payment,
-            rating, review_count, photos, videos, category_id, mechanic_id,
-            service_categories(id, name),
-            mechanic_profiles(
-              display_id, rating,
-              profiles(id, first_name, last_name, phone)
-            )
-          `)
-          .eq("is_active", true);
-        
-        if (request !== serviceRequest.current) return;
-        if (result.data) {
-          const foundService = result.data.find(service => 
-            createSlug(service.name) === slugOrId
-          );
-          
-          if (foundService) {
-            serviceData = foundService;
-            serviceError = null;
-            
-            // Redirect to canonical ID-slug format for SEO
-            const newSlug = `${foundService.id}-${createSlug(foundService.name)}`;
-            performRedirect(navigate, lPath(`/service/${newSlug}`), { permanent: true });
-            return; // Stop processing to prevent double navigation
-          }
-        } else {
-          serviceError = result.error;
-        }
-      }
-
-      if (serviceError) throw serviceError;
-      if (!serviceData) {
-        setService(null);
-        return;
-      }
-
-      await processServiceData(serviceData);
-      
-    } catch (error) {
-      if (request !== serviceRequest.current) return;
-      console.error("Error fetching service:", error);
-      // A failed refresh is not proof that a listing has been removed.
-      if (!sameListing) setService(null);
-      setLoadFailed(true);
-    } finally {
-      if (request === serviceRequest.current) setLoading(false);
-    }
-  };
-
-  const processServiceData = async (serviceData: any) => {
-    const category = Array.isArray(serviceData.service_categories) 
-      ? serviceData.service_categories[0] 
-      : serviceData.service_categories;
-
-    const mechanicProfile = Array.isArray(serviceData.mechanic_profiles) 
-      ? serviceData.mechanic_profiles[0] 
-      : serviceData.mechanic_profiles;
-
-    let mechanicData = {
-      id: serviceData.mechanic_id || "",
-      first_name: "უცნობი",
-      last_name: "ხელოსანი",
-      rating: null,
-      phone: null,
-      display_id: undefined as number | undefined,
-    };
-
-    if (mechanicProfile?.profiles) {
-      const profile = Array.isArray(mechanicProfile.profiles) 
-        ? mechanicProfile.profiles[0] 
-        : mechanicProfile.profiles;
-      
-      mechanicData = {
-        id: profile?.id || serviceData.mechanic_id || "",
-        first_name: profile?.first_name || "უცნობი",
-        last_name: profile?.last_name || "ხელოსანი",
-        rating: mechanicProfile?.rating || null,
-        phone: profile?.phone || null,
-        display_id: mechanicProfile?.display_id || undefined,
-      };
-    }
-
-    const transformedService: ServiceType = {
-      id: serviceData.id,
-      name: serviceData.name || "უცნობი სერვისი",
-      description: serviceData.description,
-      price_from: serviceData.price_from,
-      price_to: serviceData.price_to,
-      estimated_hours: serviceData.estimated_hours,
-      city: serviceData.city,
-      district: serviceData.district,
-      address: serviceData.address,
-      latitude: serviceData.latitude,
-      longitude: serviceData.longitude,
-      vehicle_models: normalizeModels(serviceData.vehicle_models),
-      car_brands: serviceData.car_brands,
-      on_site_service: serviceData.on_site_service || false,
-      accepts_card_payment: serviceData.accepts_card_payment || false,
-      accepts_cash_payment: serviceData.accepts_cash_payment || true,
-      rating: serviceData.rating,
-      review_count: serviceData.review_count,
-      photos: serviceData.photos || [],
-      videos: serviceData.videos || [],
-      category: category ? {
-        id: category.id,
-        name: category.name
-      } : null,
-      mechanic: mechanicData
-    };
-
-    if (window.__fixupPrerenderCapture) window.__fixupServiceSnapshotCapture = { path: window.location.pathname, service: transformedService };
-    setService(transformedService);
-  };
-
-  const handleReviewAdded = () => {
-    if (service && id) {
-      fetchServiceBySlugOrId(id);
-    }
-  };
-
-  // Group a Georgian mobile number for readability: 577611515 → 577 61 15 15
-  // (keeps an optional +995 country code prefix; falls back to the raw value).
-  const formatPhone = (raw: string | null) => {
-    if (!raw) return raw || "";
-    const digits = raw.replace(/\D/g, "");
-    let cc = "";
-    let local = digits;
-    if (digits.length === 12 && digits.startsWith("995")) { cc = "+995 "; local = digits.slice(3); }
-    else if (digits.length === 10 && digits.startsWith("0")) { local = digits.slice(1); }
-    if (local.length === 9) {
-      return `${cc}${local.slice(0, 3)} ${local.slice(3, 5)} ${local.slice(5, 7)} ${local.slice(7, 9)}`;
-    }
-    return raw;
   };
 
   // Masked + grouped teaser: 577611515 → +995 *** ** *5 15 (last 3 digits shown).
@@ -357,39 +171,9 @@ const ServiceDetail = () => {
     return maskedPart + visiblePart;
   };
 
-  const trackPhoneView = async (serviceId: number) => {
-    rememberCall(serviceId);
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      
-      const { error } = await supabase
-        .from('service_phone_views')
-        .insert({
-          service_id: serviceId,
-          viewer_id: user?.id || null,
-          user_agent: navigator.userAgent
-        });
-
-      if (error) {
-        console.error('Error tracking phone view:', error);
-      }
-    } catch (err) {
-      console.error('Error tracking phone view:', err);
-    }
-  };
-
   const openPhone = () => {
-    if (service) trackPhoneView(service.id);
+    if (service) void trackServicePhone(service.id);
     setPhoneOpen(true);
-  };
-
-  const togglePhoneVisibility = async () => {
-    // თუ ნომერი დამალულია და ვაპირებთ ჩვენებას, track phone view
-    if (!showFullPhone && service) {
-      await trackPhoneView(service.id);
-    }
-    
-    setShowFullPhone(!showFullPhone);
   };
 
   const formatPrice = (priceFrom: number | null, priceTo: number | null) => {
@@ -403,11 +187,6 @@ const ServiceDetail = () => {
     if (priceTo && priceTo > 0) return `₾${priceTo}`;
     
     return null; // Return null instead of "ფასი შეთანხმებით"
-  };
-
-  // Check if price should be displayed
-  const shouldShowPrice = (priceFrom: number | null, priceTo: number | null) => {
-    return formatPrice(priceFrom, priceTo) !== null;
   };
 
   const handleLocationChange = () => {
@@ -452,7 +231,7 @@ const ServiceDetail = () => {
 
   const retryNotice = loadFailed && id ? (
     <div className="container mx-auto px-4">
-      <CatalogueLoadError retry={() => void fetchServiceBySlugOrId(id)} />
+      <CatalogueLoadError retry={refresh} />
     </div>
   ) : null;
   if (!service && retryNotice) return <Layout>{retryNotice}</Layout>;
@@ -479,6 +258,8 @@ const ServiceDetail = () => {
     );
   }
 
+  const vehicleModels = service.vehicle_models ?? [];
+  const brands = brandsForService(service.car_brands);
   const localizedCatName = service.category ? translateCategory(service.category.name) : "";
   const localizedCity = translateCity(service.city);
   const localizedDistrict = translateDistrict(service.district);
@@ -513,201 +294,6 @@ const ServiceDetail = () => {
           ...(service.category ? [{ name: localizedCatName, url: `https://fixup.ge${lPath(`/category/${createCategorySlug(service.category.name)}`)}` }] : []),
           { name: displayName, url: canonicalUrl }
         ];
-
-  // Contact Card Component
-  const ContactCard = ({ className = "" }: { className?: string }) => (
-    <Card className={className}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Award className="h-5 w-5 text-primary" />
-          მექანიკოსი
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-center gap-3">
-          <Avatar className="h-12 w-12">
-            <AvatarImage src="" alt={`${service.mechanic.first_name} ${service.mechanic.last_name}`} />
-            <AvatarFallback className="bg-primary/10 text-primary font-semibold">
-              {service.mechanic.first_name.charAt(0)}
-              {service.mechanic.last_name.charAt(0)}
-            </AvatarFallback>
-          </Avatar>
-          <div>
-            <h4 className="font-semibold text-gray-900">
-              {service.mechanic.first_name} {service.mechanic.last_name}
-            </h4>
-            {service.mechanic.rating && (
-              <div className="flex items-center gap-1">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span className="text-sm font-medium">{service.mechanic.rating}</span>
-                <span className="text-xs text-gray-500">შეფასება</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {service.mechanic.phone && (
-          <div className="bg-gray-50 rounded-lg p-3">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Phone className="h-4 w-4 text-primary" />
-                <span className="font-mono text-sm">
-                  {showFullPhone ? service.mechanic.phone : maskPhoneNumber(service.mechanic.phone)}
-                </span>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={togglePhoneVisibility}
-                className="h-8 px-2 text-xs"
-              >
-                {showFullPhone ? (
-                  <>
-                    <EyeOff className="h-3 w-3 mr-1" />
-                    დამალვა
-                  </>
-                ) : (
-                  <>
-                    <Eye className="h-3 w-3 mr-1" />
-                    ნახვა
-                  </>
-                )}
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {service.mechanic.phone && (
-          <Button
-            className="w-full"
-            size="sm"
-            onClick={async (e) => {
-              e.preventDefault();
-              await trackPhoneView(service.id);
-              window.location.href = `tel:${service.mechanic.phone}`;
-            }}
-          >
-            <Phone className="h-4 w-4 mr-1" />
-            დარეკვა
-          </Button>
-        )}
-
-        {isValidUUID(service.mechanic.id) ? (
-          <Button
-            variant="outline"
-            className="w-full"
-            onClick={() => navigate(`/mechanic/${createMechanicSlug(service.mechanic.display_id || 0, service.mechanic.first_name, service.mechanic.last_name)}`)}
-          >
-            სრული პროფილი
-          </Button>
-        ) : (
-          <div className="text-center text-sm text-muted-foreground py-2">
-            პროფილი მიუწვდომელია
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-
-  // Price Card Component - Only show if price is available
-  const PriceCard = ({ className = "" }: { className?: string }) => {
-    const priceDisplay = formatPrice(service.price_from, service.price_to);
-    
-    if (!priceDisplay) {
-      return null; // Don't render the card if no price
-    }
-
-    return (
-      <Card className={className}>
-        <CardHeader>
-          <CardTitle className="text-2xl text-primary font-bold">
-            {priceDisplay}
-          </CardTitle>
-          {service.rating && (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1">
-                <Star className="h-4 w-4 fill-yellow-400 text-yellow-400" />
-                <span className="font-semibold">{service.rating}</span>
-              </div>
-              <span className="text-sm text-gray-500">
-                ({service.review_count || 0} შეფასება)
-              </span>
-            </div>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Button 
-            className="w-full" 
-            size="lg"
-            onClick={() => navigate(`/book?service=${service.id}`)}
-          >
-            დაჯავშვნა
-          </Button>
-          
-          <div className="grid grid-cols-3 gap-2 pt-2">
-            <div className="text-center">
-              <CheckCircle className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">დაცული</span>
-            </div>
-            <div className="text-center">
-              <CheckCircle className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">გარანტია</span>
-            </div>
-            <div className="text-center">
-              <Award className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">ხარისხი</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
-
-  // Rating Card Component - Show only rating when no price
-  const RatingCard = ({ className = "" }: { className?: string }) => {
-    if (!service.rating && !service.review_count) {
-      return null; // Don't show if no rating data
-    }
-
-    return (
-      <Card className={className}>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Star className="h-5 w-5 text-yellow-400" />
-            შეფასება
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {service.rating && (
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center gap-1">
-                <Star className="h-6 w-6 fill-yellow-400 text-yellow-400" />
-                <span className="text-2xl font-bold text-primary">{service.rating}</span>
-              </div>
-              <span className="text-gray-500">
-                ({service.review_count || 0} შეფასება)
-              </span>
-            </div>
-          )}
-          
-          <div className="grid grid-cols-3 gap-2">
-            <div className="text-center">
-              <CheckCircle className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">დაცული</span>
-            </div>
-            <div className="text-center">
-              <CheckCircle className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">გარანტია</span>
-            </div>
-            <div className="text-center">
-              <Award className="h-5 w-5 text-gray-600 mx-auto mb-1" />
-              <span className="text-xs text-gray-600">ხარისხი</span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  };
 
   // Generate FAQ data for schema
   const serviceFAQs =
@@ -779,7 +365,7 @@ const ServiceDetail = () => {
               answer: [
                 service.accepts_cash_payment ? 'ნაღდი' : null,
                 service.accepts_card_payment ? 'საბანკო ბარათი' : null
-              ].filter(Boolean).join(', ') || 'ნაღდი გადახდა'
+              ].filter(Boolean).join(', ') || 'გადახდის მეთოდი დააზუსტეთ ხელოსანთან'
             }
           ];
 
@@ -888,17 +474,16 @@ const ServiceDetail = () => {
             : [localizedCity, localizedDistrict].filter(Boolean).join(" · ") || t.locationNotSet;
         const paymentText =
           lang === "en"
-            ? [service.accepts_cash_payment && "Cash", service.accepts_card_payment && "Card"].filter(Boolean).join(", ") || "Cash"
+            ? [service.accepts_cash_payment && "Cash", service.accepts_card_payment && "Card"].filter(Boolean).join(", ") || "—"
             : lang === "ru"
-              ? [service.accepts_cash_payment && "Наличные", service.accepts_card_payment && "Карта"].filter(Boolean).join(", ") || "Наличные"
-              : [service.accepts_cash_payment && "ნაღდი", service.accepts_card_payment && "ბარათი"].filter(Boolean).join(", ") || "ნაღდი";
+              ? [service.accepts_cash_payment && "Наличные", service.accepts_card_payment && "Карта"].filter(Boolean).join(", ") || "—"
+              : [service.accepts_cash_payment && "ნაღდი", service.accepts_card_payment && "ბარათი"].filter(Boolean).join(", ") || "—";
         const allBrandsLabel = lang === "en" ? "All Brands" : lang === "ru" ? "Все марки" : "ყველა ბრენდი";
         const carText = service.car_brands && service.car_brands.length > 0
           ? (service.car_brands.length >= 15 ? allBrandsLabel : service.car_brands.join(", "))
           : allBrandsLabel;
         const hasProfile = isValidUUID(service.mechanic.id);
         const mechanicHref = `/mechanic/${createMechanicSlug(service.mechanic.display_id || 0, service.mechanic.first_name, service.mechanic.last_name)}`;
-        const doCall = () => { window.location.href = `tel:${service.mechanic.phone}`; };
 
         return (
         <div data-service-page-id={service.id} className="font-sans bg-ink-50 text-ink-900 antialiased pb-[88px] lg:pb-0">
@@ -965,7 +550,7 @@ const ServiceDetail = () => {
                 <div className="col-span-12 lg:col-span-8">
                   <div className="relative aspect-[16/10] rounded-2xl overflow-hidden border border-ink-200/60 bg-ink-100 shadow-card group">
                     {hasPhotos ? (
-                      <LazyImage priority src={getOptimizedImageUrl(photos[idx], 900, 560, 75)} alt={displayName} className="absolute inset-0 h-full w-full object-cover" />
+                      <LazyImage priority src={getOptimizedImageUrl(photos[idx], 900, 560, 75)} fallbackSrc={photos[idx]} alt={displayName} className="absolute inset-0 h-full w-full object-cover" />
                     ) : (
                       <div className="absolute inset-0 grid place-items-center text-ink-300"><Image className="h-14 w-14" /></div>
                     )}
@@ -984,7 +569,7 @@ const ServiceDetail = () => {
                       <div className="absolute left-3 right-3 bottom-3 flex gap-1.5">
                         {photos.slice(0, 6).map((g, i) => (
                           <button key={i} type="button" aria-label={`${lang === "en" ? "Photo" : lang === "ru" ? "Фото" : "ფოტო"} ${i + 1}`} onClick={() => setActiveImg(i)} className={`relative flex-1 h-12 rounded-lg overflow-hidden ring-2 transition ${i === idx ? "ring-accent-500" : "ring-white/70 hover:ring-white"}`}>
-                            <LazyImage deferUntilPaint src={getOptimizedImageUrl(g, 160, 120, 60, { cropToFit: true }) !== g ? getOptimizedImageUrl(g, 160, 120, 60, { cropToFit: true }) : undefined} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                            <LazyImage deferUntilPaint src={thumbnail(g)} alt="" className="absolute inset-0 h-full w-full object-cover" />
                             {i !== idx && <span className="absolute inset-0 bg-ink-950/35" />}
                           </button>
                         ))}
@@ -1108,6 +693,7 @@ const ServiceDetail = () => {
                       <button type="button" onClick={handleGetDirections} className="h-9 px-3.5 rounded-pill bg-brand-500 hover:bg-brand-600 text-white text-[12px] font-semibold inline-flex items-center gap-1.5">{lang === "en" ? "Directions" : lang === "ru" ? "Маршрут" : "მარშრუტი"}<ArrowRight className="h-3.5 w-3.5" /></button>
                     </div>
                     <NearViewport className="h-[300px] md:h-[380px]" fallback={<div className="h-full bg-muted" />}><Suspense fallback={<div className="h-full bg-muted" />}>
+                    <ErrorBoundary fallback={<CatalogueLoadError retry={() => window.location.reload()} />}>
                     <LocationMapPicker
                       latitude={service.latitude}
                       longitude={service.longitude}
@@ -1115,13 +701,13 @@ const ServiceDetail = () => {
                       interactive={false}
                       className="h-[300px] md:h-[380px] w-full"
                     />
-                    </Suspense></NearViewport>
+                    </ErrorBoundary></Suspense></NearViewport>
                   </div>
                 )}
 
                 {/* Reviews */}
                 <div ref={reviewsAnchor} className="scroll-mt-28">
-                <NearViewport fallback={<div className="h-48 bg-muted rounded-2xl" />}><Suspense fallback={<div className="h-48 bg-muted rounded-2xl" />}><ServiceReviews serviceId={service.id} onReviewAdded={handleReviewAdded} /></Suspense></NearViewport>
+                <NearViewport fallback={<div className="h-48 bg-muted rounded-2xl" />}><Suspense fallback={<div className="h-48 bg-muted rounded-2xl" />}><ErrorBoundary fallback={<CatalogueLoadError retry={() => window.location.reload()} />}><ServiceReviews serviceId={service.id} onReviewAdded={refresh} /></ErrorBoundary></Suspense></NearViewport>
                 </div>
 
                 {/* Visible FAQ matching FAQSchema JSON-LD */}
@@ -1177,15 +763,15 @@ const ServiceDetail = () => {
           <section className="bg-white border-t border-ink-200/60">
             <div className="max-w-[1280px] mx-auto px-4 lg:px-8 py-8 space-y-10">
               {service.mechanic?.id && (
-                <MechanicOtherServices mechanicId={service.mechanic.id} excludeServiceId={service.id} />
+                <ErrorBoundary fallback={null}><MechanicOtherServices mechanicId={service.mechanic.id} excludeServiceId={service.id} /></ErrorBoundary>
               )}
-              {brandsForService(service.car_brands).length > 0 && (
+              {brands.length > 0 && (
                 <div>
                   <h2 className="text-xl md:text-2xl font-bold mb-4">
                     {lang === "en" ? "Find Mechanics by Car Brand" : lang === "ru" ? "Найти мастера по марке авто" : "იპოვე ხელოსანი მარკის მიხედვით"}
                   </h2>
                   <div className="flex flex-wrap gap-2.5">
-                    {brandsForService(service.car_brands).map((b) => (
+                    {brands.map((b) => (
                       <Link
                         key={b.slug}
                         to={lPath(`/brand/${b.slug}`)}
@@ -1200,15 +786,15 @@ const ServiceDetail = () => {
                   </div>
                 </div>
               )}
-              {normalizeModels(service.vehicle_models).length > 0 && <section>
+              {vehicleModels.length > 0 && <section>
                 <h2 className="text-xl font-bold mb-3">{lang === "en" ? "Vehicle Models Serviced" : lang === "ru" ? "Обслуживаемые модели авто" : "ამ მომსახურების ავტომობილის მოდელები"}</h2>
-                <div className="flex flex-wrap gap-2">{normalizeModels(service.vehicle_models).map(m => {
+                <div className="flex flex-wrap gap-2">{vehicleModels.map(m => {
                   const brand = BRAND_PAGES.find(b => b.name === m.brand);
                   if (!brand) return null;
                   return <Link key={`${m.brand}:${m.slug}`} className="rounded-lg border px-3 py-2 text-primary" to={modelPath(brand.slug,m.slug,service.category ? createCategorySlug(service.category.name) : undefined)}>{lang === "ka" ? brand.nameKa : brand.name} {m.model}</Link>;
                 })}</div>
               </section>}
-              <RelatedBlogPosts limit={3} />
+              <ErrorBoundary fallback={null}><RelatedBlogPosts limit={3} /></ErrorBoundary>
             </div>
           </section>
 
@@ -1240,7 +826,7 @@ const ServiceDetail = () => {
           )}
 
           {/* ═════════ PHONE REVEAL ═════════ */}
-          {service.mechanic.phone && (
+          {phoneOpen && service.mechanic.phone && (
             <PhoneRevealDialog
               open={phoneOpen}
               onOpenChange={setPhoneOpen}

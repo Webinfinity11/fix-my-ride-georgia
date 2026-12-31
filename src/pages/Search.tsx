@@ -1,5 +1,5 @@
 import { useCatalogueState } from "@/hooks/useCatalogueState";
-import { useEffect, useCallback } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams, useNavigate } from "react-router-dom";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -11,6 +11,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ServiceCard from "@/components/services/ServiceCard";
 import ServiceCardSkeleton from "@/components/services/ServiceCardSkeleton";
 import ModernServiceFilters from "@/components/services/ModernServiceFilters";
+import { searchPattern } from "@/lib/serviceSearch";
 import { useServices } from "@/hooks/useServices";
 import { supabase } from "@/integrations/supabase/client";
 import { 
@@ -50,7 +51,10 @@ const Search = () => {
   const navigate = useNavigate();
   const { trackSearch } = useSearchTracking();
   const [searchQuery, setSearchQuery] = useCatalogueState(searchParams.get("q") || "", "searchQuery");
-  const [activeTab, setActiveTab] = useCatalogueState<"services" | "mechanics">("services", "activeTab");
+  const activeTab = searchParams.get("tab") === "mechanics" ? "mechanics" : "services";
+  const submitted = searchParams.get("q")?.trim() || "";
+  const [revision, retry] = useState(0);
+  const request = useRef<AbortController | null>(null);
   const [mechanics, setMechanics] = useCatalogueState<MechanicType[]>([], "mechanics");
   const [mechanicsLoading, setMechanicsLoading] = useCatalogueState(false, "mechanicsLoading");
   const [recentSearches, setRecentSearches] = useCatalogueState<string[]>([], "recentSearches");
@@ -80,72 +84,61 @@ const Search = () => {
 
   useEffect(() => {
     fetchInitialData();
-    loadRecentSearches();
-  }, []);
+    try {
+      const recent = JSON.parse(localStorage.getItem("recent_searches") || "[]");
+      if (Array.isArray(recent)) setRecentSearches(recent.filter(s => typeof s === "string").slice(-5));
+    } catch {
+      // Search remains usable with private storage or malformed history.
+    }
+  }, [fetchInitialData, setRecentSearches]);
 
   useEffect(() => {
-    const q = searchParams.get("q");
-    if (q && q !== searchQuery) {
-      setSearchQuery(q);
-      performSearch(q);
+    setSearchQuery(submitted);
+    if (!submitted) return;
+    if (activeTab === "services") {
+      void fetchServices({
+        searchTerm: submitted, selectedCategory, selectedCity, selectedDistrict,
+        selectedBrands, onSiteOnly, minRating,
+      });
+    } else {
+      void searchMechanics(submitted);
     }
-  }, [searchParams]);
+    return () => request.current?.abort();
+    // Filters are drafts until the user submits the form.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [submitted, activeTab, revision]);
 
   useEffect(() => {
     if (selectedCity === "თბილისი") {
       fetchDistricts(selectedCity);
     }
-  }, [selectedCity]);
+  }, [selectedCity, fetchDistricts]);
 
-  const loadRecentSearches = () => {
-    const recent = localStorage.getItem("recent_searches");
-    if (recent) {
-      setRecentSearches(JSON.parse(recent));
-    }
+  const changeSearch = (term: string, tab: string) => {
+    const params = new URLSearchParams(searchParams);
+    if (term) params.set("q", term);
+    else params.delete("q");
+    if (tab === "mechanics") params.set("tab", tab);
+    else params.delete("tab");
+    if (params.toString() !== searchParams.toString()) setSearchParams(params);
+    if (term === submitted && tab === activeTab) retry(n => n + 1);
   };
 
-  const saveRecentSearch = (query: string) => {
-    if (!query.trim()) return;
-    
-    const recent = [...recentSearches.filter(s => s !== query), query].slice(-5);
-    setRecentSearches(recent);
-    localStorage.setItem("recent_searches", JSON.stringify(recent));
+  const performSearch = (query = searchQuery) => {
+    const term = query.trim();
+    if (term) {
+      const recent = [...recentSearches.filter(s => s !== term), term].slice(-5);
+      setRecentSearches(recent);
+      try { localStorage.setItem("recent_searches", JSON.stringify(recent)); } catch { /* Optional history */ }
+      trackSearch(term);
+      logSearch(term, "search-page");
+    }
+    changeSearch(term, activeTab);
   };
-
-  const performSearch = useCallback(async (query?: string) => {
-    const searchTerm = query || searchQuery;
-    
-    if (searchTerm.trim()) {
-      saveRecentSearch(searchTerm.trim());
-      // Track search for sitemap generation
-      trackSearch(searchTerm.trim());
-      // Per-event analytics log
-      logSearch(searchTerm.trim(), "search-page");
-    }
-
-    if (activeTab === "services") {
-      const filters = {
-        searchTerm,
-        selectedCategory,
-        selectedCity,
-        selectedDistrict,
-        selectedBrands,
-        onSiteOnly,
-        minRating,
-      };
-      await fetchServices(filters);
-    } else {
-      await searchMechanics(searchTerm);
-    }
-
-    // Update URL
-    const params = new URLSearchParams();
-    if (searchTerm) params.set("q", searchTerm);
-    if (activeTab !== "services") params.set("tab", activeTab);
-    setSearchParams(params);
-  }, [searchQuery, activeTab, selectedCategory, selectedCity, selectedDistrict, selectedBrands, onSiteOnly, minRating]);
 
   const searchMechanics = async (query: string) => {
+    const controller = new AbortController();
+    request.current = controller;
     setMechanicsLoading(true);
     try {
       let mechanicsQuery = supabase
@@ -163,15 +156,15 @@ const Search = () => {
             review_count,
             experience_years,
             is_mobile
-          )
+          ), search_profile:mechanic_profiles()
         `);
 
-      if (query.trim()) {
-        mechanicsQuery = mechanicsQuery.or(`first_name.ilike.%${query}%,last_name.ilike.%${query}%,mechanic_profiles.specialization.ilike.%${query}%`);
-      }
-
-      const { data, error } = await mechanicsQuery.limit(20);
-
+      const pattern = searchPattern(query);
+      mechanicsQuery = mechanicsQuery
+        .or(`specialization.ilike.${pattern}`, { referencedTable: "search_profile" })
+        .or(`first_name.ilike.${pattern},last_name.ilike.${pattern},full_name.ilike.${pattern},search_profile.not.is.null`);
+      const { data, error } = await mechanicsQuery.limit(20).abortSignal(controller.signal);
+      if (controller.signal.aborted) return;
       if (error) throw error;
 
       const transformedMechanics: MechanicType[] = data?.map(mechanic => {
@@ -195,11 +188,13 @@ const Search = () => {
       }) || [];
 
       setMechanics(transformedMechanics);
-    } catch (error: any) {
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setMechanics([]);
       console.error("Error searching mechanics:", error);
       toast.error("ხელოსნების ძიებისას შეცდომა დაფიქსირდა");
     } finally {
-      setMechanicsLoading(false);
+      if (!controller.signal.aborted) setMechanicsLoading(false);
     }
   };
 
@@ -222,30 +217,14 @@ const Search = () => {
     setMinRating(null);
   };
 
-  // Clear only the text search and re-show results (other filters kept).
-  const handleClearSearch = async () => {
+  const handleClearSearch = () => {
     setSearchQuery("");
-    if (activeTab === "services") {
-      await fetchServices({
-        searchTerm: "",
-        selectedCategory,
-        selectedCity,
-        selectedDistrict,
-        selectedBrands,
-        onSiteOnly,
-        minRating,
-      });
-    } else {
-      await searchMechanics("");
-    }
-    const params = new URLSearchParams();
-    if (activeTab !== "services") params.set("tab", activeTab);
-    setSearchParams(params);
+    changeSearch("", activeTab);
   };
 
   const clearRecentSearches = () => {
     setRecentSearches([]);
-    localStorage.removeItem("recent_searches");
+    try { localStorage.removeItem("recent_searches"); } catch { /* Optional history */ }
   };
 
   const renderStars = (rating: number) => {
@@ -381,7 +360,7 @@ const Search = () => {
                 </div>
 
                 {/* Tabs */}
-                <Tabs value={activeTab} onValueChange={(value) => setActiveTab(value as "services" | "mechanics")} className="mb-8">
+                <Tabs value={activeTab} onValueChange={(value) => changeSearch(searchQuery.trim(), value)} className="mb-8">
                   <TabsList className="grid w-full max-w-md grid-cols-2 bg-white/80 backdrop-blur-sm">
                     <TabsTrigger value="services" className="flex items-center gap-2">
                       <Wrench className="h-4 w-4" />
@@ -415,7 +394,7 @@ const Search = () => {
                           setOnSiteOnly={setOnSiteOnly}
                           minRating={minRating}
                           setMinRating={setMinRating}
-                          onSearch={performSearch}
+                          onSearch={() => performSearch()}
                           onClearSearch={handleClearSearch}
                           onResetFilters={handleResetFilters}
                         />

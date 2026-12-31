@@ -90,3 +90,21 @@ test('catalogue hints stay local to the captured language and exclude deferred t
     }
   }
 });
+
+test('listing hints stay on the matching path and exclude optional widgets', () => {
+  const links = ['ServiceDetail', 'map-vendor', 'ServiceReviews', 'service-translations', 'LocalizedServiceGuides']
+    .map(name => `<link rel="modulepreload" href="/assets/${name}-abc.js">`).join('');
+  const route = '/service/100-example';
+  const page = '<head>' + shell + links + '</head>';
+  const html = cleanPrerenderResources(page, shell, route);
+  const code = html.match(/<script id="listing-modules">([\s\S]*?)<\/script>/)[1];
+  for (const pathname of [route, '/', '/service/200-example', '/en/service/100-example']) {
+    const hints = [];
+    vm.runInNewContext(code, {
+      location: {pathname},
+      document: {createElement: () => ({}), head: {appendChild: link => hints.push(link.href)}},
+    });
+    assert.deepEqual(hints, pathname === route ? ['/assets/ServiceDetail-abc.js'] : []);
+  }
+  assert.ok(!cleanPrerenderResources(page, shell, '/service/1-bad<>').includes('listing-modules'));
+});

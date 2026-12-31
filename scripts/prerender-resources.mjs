@@ -8,6 +8,7 @@ export function cleanPrerenderResources(html, pristineShell, route) {
   );
 
   const catalogue = /^\/(?:(?:en|ru)\/)?services$/.test(route);
+  const listing = /^\/(?:(?:en|ru)\/)?service\/\d+-[\w-]+$/.test(route);
   const chunks = new Set();
   const cleaned = html
     // Sonner reinjects its toast CSS when its runtime module executes. There
@@ -20,15 +21,17 @@ export function cleanPrerenderResources(html, pristineShell, route) {
       if (!/\brel="(?:stylesheet|modulepreload)"/i.test(tag)) return tag;
       const href = tag.match(/\bhref="([^"]+)"/i)?.[1];
       if (shellResources.has(href)) return tag;
-      if ((route === '/' || catalogue) && /rel="modulepreload"/i.test(tag) && /^\/assets\/[\w.-]+\.js$/.test(href)) {
+      if ((route === '/' || catalogue || listing) && /rel="modulepreload"/i.test(tag) && /^\/assets\/[\w.-]+\.js$/.test(href)) {
         // Translations are a large secondary download, after the first page of cards.
-        if (!catalogue || !href.startsWith('/assets/service-translations-')) chunks.add(href);
+        if ((catalogue || listing) && href.startsWith('/assets/service-translations-')) return '';
+        if (listing && /^\/assets\/(prerender-service|server|ServiceReviews|LocationMapPicker|map-vendor|leaflet|LocalizedServiceGuides|MobileDrawerMenu)-/.test(href)) return '';
+        chunks.add(href);
       }
       return '';
     });
   if (!chunks.size) return cleaned;
   // Do not let a fallback document compete with a different route's imports.
-  const preload = `<script id="${catalogue ? 'catalogue' : 'home'}-modules">if(location.pathname===${JSON.stringify(route)}){
+  const preload = `<script id="${listing ? 'listing' : catalogue ? 'catalogue' : 'home'}-modules">if(location.pathname===${JSON.stringify(route)}){
     ${JSON.stringify([...chunks])}.forEach(function(href){
       var link=document.createElement('link');
       link.rel='modulepreload';link.crossOrigin='';link.href=href;

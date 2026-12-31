@@ -3,8 +3,8 @@ import { rotateServiceIds, serviceRotationSeed, sessionServiceIds } from "@/util
 import { normalizeModels, type ServiceModel } from '@/utils/serviceModels';
 import { getPublicServiceCategories, getPublicServiceCities } from "@/lib/serviceMetadata";
 
-import { useState, useEffect, useRef } from "react";
-import { phoneDigits, phonePattern } from "@/lib/phoneSearch";
+import { useState, useEffect, useRef, useCallback } from "react";
+import { applyServiceSearch, rankSearch, searchColumns, searchRelation, serviceSearch, type ServiceSearch } from "@/lib/serviceSearch";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -65,7 +65,7 @@ export type ServiceSortOption =
 export type ServiceFilters = {
   searchTerm: string;
   // Freeze text matches across the inventory request, pagination and retries.
-  searchCategoryIds?: number[];
+  search?: ServiceSearch;
   selectedCategory: number | "all";
   selectedCity: string | null;
   selectedDistrict: string | null;
@@ -183,11 +183,11 @@ const SORT_MAP: Record<ServiceSortOption, [string, boolean]> = {
   popular: ["review_count", false],
 };
 
-type ListingOptions = { inlineError?: boolean; fallbackCategories?: readonly ServiceCategory[] };
+type ListingOptions = { inlineError?: boolean };
 
 export const useServices = (
   initial?: { services: ServiceType[]; totalCount: number; hasMore: boolean } | null,
-  { inlineError = false, fallbackCategories = [] }: ListingOptions = {},
+  { inlineError = false }: ListingOptions = {},
 ) => {
   const resume = useCatalogueResume();
   const [services, setServices] = useCatalogueState<ServiceType[]>(initial?.services ?? [], "services");
@@ -210,7 +210,7 @@ export const useServices = (
     activeRequest.current?.abort();
   }, []);
 
-  const fetchInitialData = async () => {
+  const fetchInitialData = useCallback(async () => {
     console.log("🔄 Fetching initial data...");
     try {
       // Filter metadata is independent: neither query waits for the other.
@@ -232,9 +232,9 @@ export const useServices = (
       console.error("❌ Error fetching initial data:", error);
       toast.error("მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
     }
-  };
+  }, [setCategories, setCities]);
 
-  const fetchDistricts = async (city: string) => {
+  const fetchDistricts = useCallback(async (city: string) => {
     console.log("🏘️ Fetching districts for city:", city);
     try {
       const { data, error } = await supabase
@@ -257,7 +257,7 @@ export const useServices = (
     } catch (error) {
       console.error("❌ Error fetching districts:", error);
     }
-  };
+  }, [setDistricts]);
 
   // Rotation reads matching IDs/provider IDs first, then only one page of full cards.
   // Explicit user sorts keep server-side pagination.
@@ -270,13 +270,8 @@ export const useServices = (
     page = 0,
     options?: { all?: boolean; withCoordinates?: boolean; background?: boolean; retry?: boolean },
   ) => {
-    const term = filters.searchTerm?.trim().replace(/\s+/g, " ") ?? "";
-    if (term && !filters.searchCategoryIds) {
-      const source = categories.length ? categories : fallbackCategories;
-      const searchCategoryIds = source.filter(category => category.name.toLowerCase().includes(term.toLowerCase()))
-        .map(category => category.id).sort((a, b) => a - b);
-      filters = { ...filters, searchCategoryIds };
-    }
+    const search = filters.search ?? serviceSearch(filters.searchTerm || "", categories);
+    if (search.text) filters = { ...filters, search };
     if (page === 0 && resume.current && !loadFailed && JSON.stringify(submitted) === JSON.stringify(filters)) { resume.current = false; return; }
     resume.current = false;
 
@@ -296,13 +291,7 @@ export const useServices = (
       const [sortCol, sortAsc] = SORT_MAP[filters.sortBy ?? "rotation"];
       const from = page * PAGE_SIZE;
       const fetchAll = options?.all === true;
-      const phone = phoneDigits(term);
-      const listingNumber = phone ? undefined : term.match(/^(?:[#№]\s*)?(\d+)$/)?.[1];
-      const listingId = listingNumber ? Number(listingNumber) : undefined;
-      const hasListingNumber = listingId !== undefined && listingId > 0 && listingId <= 2147483647;
-      const listingLink = term.match(/^(?:https?:\/\/)?(?:www\.)?fixup\.ge\/service\/([\w-]+)\/?(?:[?#].*)?$/i)?.[1];
-      const searchProfile = term && !listingNumber && !listingLink ? ",search_mechanic:profiles!fk_mechanic_services_profiles()" : "";
-
+      const searchProfile = searchRelation(search);
       // Build the filtered/paginated query. `useRank` orders by the vip_rank
       // generated column (active super_vip → active vip → everyone else, each by
       // the chosen sort). If that column doesn't exist yet (migration not
@@ -312,7 +301,7 @@ export const useServices = (
         let q = supabase
           .from("mechanic_services")
           .select(
-            (inventoryOffset !== undefined ? "id,mechanic_id,is_vip_active,vip_status,vip_until" : SERVICE_FIELDS) + searchProfile,
+            (inventoryOffset !== undefined ? "id,mechanic_id,is_vip_active,vip_status,vip_until" + searchColumns(search) : SERVICE_FIELDS) + searchProfile,
             inventoryOffset !== undefined || ids ? {} : { count: "exact" },
           )
           .eq("is_active", true)
@@ -342,31 +331,7 @@ export const useServices = (
 
         if (filters.selectedModel) q = q.contains("vehicle_models", JSON.stringify([filters.selectedModel]));
 
-        if (listingNumber) {
-          q = q.eq("id", hasListingNumber ? listingId : 0);
-        } else if (listingLink) {
-          const linkedId = listingLink.match(/^(\d+)(?:-|$)/)?.[1];
-          const numericId = Number(linkedId);
-          q = linkedId && numericId > 0 && numericId <= 2147483647
-            ? q.or(`id.eq.${numericId},slug.eq.${listingLink}`)
-            : q.eq("slug", listingLink);
-        } else if (phone) {
-          // The owner's number, or the number written into the listing itself.
-          const pattern = JSON.stringify(phonePattern(phone));
-          q = q.or(`phone.match.${pattern}`, { referencedTable: "search_mechanic" });
-          q = q.or(["search_mechanic.not.is.null", `name.match.${pattern}`, `description.match.${pattern}`].join(","));
-        } else if (term) {
-          const pattern = JSON.stringify(`%${term.replace(/[\\%_*]/g, "\\$&")}%`);
-          const matchingCatIds = filters.searchCategoryIds ?? [];
-          const matches = ["name", "description", "city", "district", "address"]
-            .map((column) => `${column}.ilike.${pattern}`);
-          const mechanicMatches = ["first_name", "last_name", "full_name"]
-            .map((column) => `${column}.ilike.${pattern}`);
-          q = q.or(mechanicMatches.join(","), { referencedTable: "search_mechanic" });
-          matches.push("search_mechanic.not.is.null");
-          if (matchingCatIds.length) matches.push(`category_id.in.(${matchingCatIds.join(",")})`);
-          q = q.or(matches.join(","));
-        }
+        applyServiceSearch(q, search);
 
         if (inventoryOffset !== undefined) return q.order("id", { ascending: true }).range(inventoryOffset, inventoryOffset + 999);
         if (ids) return q.in("id", ids).order("id", { ascending: true }).range(0, Math.max(ids.length - 1, 0));
@@ -396,7 +361,7 @@ export const useServices = (
             inventory.push(...(data ?? []));
             if ((data?.length ?? 0) < 1000) break;
           }
-          return rotateServiceIds(inventory, serviceRotationSeed());
+          return rankSearch(rotateServiceIds(inventory, serviceRotationSeed()), inventory, search);
         });
         if (request !== serviceRequest.current) return;
       }

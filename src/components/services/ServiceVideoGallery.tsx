@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, X, Play } from "lucide-react";
@@ -12,6 +12,25 @@ interface ServiceVideoGalleryProps {
 const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) => {
   const [currentVideoIndex, setCurrentVideoIndex] = useState(0);
   const [isGalleryOpen, setIsGalleryOpen] = useState(false);
+
+  const gallery = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(false);
+  const count = videos?.length ?? 0;
+  useEffect(() => {
+    if (!gallery.current || !count) return;
+    if (!("IntersectionObserver" in window)) {
+      setNear(true);
+      return;
+    }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) {
+        setNear(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "400px" });
+    observer.observe(gallery.current);
+    return () => observer.disconnect();
+  }, [count]);
 
   if (!videos || videos.length === 0) {
     return null;
@@ -30,14 +49,14 @@ const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) 
   };
 
   return (
-    <div className="space-y-4">
+    <div ref={gallery} className="space-y-4">
       {/* Main Video */}
       <div className="relative group cursor-pointer" onClick={openGallery}>
         <div className="relative aspect-video bg-black rounded-lg overflow-hidden">
           <video
             src={videos[currentVideoIndex]}
             className="w-full h-full object-contain"
-            preload="metadata"
+            preload={near ? "metadata" : "none"}
             muted
             onError={(e) => {
               console.error('Video failed to load:', videos[currentVideoIndex]);
@@ -105,7 +124,7 @@ const ServiceVideoGallery = ({ videos, serviceName }: ServiceVideoGalleryProps) 
                       ? "border-primary shadow-md"
                       : "border-transparent hover:border-gray-300"
                   }`}
-                  preload="metadata"
+                  preload={near ? "metadata" : "none"}
                   muted
                   onError={(e) => {
                     console.error('Thumbnail video failed to load:', video);
