@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { fuelTier } from "@/lib/fuelTypes";
-import { Link } from "react-router-dom";
-import { Megaphone } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { Megaphone, Plus } from "lucide-react";
 import { useFuelImporters } from "@/hooks/useFuelImporters";
 import { useLanguage } from "@/i18n/useLanguage";
 import type { SiteLang } from "@/i18n/translations";
@@ -26,6 +26,7 @@ const LANG_OPTIONS: { code: SiteLang; label: string; title: string }[] = [
 ];
 
 const TopRibbon = () => {
+  const compact = /^\/(?:(?:en|ru)\/)?(?:fuel-importers\/?$|fuel-prices\/)/.test(useLocation().pathname);
   const { lang, t, lPath, switchLangPath } = useLanguage();
   const { data: importers = [] } = useFuelImporters({ english: true });
   // The prerender browser may have cached prices that a visitor lacks (or vice
@@ -48,10 +49,10 @@ const TopRibbon = () => {
 
   return (
     <div className="bg-ink-900 text-ink-100 text-[11.5px]">
-      <div className="max-w-[1280px] mx-auto px-4 lg:px-8 h-9 flex items-center gap-3 md:gap-4 overflow-x-auto scrollbar-hide">
+      <div className={`max-w-[1280px] mx-auto lg:px-8 h-9 flex items-center md:gap-4 overflow-x-auto scrollbar-hide ${compact ? "px-2 gap-2 sm:px-4 sm:gap-3" : "px-4 gap-3"}`}>
         <Link to="/vip" className="inline-flex items-center gap-1.5 font-semibold hover:text-white shrink-0">
           <Megaphone aria-hidden="true" className="h-3.5 w-3.5 text-accent-400" />
-          {t.advertise}
+          <span className={compact ? "sr-only min-[400px]:not-sr-only" : undefined}>{t.advertise}</span>
         </Link>
         <span className="h-3 w-px bg-white/15 shrink-0" />
         <Link to={lPath("/evakuatori")} className="inline-flex items-center gap-1 font-semibold text-amber-300 hover:text-white shrink-0">
@@ -104,7 +105,8 @@ const TopRibbon = () => {
             })}
           </nav>
           <Link to="/add-listing" className="lg:hidden hover:text-white font-semibold">
-            {t.addService}
+            {compact && <Plus className="h-5 w-5 min-[520px]:hidden" aria-hidden />}
+            <span className={compact ? "sr-only min-[520px]:not-sr-only" : undefined}>{t.addService}</span>
           </Link>
           <Link to="/login" className="hidden lg:block hover:text-white font-semibold">
             {t.signIn}

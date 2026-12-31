@@ -14,7 +14,7 @@ try {
     const page = await raw.evaluate(() => ({
       title: document.title, canonical: document.querySelector('link[rel="canonical"]')?.getAttribute('href'),
       h1: document.querySelector('h1')?.textContent?.trim(), rows: document.querySelectorAll('tbody tr').length,
-      times: document.querySelectorAll('time[datetime]').length,
+      times: document.querySelectorAll('tbody time[datetime]').length,
       guide: Boolean(document.querySelector('section[aria-label="მომსახურების არჩევა"]')),
       products: [...document.querySelectorAll('tbody tr')].map(row => row.cells[1]?.textContent),
     }));

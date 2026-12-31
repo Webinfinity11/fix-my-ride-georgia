@@ -23,9 +23,9 @@ try {
       closed: [...document.querySelectorAll('main details')].every(node => !node.open),
       rows: document.querySelectorAll('tbody tr').length,
     }));
-    assert.equal(state.bodyWidth, state.width, 'Horizontal scroll belongs to the heading/pills, not the whole page');
-    assert.ok(state.titleHeight <= 34, 'Mobile heading must occupy one line');
-    assert.ok(state.priceBottom < 500, 'Real price summary must appear on the first screen');
+    assert.equal(state.bodyWidth, state.width, 'No horizontal page overflow');
+    assert.ok(state.titleHeight <= 90, 'Long mobile headings wrap in at most three lines');
+    assert.ok(state.priceBottom < 600, 'Even the final grade is visible on the first screen');
     assert.ok(state.rowBottom < 776, 'A full company price row must clear the bottom navigation');
     assert.equal(state.closed, true);
     assert.ok(state.rows > 0, 'Collapsed price table remains in the document');

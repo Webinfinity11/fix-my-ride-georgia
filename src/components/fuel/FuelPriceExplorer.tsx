@@ -1,543 +1,325 @@
-import FuelCompanyLogo from "./FuelCompanyLogo";
-import HorizontalScroll from "./HorizontalScroll";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
-import { fuelLandingPath, fuelLandingPages } from "@/lib/fuelLandingPages";
-import { fuelTier } from "@/lib/fuelTypes";
-import { lazy, Suspense, startTransition, useMemo, useState } from "react";
-import { cn } from "@/lib/utils";
-import type { FuelImporter } from "@/hooks/useFuelImporters";
-const FuelPriceHistory = lazy(() => import("@/components/fuel/FuelPriceHistory"));
-import FuelCalculator from "@/components/fuel/FuelCalculator";
+import { Calculator, ChartNoAxesCombined, Check, ChevronRight, Fuel, Flame, Droplet } from "lucide-react";
 import { useLanguage } from "@/i18n/useLanguage";
 import { formatFuelProductLabel } from "@/i18n/solutionTranslations";
-import type { SiteLang } from "@/i18n/translations";
-import {
-  Fuel,
-  BarChart3,
-  Clock,
-  Calculator,
-  RefreshCw,
-  Sparkles,
-  ArrowDown,
-  ArrowUp,
-} from "lucide-react";
+import { fuelLandingPath, fuelLandingPages } from "@/lib/fuelLandingPages";
+import { networkMinimums, type FuelOffer } from "@/lib/fuelComparison";
+import type { FuelTier } from "@/lib/fuelTypes";
+import type { CompanyName } from "@/services/fuelPricesApi";
+import { cn } from "@/lib/utils";
+import FuelCalculator from "./FuelCalculator";
+import FuelCompanyLogo from "./FuelCompanyLogo";
 
-type TierKey = "super" | "premium" | "regular" | "diesel" | "gas" | "cng" | "lpg";
-
-const TIERS: {
-  key: TierKey;
-  label: Record<SiteLang, string>;
-  sub: Record<SiteLang, string>;
-}[] = [
-  { key: "super", label: { ka: "სუპერი", en: "Super", ru: "Супер" }, sub: { ka: "98–100 ოქტ.", en: "98–100 RON", ru: "АИ 98–100" } },
-  { key: "premium", label: { ka: "პრემიუმი", en: "Premium", ru: "Премиум" }, sub: { ka: "95–96 ოქტ.", en: "95–96 RON", ru: "АИ 95–96" } },
-  { key: "regular", label: { ka: "რეგულარი", en: "Regular", ru: "Регуляр" }, sub: { ka: "92–93 ოქტ.", en: "92–93 RON", ru: "АИ 92–93" } },
-  { key: "diesel", label: { ka: "დიზელი", en: "Diesel", ru: "Дизель" }, sub: { ka: "Euro 5", en: "Euro 5", ru: "Евро 5" } },
-  { key: "cng", label: { ka: "ბუნებრივი აირი", en: "Natural Gas", ru: "Природный газ" }, sub: { ka: "CNG", en: "CNG", ru: "Метан CNG" } },
-  { key: "lpg", label: { ka: "თხევადი გაზი", en: "Autogas", ru: "Сжиженный газ" }, sub: { ka: "LPG", en: "LPG", ru: "Пропан LPG" } },
-  { key: "gas", label: { ka: "ავტოგაზი", en: "Autogas", ru: "Автогаз" }, sub: { ka: "LPG / CNG", en: "LPG / CNG", ru: "LPG / CNG" } },
-];
-
-type SubTab = "compare" | "prices" | "history" | "calc";
-
-const SUB_TABS: { key: SubTab; label: Record<SiteLang, string>; Icon: typeof Fuel }[] = [
-  { key: "compare", label: { ka: "შედარება", en: "Compare", ru: "Сравнение" }, Icon: BarChart3 },
-  { key: "prices", label: { ka: "ფასები", en: "Ranking", ru: "Таблица цен" }, Icon: Fuel },
-  { key: "history", label: { ka: "ისტორია", en: "History", ru: "История" }, Icon: Clock },
-  { key: "calc", label: { ka: "კალკულატორი", en: "Calculator", ru: "Калькулятор" }, Icon: Calculator },
-];
-
-interface TierRow {
-  name: string;
-  price: number;
-  product: string;
-}
-
-function buildTierRows(importers: FuelImporter[], tier: TierKey, selfService = false, lang: SiteLang = "ka"): TierRow[] {
-  const rows: TierRow[] = [];
-  for (const imp of importers) {
-    const matches = (imp.fuelPrices ?? []).filter(
-      (f) =>
-        Number.isFinite(selfService ? f.selfServicePrice : f.price) &&
-        (selfService ? f.selfServicePrice! : f.price) > 0 &&
-        fuelTier(`${f.fuelType} ${f.fuelTypeEnglish ?? ""}`) === tier,
-    );
-    if (matches.length === 0) continue;
-    const value = (fuel: (typeof matches)[number]) => (selfService ? fuel.selfServicePrice! : fuel.price);
-    const cheapest = matches.reduce((a, b) => (value(b) < value(a) ? b : a));
-    rows.push({
-      name: imp.name,
-      price: value(cheapest),
-      product: formatFuelProductLabel(cheapest.fuelType, cheapest.fuelTypeEnglish, lang),
-    });
-  }
-  return rows.sort((a, b) => a.price - b.price);
-}
-
-const Money = ({ v, className }: { v: number; className?: string }) => (
-  <span className={cn("font-mono tabular-nums", className)}>{v.toFixed(2)}</span>
-);
+const FuelPriceHistory = lazy(() => import("./FuelPriceHistory"));
+const grades = [
+  {
+    key: "regular",
+    ka: "რეგულარი",
+    en: "Regular",
+    ru: "Регуляр",
+    icon: Fuel,
+    tone: "text-emerald-700 bg-emerald-50",
+  },
+  { key: "premium", ka: "პრემიუმი", en: "Premium", ru: "Премиум", icon: Fuel, tone: "text-blue-700 bg-blue-50" },
+  { key: "super", ka: "სუპერი", en: "Super", ru: "Супер", icon: Fuel, tone: "text-violet-700 bg-violet-50" },
+  { key: "diesel", ka: "დიზელი", en: "Diesel", ru: "Дизель", icon: Droplet, tone: "text-amber-700 bg-amber-50" },
+  {
+    key: "lpg",
+    ka: "თხევადი გაზი",
+    en: "Autogas",
+    ru: "Сжиженный газ",
+    icon: Flame,
+    tone: "text-orange-700 bg-orange-50",
+  },
+  {
+    key: "cng",
+    ka: "ბუნებრივი აირი",
+    en: "Natural gas",
+    ru: "Природный газ",
+    icon: Flame,
+    tone: "text-cyan-700 bg-cyan-50",
+  },
+] as const;
 
 interface Props {
-  importers: FuelImporter[];
-  isLoading?: boolean;
-  isRefetching?: boolean;
-  onRefresh?: () => void;
-  initialTier?: TierKey;
-  initialSelfService?: boolean;
-  landingSlug?: string;
+  offers: FuelOffer[];
+  isLoading: boolean;
+  initialTier?: FuelTier;
+  selfService?: boolean;
+  landingSlug: string;
 }
 
-const FuelPriceExplorer = ({
-  importers,
+export default function FuelPriceExplorer({
+  offers,
   isLoading,
-  isRefetching,
-  onRefresh,
-  initialTier = "super",
-  initialSelfService = false,
-  landingSlug = "",
-}: Props) => {
-  const { lang, t: ui, lPath } = useLanguage();
-  const tier = initialTier;
-  const selfService = initialSelfService;
-  const [subTab, setSubTab] = useState<SubTab>("compare");
-
-  const tierRowsAll = useMemo(() => {
-    const map = {} as Record<TierKey, TierRow[]>;
-    for (const item of TIERS) map[item.key] = buildTierRows(importers, item.key, selfService, lang);
-    return map;
-  }, [importers, selfService, lang]);
-
-  const availableTiers = TIERS.filter(
-    (item) =>
-      tierRowsAll[item.key].length > 0 &&
-      fuelLandingPages.some((page) => page.slug === `${selfService ? "self-service/" : ""}${item.key}`),
-  );
-  const exactTierPage = fuelLandingPages.find((page) => page.slug === landingSlug)?.tiers.length === 1;
-  const activeTier =
-    exactTierPage || availableTiers.some((item) => item.key === tier) ? tier : availableTiers[0]?.key ?? "super";
-  const rows = tierRowsAll[activeTier] ?? [];
-  const tierMeta = TIERS.find((item) => item.key === activeTier)!;
-
-  const cheapest = rows[0];
-  const mostExp = rows[rows.length - 1];
-  const avg = rows.length ? rows.reduce((a, r) => a + r.price, 0) / rows.length : 0;
-  const spread = cheapest && mostExp ? mostExp.price - cheapest.price : 0;
-
-  const showData = !isLoading && rows.length > 0;
-  const companiesCountLabel =
-    lang === "en" ? `${rows.length} networks` : lang === "ru" ? `${rows.length} сетей АЗС` : `${rows.length} კომპანია`;
-
+  initialTier = "regular",
+  selfService = false,
+  landingSlug,
+}: Props) {
+  const { lang, t, lPath } = useLanguage();
+  const tr = (ka: string, en: string, ru: string) => ({ ka, en, ru })[lang];
+  const [history, setHistory] = useState(false);
+  const gasFilter = selfService && (initialTier === "cng" || initialTier === "lpg");
+  const selectedType = gasFilter ? initialTier : landingSlug.replace(/^self-service\/?/, "");
+  // Gas can have a self-service quote without a dedicated indexable landing page.
+  const gradeUrl = (key: string, self: boolean) =>
+    self && (key === "lpg" || key === "cng")
+      ? "/fuel-prices/self-service?grade=" + key
+      : fuelLandingPath(key, self);
+  const available = grades
+    .filter(
+      (g) =>
+        !selfService ||
+        !["lpg", "cng"].includes(g.key) ||
+        g.key === initialTier ||
+        offers.some((o) => o.tier === g.key),
+    )
+    .map((grade) => ({ ...grade, rows: networkMinimums(offers, grade.key) }));
+  const exact = gasFilter || fuelLandingPages.find((p) => p.slug === landingSlug)?.tiers.length === 1;
+  const current =
+    available.find((g) => g.key === initialTier && (exact || g.rows.length)) ??
+    available.find((g) => g.rows.length) ??
+    available[0];
+  const rows = current.rows;
+  const best = rows[0];
+  const highest = rows[rows.length - 1];
+  const unit = current.key === "cng" ? tr("მ³", "m³", "м³") : tr("ლ", "L", "л");
+  const stats =
+    best && highest
+      ? ([
+          [tr("საშუალო", "Average", "Средняя"), rows.reduce((a, b) => a + b.price, 0) / rows.length],
+          [tr("მაქსიმუმი", "Highest", "Максимум"), highest.price],
+          [tr("სხვაობა", "Spread", "Разница"), highest.price - best.price],
+        ] as const)
+      : [];
   return (
-    <div className="space-y-3">
-      <div
-        className="grid grid-cols-2 gap-2"
-        aria-label={lang === "en" ? "Price tier" : lang === "ru" ? "Тип тарифа" : "ფასის ტიპი"}
-      >
-        {[false, true].map((value) => {
-          const className = cn(
-            "inline-flex items-center justify-center gap-1 min-w-0 whitespace-nowrap border rounded-lg px-1.5 sm:px-3 py-2 text-xs sm:text-base font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
-            selfService === value
-              ? "bg-primary text-primary-foreground border-primary shadow-sm"
-              : "bg-background text-muted-foreground hover:border-primary/40",
-          );
-          const label = value
-            ? lang === "en"
-              ? "Self-Service"
-              : lang === "ru"
-                ? "Самообслуживание"
-                : "თვითმომსახურება"
-            : lang === "en"
-              ? "Standard"
-              : lang === "ru"
-                ? "Стандарт"
-                : "სტანდარტული";
-          const selectedType = landingSlug.replace(/^self-service\/?/, "");
-          return (
+    <section aria-busy={isLoading}>
+      <div className="mb-3 flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-base font-bold md:text-lg">
+          {tr("ყველაზე დაბალი ფასები", "Lowest prices by fuel type", "Минимальные цены")}
+        </h2>
+        <nav
+          aria-label={tr("ფასის ტიპი", "Price tier", "Тип тарифа")}
+          className="grid grid-cols-2 rounded-xl border bg-muted/60 p-1"
+        >
+          {[false, true].map((value) => (
             <Link
               key={String(value)}
-              className={className}
+              to={lPath(gradeUrl(selectedType, value))}
               aria-current={selfService === value ? "page" : undefined}
-              to={lPath(fuelLandingPath(selectedType || undefined, value))}
+              className={cn(
+                "flex min-h-10 items-center justify-center rounded-lg px-1 text-center text-xs font-semibold transition-colors sm:px-4 sm:text-sm",
+                selfService === value
+                  ? "bg-primary text-primary-foreground"
+                  : "text-slate-600 dark:text-slate-300 hover:text-foreground",
+              )}
             >
-              {selfService === value && <span aria-hidden="true">✓</span>}
-              {label}
+              {value
+                ? tr("თვითმომსახურება", "Self-service", "Самообслуживание")
+                : tr("სტანდარტული", "Standard", "Стандарт")}
             </Link>
-          );
-        })}
-      </div>
-      {selfService && (
-        <p className="text-xs text-muted-foreground">
-          {lang === "en"
-            ? "Showing only explicitly reported self-service pump prices"
-            : lang === "ru"
-              ? "Показаны только официально опубликованные тарифы колонок самообслуживания"
-              : "მხოლოდ წყაროში მითითებული თვითმომსახურების ტარიფები"}
-        </p>
-      )}
-
-      {isLoading && (
-        <div className="h-[210px] md:h-[100px] rounded-xl bg-muted animate-pulse" role="status">
-          {ui.loading}
-        </div>
-      )}
-      {!isLoading && !rows.length && (
-        <p>
-          {lang === "en"
-            ? "No prices listed for this fuel grade."
-            : lang === "ru"
-              ? "По выбранному тарифу данные не указаны."
-              : "არჩეულ ტარიფზე ფასები არ არის მითითებული."}
-        </p>
-      )}
-      {showData && (
-        <HorizontalScroll
-          role="region"
-          aria-label={lang === "en" ? "Price summary" : lang === "ru" ? "Сводка цен" : "ფასების შეჯამება"}
-          className="flex gap-2 overflow-x-auto snap-x [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4 md:gap-3"
-        >
-          {[
-            {
-              l: lang === "en" ? "Cheapest" : lang === "ru" ? "Самая низкая" : "ყველაზე იაფი",
-              v: cheapest.price.toFixed(2),
-              s: cheapest.name,
-              tone: "accent",
-              unit: true,
-            },
-            {
-              l: lang === "en" ? "Average" : lang === "ru" ? "Средняя цена" : "საშუალო",
-              v: avg.toFixed(2),
-              s: companiesCountLabel,
-              tone: "ink",
-              unit: true,
-            },
-            {
-              l: lang === "en" ? "Highest" : lang === "ru" ? "Максимальная" : "ყველაზე ძვირი",
-              v: mostExp.price.toFixed(2),
-              s: mostExp.name,
-              tone: "ink",
-              unit: true,
-            },
-            {
-              l: lang === "en" ? "Spread" : lang === "ru" ? "Разница" : "სხვაობა",
-              v: spread.toFixed(2),
-              s:
-                lang === "en"
-                  ? "Lowest vs highest"
-                  : lang === "ru"
-                    ? "Между мин. и макс."
-                    : "იაფსა და ძვირს შორის",
-              tone: "brand",
-              unit: true,
-            },
-          ].map((k, i) => (
-            <div key={i} className="min-w-[145px] md:min-w-0 snap-start rounded-xl bg-card border border-border/60 p-3">
-              <div className="text-[9.5px] uppercase tracking-[0.16em] font-bold text-muted-foreground mb-1.5">{k.l}</div>
-              <div className="flex items-baseline gap-1.5">
-                <span
-                  className={cn(
-                    "text-[24px] md:text-[26px] font-bold tracking-tight font-mono tabular-nums leading-none",
-                    k.tone === "accent" ? "text-orange-600" : k.tone === "brand" ? "text-primary" : "text-foreground",
-                  )}
-                >
-                  {k.v}
-                </span>
-                {k.unit && <span className="text-[13px] text-muted-foreground">₾</span>}
-              </div>
-              <div className="mt-1 text-[10.5px] text-muted-foreground truncate">{k.s}</div>
-            </div>
           ))}
-        </HorizontalScroll>
-      )}
-
-      {/* ── Tier pills + sub-tabs ── */}
-      <div className="rounded-2xl bg-card border border-border/60 p-2.5 flex flex-col gap-2.5 sticky top-2 z-20">
-        <HorizontalScroll
-          role="navigation"
-          aria-label={lang === "en" ? "Fuel grade" : lang === "ru" ? "Вид топлива" : "საწვავის ტიპი"}
-          className="flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        </nav>
+      </div>
+      <div role="region" aria-label={tr("ფასების შეჯამება", "Price summary", "Сводка цен")}>
+        <nav
+          aria-label={tr("საწვავის ტიპი", "Fuel grade", "Вид топлива")}
+          className={cn(
+            "grid gap-2 md:gap-3",
+            available.length === 4
+              ? "grid-cols-2 sm:grid-cols-4"
+              : available.length === 5
+                ? "grid-cols-6 lg:grid-cols-5"
+                : "grid-cols-3 lg:grid-cols-6",
+          )}
         >
-          {availableTiers.map((item) => {
-            const active = item.key === activeTier;
+          {available.map((grade, i) => {
+            const offer = grade.rows[0];
+            const active = current.key === grade.key;
+            const gas = grade.key === "cng" || grade.key === "lpg";
+            const ties = grade.rows.filter((r) => r.price === offer?.price).length - 1;
             return (
               <Link
-                key={item.key}
-                to={lPath(fuelLandingPath(item.key, selfService))}
-                aria-current={landingSlug === `${selfService ? "self-service/" : ""}${item.key}` ? "page" : undefined}
+                key={grade.key}
+                to={lPath(gradeUrl(grade.key, selfService))}
+                aria-current={active ? (exact ? "page" : "true") : undefined}
                 className={cn(
-                  "shrink-0 h-11 px-3.5 rounded-xl text-left transition border",
-                  active
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-muted/50 text-foreground border-transparent hover:bg-muted",
+                  "relative flex min-w-0 flex-col gap-1 rounded-xl border bg-card px-1 py-2.5 text-center transition-colors sm:gap-2 sm:rounded-2xl sm:p-4 sm:text-left",
+                  available.length === 5 && (i < 3 ? "col-span-2 lg:col-span-1" : "col-span-3 lg:col-span-1"),
+                  active ? "border-primary bg-primary/[.055] ring-1 ring-primary" : "hover:border-primary/60",
                 )}
               >
-                <div className="text-[13px] font-bold leading-tight whitespace-nowrap">{item.label[lang]}</div>
-                <div
+                <span className="flex items-center justify-center gap-1 sm:gap-2 text-[11px] font-semibold min-[380px]:text-xs sm:justify-start sm:text-sm">
+                  <span className={cn("hidden rounded-lg min-[380px]:block sm:p-1.5", grade.tone)}>
+                    <grade.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden />
+                  </span>
+                  <span className={gas ? "sr-only" : ""}>{grade[lang]}</span>
+                  {gas && grade.key.toUpperCase()}
+                </span>
+                <span
                   className={cn(
-                    "text-[10px] font-medium",
-                    active ? "text-primary-foreground/70" : "text-muted-foreground",
+                    "text-xl font-bold tabular-nums sm:text-2xl xl:text-[28px]",
+                    active && "text-primary",
                   )}
                 >
-                  {item.sub[lang]}
-                </div>
+                  {offer ? (
+                    <>
+                      {offer.price.toFixed(2)} <span className="text-sm font-medium">₾</span>
+                    </>
+                  ) : isLoading ? (
+                    "…"
+                  ) : (
+                    "—"
+                  )}
+                </span>
+                <span className="flex min-h-5 items-center justify-center gap-1 text-[11px] text-slate-600 dark:text-slate-300 sm:justify-start sm:text-xs">
+                  {offer && (
+                    <>
+                      <FuelCompanyLogo name={offer.name} className="h-4 w-4 sm:h-5 sm:w-5" />
+                      {offer.name}
+                      {ties > 0 && " +" + ties}
+                    </>
+                  )}
+                </span>
+                {active && (
+                  <Check aria-hidden className="absolute right-2 top-2 hidden h-4 w-4 text-primary sm:block" />
+                )}
               </Link>
             );
           })}
-        </HorizontalScroll>
-
-        <div className="h-px bg-border/60" />
-
-        <HorizontalScroll
-          aria-label={lang === "en" ? "Price views" : lang === "ru" ? "Режимы просмотра" : "ფასების ხედები"}
-          className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-        >
-          {SUB_TABS.map((tabItem) => {
-            const active = subTab === tabItem.key;
-            return (
-              <button
-                key={tabItem.key}
-                type="button"
-                onClick={() => startTransition(() => setSubTab(tabItem.key))}
-                className={cn(
-                  "shrink-0 h-8 px-3 rounded-full text-[12px] font-semibold whitespace-nowrap inline-flex items-center gap-1.5 transition",
-                  active
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/70",
-                )}
-              >
-                <tabItem.Icon className="h-3.5 w-3.5" />
-                {tabItem.label[lang]}
-              </button>
-            );
-          })}
-          {onRefresh && (
-            <button
-              type="button"
-              onClick={onRefresh}
-              disabled={isRefetching}
-              className="ml-auto shrink-0 h-8 px-3 rounded-full text-[12px] font-semibold inline-flex items-center gap-1.5 border border-border hover:border-foreground text-foreground transition disabled:opacity-60"
-            >
-              <RefreshCw className={cn("h-3.5 w-3.5", isRefetching && "animate-spin")} />
-              <span className="hidden sm:inline">
-                {lang === "en" ? "Refresh" : lang === "ru" ? "Обновить" : "განახლება"}
-              </span>
-            </button>
-          )}
-        </HorizontalScroll>
+        </nav>
       </div>
-
-      {isLoading && (
-        <div className="rounded-2xl bg-card border border-border/60 p-12 text-center text-muted-foreground">
-          {ui.loading}
+      {isLoading ? (
+        <div className="mt-4 min-h-96 animate-pulse rounded-2xl bg-muted p-5" role="status">
+          {t.loading}
         </div>
-      )}
-      {!isLoading && rows.length === 0 && subTab !== "history" && subTab !== "calc" && (
-        <div className="rounded-2xl bg-card border border-border/60 p-12 text-center">
-          <Fuel className="w-12 h-12 mx-auto text-muted-foreground mb-3" />
-          <p className="text-muted-foreground">
-            {lang === "en"
-              ? "No prices available for this grade yet"
-              : lang === "ru"
-                ? "По этому классу топлива цен пока нет"
-                : "ამ კლასზე ფასები ჯერ არ არის"}
-          </p>
-        </div>
-      )}
-
-      {/* ── COMPARE (default) ── */}
-      {showData && subTab === "compare" && (
-        <div className="rounded-2xl bg-card border border-border/60 p-5 md:p-6">
-          <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-muted-foreground">
-            {lang === "en" ? "Brand Comparison" : lang === "ru" ? "Сравнение сетей АЗС" : "ბრენდების შედარება"}
-          </div>
-          <h2 className="mt-1 text-[19px] md:text-[20px] font-bold tracking-tight text-foreground mb-5">
-            {tierMeta.label[lang]} · {companiesCountLabel}
-          </h2>
-
-          <div
-            className="space-y-2"
-            aria-label={
-              lang === "en"
-                ? "Company price comparison"
-                : lang === "ru"
-                  ? "Сравнение цен компаний"
-                  : "კომპანიების ფასების შედარება"
-            }
-          >
-            {rows.map((r, i) => {
-              const pct = spread > 0 ? ((r.price - cheapest.price) / spread) * 100 : 0;
-              const isCheapest = i === 0;
-              return (
+      ) : !best ? (
+        <p role="status" className="my-5 rounded-xl border bg-card p-5">
+          {tr(
+            "ამ ტარიფზე ფასი ჯერ არ გვაქვს. სცადეთ განახლება ან აირჩიეთ სხვა საწვავი.",
+            "No prices for this tariff. Refresh or select another grade.",
+            "Цен по этому тарифу пока нет. Обновите или выберите другое топливо.",
+          )}
+        </p>
+      ) : (
+        <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0 self-start overflow-hidden rounded-2xl border bg-card">
+            <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-5">
+              <div>
+                <h2 className="text-base font-bold sm:text-lg">
+                  {current[lang]}
+                  {(current.key === "cng" || current.key === "lpg") && " · " + current.key.toUpperCase()}
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {rows.length} {tr("კომპანია", "networks", "сетей АЗС")} · ₾/{unit}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border px-2 text-xs font-semibold text-primary hover:bg-muted sm:px-3 sm:text-sm"
+                  aria-pressed={history}
+                  onClick={() => setHistory(!history)}
+                >
+                  <ChartNoAxesCombined aria-hidden className="h-4 w-4" />
+                  {history ? tr("შედარება", "Compare", "Сравнение") : tr("ისტორია", "History", "История")}
+                </button>
+                <a
+                  className="grid h-10 w-10 place-items-center rounded-lg border text-primary lg:hidden"
+                  href="#fuel-calculator"
+                  aria-label={tr("კალკულატორი", "Calculator", "Калькулятор")}
+                >
+                  <Calculator aria-hidden className="h-4 w-4" />
+                </a>
+              </div>
+            </div>
+            {history ? (
+              <Suspense
+                fallback={
+                  <div role="status" className="min-h-80 p-4">
+                    {t.loading}
+                  </div>
+                }
+              >
+                <FuelPriceHistory
+                  selfService={selfService}
+                  initialCompany={best.name.toLowerCase() as CompanyName}
+                  initialProduct={best.product.fuelType}
+                />
+              </Suspense>
+            ) : (
+              <>
                 <div
-                  key={r.name}
-                  className={cn(
-                    "grid grid-cols-12 items-center gap-2.5 md:gap-3 rounded-xl border px-3 py-2",
-                    isCheapest
-                      ? "border-orange-200 bg-orange-50/60 dark:border-orange-800 dark:bg-orange-950/25"
-                      : "border-border/60",
+                  role="list"
+                  aria-label={tr(
+                    "კომპანიების ფასების შედარება",
+                    "Network price comparison",
+                    "Сравнение цен сетей",
                   )}
                 >
-                  <div className="col-span-8 md:col-span-3 flex items-center gap-2 min-w-0">
-                    <FuelCompanyLogo name={r.name} className="h-8 w-8" />
-                    <div className="min-w-0">
-                      <span className="text-[13px] font-bold text-foreground">{r.name}</span>
-                      <div className="text-[10px] text-muted-foreground truncate" title={r.product}>
-                        {r.product}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="hidden md:block md:col-span-7 relative h-8 rounded-lg bg-muted overflow-hidden">
-                    <div
-                      className={cn(
-                        "absolute inset-y-0 left-0 rounded-lg transition-all",
-                        isCheapest ? "bg-orange-500" : "bg-primary",
-                      )}
-                      style={{ width: `${Math.max(pct, 6)}%` }}
-                    />
-                  </div>
-                  <div className="col-span-4 md:col-span-2 text-right">
-                    <Money
-                      v={r.price}
-                      className={cn("text-[14px] font-bold", isCheapest ? "text-orange-600" : "text-foreground")}
-                    />
-                    <span className="text-[11px] text-muted-foreground ml-1">₾</span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* ── PRICES table ── */}
-      {showData && subTab === "prices" && (
-        <div className="rounded-2xl bg-card border border-border/60 overflow-hidden">
-          <div className="px-5 md:px-6 pt-5 pb-3 border-b border-border/60 flex items-end justify-between gap-3 flex-wrap">
-            <div>
-              <div className="text-[10px] uppercase tracking-[0.16em] font-bold text-muted-foreground">
-                {lang === "en"
-                  ? "Sorted Lowest to Highest"
-                  : lang === "ru"
-                    ? "По возрастанию цены"
-                    : "დალაგებული ფასის მიხედვით"}
-              </div>
-              <h2 className="mt-1 text-[18px] md:text-[20px] font-bold tracking-tight text-foreground">
-                {tierMeta.label[lang]} · {companiesCountLabel}
-              </h2>
-            </div>
-            <div className="text-[11.5px] text-muted-foreground font-mono tabular-nums">
-              {lang === "en" ? "GEL/L" : "₾/ლ"}
-            </div>
-          </div>
-
-          <div className="hidden md:grid grid-cols-12 gap-3 px-6 py-2.5 bg-muted/40 border-b border-border/60 text-[10px] uppercase tracking-[0.14em] font-bold text-muted-foreground">
-            <div className="col-span-1">#</div>
-            <div className="col-span-5">{lang === "en" ? "Company" : lang === "ru" ? "Сеть АЗС" : "კომპანია"}</div>
-            <div className="col-span-3 text-right">{lang === "en" ? "Price" : lang === "ru" ? "Цена" : "ფასი"}</div>
-            <div className="col-span-3 text-right">
-              {lang === "en" ? "Vs Cheapest" : lang === "ru" ? "Разница" : "იაფზე მეტი"}
-            </div>
-          </div>
-
-          <ul className="divide-y divide-border/60">
-            {rows.map((r, i) => {
-              const isCheapest = i === 0;
-              const diff = r.price - cheapest.price;
-              return (
-                <li
-                  key={r.name}
-                  className={cn("px-5 md:px-6 py-3.5 transition", isCheapest ? "bg-orange-50/40" : "hover:bg-muted/30")}
-                >
-                  <div className="grid grid-cols-12 gap-3 items-center">
-                    <div className="col-span-2 md:col-span-1 flex items-center gap-2">
-                      <span
-                        className={cn(
-                          "font-mono tabular-nums text-[13px] font-bold w-6",
-                          isCheapest ? "text-orange-600" : "text-muted-foreground",
-                        )}
+                  {rows.map(({ name, product, price }) => {
+                    const lowest = price === best.price;
+                    return (
+                      <div
+                        role="listitem"
+                        key={name}
+                        className={cn("border-t", lowest && "bg-emerald-50/75 dark:bg-emerald-950/40")}
                       >
-                        {String(i + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                    <div className="col-span-6 md:col-span-5 flex items-center gap-3 min-w-0">
-                      <FuelCompanyLogo name={r.name} />
-                      <div className="min-w-0">
-                        <div className="text-[14px] font-bold text-foreground truncate flex items-center gap-1.5">
-                          {r.name}
-                          {isCheapest && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[9px] font-bold uppercase tracking-[0.12em]">
-                              <Sparkles className="h-2.5 w-2.5" />
-                              {lang === "en" ? "Lowest" : lang === "ru" ? "Выгодно" : "იაფი"}
+                        <Link
+                          to={lPath("/fuel-prices/company/" + name.toLowerCase())}
+                          className="flex items-center gap-2 px-3 py-2.5 hover:bg-primary/5 focus-visible:outline-offset-[-3px] sm:gap-4 sm:px-5"
+                        >
+                          <FuelCompanyLogo
+                            name={name}
+                            className="h-9 w-9 border border-border/50 p-0.5 sm:h-10 sm:w-10"
+                          />
+                          <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-bold">{name}</span>
+                            <span className="block text-xs text-muted-foreground">
+                              {formatFuelProductLabel(product.fuelType, product.fuelTypeEnglish, lang)}
                             </span>
-                          )}
-                        </div>
-                        <div className="text-[11px] text-muted-foreground truncate">{r.product}</div>
+                          </span>
+                          <span className="flex shrink-0 flex-col-reverse items-end sm:flex-row sm:items-center sm:gap-6">
+                            <span
+                              className={cn(
+                                "text-[11px] font-medium tabular-nums sm:text-xs",
+                                lowest ? "text-emerald-800 dark:text-emerald-300" : "text-muted-foreground",
+                              )}
+                            >
+                              {lowest
+                                ? tr("ყველაზე იაფი", "Lowest", "Минимум")
+                                : "+" + (price - best.price).toFixed(2) + " ₾"}
+                            </span>
+                            <span
+                              className={cn(
+                                "text-right text-lg font-bold tabular-nums sm:w-20",
+                                lowest && "text-emerald-800 dark:text-emerald-300",
+                              )}
+                            >
+                              {price.toFixed(2)} <span className="text-sm">₾</span>
+                            </span>
+                          </span>
+                          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        </Link>
                       </div>
+                    );
+                  })}
+                </div>
+                <dl className="grid grid-cols-3 divide-x border-t bg-muted/40 py-3 text-center">
+                  {stats.map(([label, price]) => (
+                    <div key={label}>
+                      <dt className="text-[11px] text-muted-foreground sm:text-xs">{label}</dt>
+                      <dd className="mt-1 text-sm font-bold tabular-nums">{price.toFixed(2)} ₾</dd>
                     </div>
-                    <div className="col-span-4 md:col-span-3 text-right flex items-baseline justify-end gap-1">
-                      <Money
-                        v={r.price}
-                        className={cn(
-                          "text-[20px] font-bold tracking-tight leading-none",
-                          isCheapest ? "text-orange-600" : "text-foreground",
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "text-[11.5px] font-semibold",
-                          isCheapest ? "text-orange-600" : "text-muted-foreground",
-                        )}
-                      >
-                        ₾
-                      </span>
-                    </div>
-                    <div className="hidden md:flex col-span-3 justify-end">
-                      <span
-                        className={cn(
-                          "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11.5px] font-bold font-mono tabular-nums",
-                          diff === 0 ? "bg-orange-100 text-orange-700" : "bg-red-50 text-red-700",
-                        )}
-                      >
-                        {diff === 0 ? (
-                          <>
-                            <ArrowDown className="h-2.5 w-2.5" />
-                            {lang === "en" ? "Best" : lang === "ru" ? "Лучшая" : "საუკეთესო"}
-                          </>
-                        ) : (
-                          <>
-                            <ArrowUp className="h-2.5 w-2.5" />+{diff.toFixed(2)}
-                          </>
-                        )}
-                      </span>
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                  ))}
+                </dl>
+              </>
+            )}
+          </div>
+          <FuelCalculator offers={offers} initial={best} />
         </div>
       )}
-
-      {subTab === "history" && (
-        <div className="rounded-2xl bg-card border border-border/60 p-1">
-          <Suspense
-            fallback={
-              <div className="min-h-[320px] animate-pulse bg-muted rounded-xl" role="status">
-                {ui.loading}
-              </div>
-            }
-          >
-            <FuelPriceHistory selfService={selfService} />
-          </Suspense>
-        </div>
-      )}
-      {subTab === "calc" && (
-        <div className="rounded-2xl bg-card border border-border/60 p-1">
-          <FuelCalculator />
-        </div>
-      )}
-    </div>
+    </section>
   );
-};
-
-export default FuelPriceExplorer;
+}

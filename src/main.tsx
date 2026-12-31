@@ -38,7 +38,7 @@ if (location.pathname === '/' && document.documentElement.dataset.ssg === '/' &&
     });
   }).catch(() => createRoot(root).render(<App />));
 } else if (document.documentElement.dataset.ssg === location.pathname.replace(/\/$/, '') &&
-  (location.pathname.replace(/\/$/, '') === '/fuel-importers' || location.pathname.startsWith('/fuel-prices/'))) {
+  /^\/(?:(?:en|ru)\/)?(?:fuel-importers\/?$|fuel-prices\/)/.test(location.pathname)) {
   import('./pages/FuelImporters').then(({ default: FuelPage }) => createRoot(root).render(<App initialFuelComponent={FuelPage} />)).catch(() => createRoot(root).render(<App />));
 } else if (document.documentElement.dataset.ssg === location.pathname.replace(/\/$/, '') &&
   /^\/(?:(?:en|ru)\/)?map(?:\/|$)/.test(location.pathname)) {

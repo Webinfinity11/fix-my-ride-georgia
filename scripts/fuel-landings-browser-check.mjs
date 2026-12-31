@@ -18,14 +18,14 @@ try {
       h1: document.querySelector('h1')?.textContent.trim(),
       canonical: document.querySelector('link[rel="canonical"]')?.href,
       tariff: document.querySelector('[aria-label="ფასის ტიპი"] a[aria-current="page"]')?.textContent.replace("✓", "").trim(),
-      info: [...document.querySelectorAll("details")].some(node => !node.open && node.textContent.includes("როგორ შევადაროთ")),
+      info: [...document.querySelectorAll("main details")].every(node => !node.open) && [...document.querySelectorAll("main h2")].some(node => node.textContent.includes("როგორ შევადაროთ")),
       rows: [...document.querySelectorAll('tbody tr')].map(row => ({ product: row.cells[1].textContent, self: row.cells[3].textContent })),
     }));
     assert.equal(document.canonical, `https://fixup.ge${path}`);
     assert.equal(document.h1, `${landing.name} საქართველოში`);
     assert.ok(!headings.has(document.h1), 'Each landing must have its own heading');
     headings.add(document.h1);
-    assert.ok(document.info, "Each landing has collapsed topic information in its static document");
+    assert.ok(document.info, "Each landing has a visible guide in its static document");
     assert.ok(document.rows.length > 0, `${path} must not be an empty indexed page`);
     assert.equal(document.tariff, landing.selfService ? 'თვითმომსახურება' : 'სტანდარტული');
     if (landing.selfService) assert.ok(document.rows.every(row => Number(row.self) > 0));

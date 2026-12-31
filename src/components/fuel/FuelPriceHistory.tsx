@@ -12,15 +12,17 @@ import { formatFuelProductLabel } from "@/i18n/solutionTranslations";
 const FuelPriceHistory = ({
   selfService = false,
   initialCompany = "wissol",
+  initialProduct = "",
   companyOnly = false,
 }: {
   selfService?: boolean;
   initialCompany?: CompanyName;
+  initialProduct?: string;
   companyOnly?: boolean;
 }) => {
   const { lang } = useLanguage();
   const [selectedCompany, setSelectedCompany] = useState<CompanyName>(initialCompany);
-  const [selectedFuelType, setSelectedFuelType] = useState<string>("");
+  const [product, setSelectedFuelType] = useState(initialProduct);
   const [dateRange, setDateRange] = useState<number>(
     () =>
       getDateRangeOptions(initialCompany).find((option) => option.value === 30)?.value ??
@@ -32,23 +34,16 @@ const FuelPriceHistory = ({
   const companiesWithHistory = useMemo(() => {
     return importers.filter(
       (importer) =>
-        supportsHistoricalData(importer.name) && (!companyOnly || importer.name.toLowerCase() === initialCompany),
+        supportsHistoricalData(importer.name) && (!selfService || importer.fuelPrices?.some(f => (f.selfServicePrice ?? 0) > 0)) && (!companyOnly || importer.name.toLowerCase() === initialCompany),
     );
-  }, [importers, companyOnly, initialCompany]);
+  }, [importers, companyOnly, initialCompany, selfService]);
 
   const selectedImporter = useMemo(() => {
     return importers.find((imp) => imp.name.toLowerCase() === selectedCompany);
   }, [importers, selectedCompany]);
 
-  const fuelTypes = useMemo(() => {
-    return selectedImporter?.fuelPrices || [];
-  }, [selectedImporter]);
-
-  useMemo(() => {
-    if (fuelTypes.length > 0 && !selectedFuelType) {
-      setSelectedFuelType(fuelTypes[0].fuelType);
-    }
-  }, [fuelTypes, selectedFuelType]);
+  const fuelTypes = (selectedImporter?.fuelPrices ?? []).filter(f => !selfService || (f.selfServicePrice ?? 0) > 0);
+  const selectedFuelType = fuelTypes.find(f => f.fuelType === product)?.fuelType ?? fuelTypes[0]?.fuelType ?? "";
 
   const { data: historyData, isLoading, error } = useFuelHistory(
     selectedCompany,
@@ -98,7 +93,7 @@ const FuelPriceHistory = ({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="flex flex-wrap items-center gap-2">
           <TrendingUp className="w-5 h-5 text-primary" />
           {lang === "en" ? "Price History" : lang === "ru" ? "История цен" : "ფასების ისტორია"}
           <span className="text-sm font-normal">

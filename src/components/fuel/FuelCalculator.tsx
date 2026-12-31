@@ -1,137 +1,114 @@
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Calculator, Fuel } from "lucide-react";
-import { useFuelImporters } from "@/hooks/useFuelImporters";
+import { Calculator, ArrowLeftRight } from "lucide-react";
 import { useLanguage } from "@/i18n/useLanguage";
 import { formatFuelProductLabel } from "@/i18n/solutionTranslations";
+import { fuelTotal, type FuelOffer } from "@/lib/fuelComparison";
+import { cn } from "@/lib/utils";
 
-const FuelCalculator = () => {
+export default function FuelCalculator({ offers, initial }: { offers: FuelOffer[]; initial: FuelOffer }) {
   const { lang } = useLanguage();
-  const { data: importers = [] } = useFuelImporters({ english: true });
-  const [amount, setAmount] = useState<string>("");
-  const [selectedImporter, setSelectedImporter] = useState<string>("");
-  const [selectedFuelType, setSelectedFuelType] = useState<string>("");
-
-  const importer = importers.find((imp) => String(imp.id) === selectedImporter);
-  const availableFuelTypes = importer?.fuelPrices || [];
-  const selectedFuel = availableFuelTypes.find((f) => f.fuelType === selectedFuelType);
-  const liters = amount && selectedFuel ? (parseFloat(amount) / selectedFuel.price).toFixed(2) : "0";
-
+  const tr = (ka: string, en: string, ru: string) => ({ ka, en, ru })[lang];
+  const [amount, setAmount] = useState("40");
+  const [byBudget, setByBudget] = useState(false);
+  const [selection, setSelection] = useState<{ name: string; product: string }>();
+  const selected =
+    offers.find((o) => o.name === selection?.name && o.product.fuelType === selection.product) ?? initial;
+  const products = offers.filter((o) => o.name === selected.name);
+  const unit = selected.tier === "cng" ? tr("მ³", "m³", "м³") : tr("ლ", "L", "л");
+  const total = fuelTotal(amount, selected.price, byBudget);
+  const field =
+    "mt-1.5 block h-11 w-full rounded-lg border bg-background px-3 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-primary";
+  const label = "block min-w-0 text-xs font-medium text-muted-foreground";
   return (
-    <Card className="p-6">
-      <div className="flex items-center gap-2 mb-6">
-        <Calculator className="w-5 h-5 text-primary" />
-        <h3 className="text-lg font-semibold">
-          {lang === "en" ? "Fuel Cost Calculator" : lang === "ru" ? "Калькулятор топлива" : "საწვავის კალკულატორი"}
-        </h3>
-      </div>
-
-      <div className="space-y-4">
-        <div className="space-y-2">
-          <Label htmlFor="importer">
-            {lang === "en" ? "Select Fuel Network" : lang === "ru" ? "Выберите сеть АЗС" : "აირჩიეთ კომპანია"}
-          </Label>
-          <Select value={selectedImporter} onValueChange={setSelectedImporter}>
-            <SelectTrigger id="importer">
-              <SelectValue
-                placeholder={
-                  lang === "en"
-                    ? "Choose company..."
-                    : lang === "ru"
-                      ? "Выберите компанию..."
-                      : "აირჩიეთ კომპანია..."
-                }
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {importers.map((imp) => (
-                <SelectItem key={imp.id} value={String(imp.id)}>
-                  {imp.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {selectedImporter && availableFuelTypes.length > 0 && (
-          <div className="space-y-2">
-            <Label htmlFor="fuel-type">
-              {lang === "en" ? "Fuel Grade" : lang === "ru" ? "Вид топлива" : "საწვავის ტიპი"}
-            </Label>
-            <Select value={selectedFuelType} onValueChange={setSelectedFuelType}>
-              <SelectTrigger id="fuel-type">
-                <SelectValue
-                  placeholder={
-                    lang === "en"
-                      ? "Choose fuel grade..."
-                      : lang === "ru"
-                        ? "Выберите вид топлива..."
-                        : "აირჩიეთ საწვავის ტიპი..."
-                  }
-                />
-              </SelectTrigger>
-              <SelectContent>
-                {availableFuelTypes.map((fuel) => (
-                  <SelectItem key={fuel.fuelType} value={fuel.fuelType}>
-                    {formatFuelProductLabel(fuel.fuelType, fuel.fuelTypeEnglish, lang)} - {fuel.price.toFixed(2)} ₾
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+    <section id="fuel-calculator" className="scroll-mt-32 self-start rounded-2xl border bg-card p-4 sm:p-5">
+      <h2 className="mb-4 flex items-center gap-2 text-base font-bold">
+        <Calculator aria-hidden className="h-5 w-5 text-primary" />
+        {tr("საწვავის კალკულატორი", "Fuel calculator", "Калькулятор топлива")}
+      </h2>
+      <div className="space-y-3">
+        <label className={label}>
+          {tr("კომპანია", "Network", "Сеть АЗС")}
+          <select
+            id="importer"
+            className={field}
+            value={selected.name}
+            onChange={(e) => {
+              const network = offers.filter((o) => o.name === e.target.value);
+              const offer = network.find((o) => o.tier === selected.tier) ?? network[0];
+              setSelection({ name: offer.name, product: offer.product.fuelType });
+            }}
+          >
+            {[...new Set(offers.map((o) => o.name))].map((name) => (
+              <option key={name}>{name}</option>
+            ))}
+          </select>
+        </label>
+        <label className={label}>
+          {tr("საწვავი", "Product", "Топливо")}
+          <select
+            id="fuel-type"
+            className={field}
+            value={selected.product.fuelType}
+            onChange={(e) => setSelection({ name: selected.name, product: e.target.value })}
+          >
+            {products.map(({ product, price }) => (
+              <option key={product.fuelType} value={product.fuelType}>
+                {formatFuelProductLabel(product.fuelType, product.fuelTypeEnglish, lang)} · {price.toFixed(2)} ₾
+              </option>
+            ))}
+          </select>
+        </label>
+        <div>
+          <div className="flex items-center justify-between gap-2">
+            <label className={label} htmlFor="amount">
+              {byBudget ? tr("თანხა", "Budget", "Бюджет") : tr("რაოდენობა", "Volume", "Объём")}
+            </label>
+            <button
+              type="button"
+              className="flex min-h-8 items-center gap-1 text-xs font-semibold text-primary"
+              onClick={() => setByBudget(!byBudget)}
+            >
+              <ArrowLeftRight aria-hidden className="h-3.5 w-3.5" />
+              {byBudget ? tr("რაოდენობით", "By volume", "По объёму") : tr("თანხით", "By budget", "По сумме")}
+            </button>
           </div>
-        )}
-
-        {selectedFuelType && (
-          <div className="space-y-2">
-            <Label htmlFor="amount">
-              {lang === "en" ? "Amount (GEL)" : lang === "ru" ? "Сумма (₾)" : "თანხა (₾)"}
-            </Label>
-            <Input
+          <div className="relative">
+            <input
               id="amount"
               type="number"
-              step="0.01"
-              placeholder={lang === "en" ? "e.g. 50" : lang === "ru" ? "напр.: 50" : "მაგ: 50"}
+              inputMode="decimal"
+              min="0.01"
+              step="any"
+              className={cn(field, "mt-0 pr-12 tabular-nums")}
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
+              aria-invalid={amount !== "" && !total}
             />
+            <span className="absolute right-3 top-3 text-sm text-muted-foreground">{byBudget ? "₾" : unit}</span>
           </div>
-        )}
-
-        {amount && selectedFuel && (
-          <div className="mt-6 p-4 bg-primary/10 rounded-lg">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Fuel className="w-5 h-5 text-primary" />
-                <span className="text-sm text-muted-foreground">
-                  {lang === "en" ? "You get:" : lang === "ru" ? "Вы получите:" : "მიიღებთ:"}
-                </span>
-              </div>
-              <div className="text-2xl font-bold text-primary">
-                {liters} {lang === "en" ? "L" : "ლ"}
-              </div>
-            </div>
-            <div className="mt-2 text-xs text-muted-foreground text-right">
-              {lang === "en" ? "Rate" : lang === "ru" ? "Цена" : "ფასი"}: {selectedFuel.price.toFixed(2)}{" "}
-              {lang === "en" ? "GEL/L" : "₾/ლ"}
-            </div>
-          </div>
-        )}
-
-        {!selectedImporter && (
-          <div className="text-center py-8 text-muted-foreground text-sm">
-            {lang === "en"
-              ? "Select a fuel network to start calculating"
-              : lang === "ru"
-                ? "Выберите сеть АЗС для расчёта литров"
-                : "აირჩიეთ კომპანია კალკულაციის დასაწყებად"}
-          </div>
-        )}
+        </div>
+        <div className="grid grid-cols-4 gap-2">
+          {(byBudget ? [20, 50, 100, 200] : [10, 20, 40, 50]).map((n) => (
+            <button
+              key={n}
+              type="button"
+              aria-pressed={Number(amount) === n}
+              onClick={() => setAmount(String(n))}
+              className="min-h-10 rounded-lg border text-sm font-medium hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary/5 aria-pressed:text-primary"
+            >
+              {n} {byBudget ? "₾" : unit}
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-1 rounded-xl bg-primary/5 px-4 py-3 text-primary">
+          <span className="text-sm font-semibold">
+            {byBudget ? tr("მიიღებთ", "Volume", "Объём") : tr("ჯამი", "Total", "Итого")}
+          </span>
+          <output htmlFor="amount importer fuel-type" className="break-all text-2xl font-bold tabular-nums">
+            {total ? total + " " + (byBudget ? unit : "₾") : "—"}
+          </output>
+        </div>
       </div>
-    </Card>
+    </section>
   );
-};
-
-export default FuelCalculator;
+}

@@ -30,16 +30,19 @@ try {
     throw new Error(`Missing button: ${label}`);
   }
   await click('განახლება');
-  await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 44);
-  assert.equal(await page.$$eval('tbody a',nodes=>nodes.filter(node=>node.href.startsWith('https://priceshub.ge/')).length),44);
+  const products = payload.companies.reduce((total, company) => total + company.fuelPrices.length, 0);
+  await page.waitForFunction(count => document.querySelectorAll('tbody tr').length === count, {}, products);
+  assert.equal(await page.$$eval('tbody a',nodes=>nodes.filter(node=>node.href.startsWith('https://priceshub.ge/')).length),products);
   await click('თვითმომსახურება');
   await page.waitForFunction(() => location.pathname === '/fuel-prices/self-service');
   assert.equal(await page.$$eval('tbody tr', nodes => nodes.length), payload.companies.reduce((count, company) => count + company.fuelPrices.filter(fuel => fuel.selfServicePrice > 0).length, 0));
   await click('სტანდარტული');
-  await click('ბუნებრივი აირი');
+  await page.click('main a[href="/fuel-prices/cng"]');
+  await page.waitForFunction(() => location.pathname === '/fuel-prices/cng');
   assert.ok(await page.$eval('body',node=>node.textContent.includes('CNG')));
-  await click('თხევადი გაზი');
+  await page.click('main a[href="/fuel-prices/lpg"]');
+  await page.waitForFunction(() => location.pathname === '/fuel-prices/lpg');
   assert.ok(await page.$eval('body',node=>node.textContent.includes('LPG')));
   assert.deepEqual(errors,[]);
-  console.log('PricesHub UI: 8 companies, 44 source-linked products, tariff URL navigation and separate CNG/LPG passed. Backend response was substituted locally; production was not changed.');
+  console.log('PricesHub UI: all source-linked products, tariff URL navigation and separate CNG/LPG passed. Backend response was substituted locally; production was not changed.');
 } finally { await browser.close(); }

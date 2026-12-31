@@ -533,7 +533,7 @@ async function main() {
         const payload = JSON.stringify(data).replace(/</g, '\\u003c');
         html = html.replace('</body>', `<script type="application/json" id="chargers-initial-data">${payload}</script></body>`);
       }
-      if (route === '/fuel-importers' || route.startsWith('/fuel-prices/')) {
+      if (/^\/(?:(?:en|ru)\/)?(?:fuel-importers|fuel-prices\/)/.test(route)) {
         const data = await page.evaluate(() => window.__fixupFuelSnapshotCapture ?? null);
         if (!data?.data?.some(company => company.fuelPrices?.length)) throw new Error('Fuel snapshot has no prices');
         const payload = JSON.stringify(data).replace(/</g, '\\u003c');
