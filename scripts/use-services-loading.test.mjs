@@ -322,3 +322,13 @@ test('relevance keeps paid tiers, prioritizes exact titles and retains rotation 
   assert.deepEqual(rankSearch([6,2,1,3,4,5], rows, serviceSearch('დიაგნოსტიკა')), [5,4,3,2,1,6]);
   assert.deepEqual(rankSearch([1,2], [{id:1,broad:'Ford'}, {id:2,broad:null}], serviceSearch('ბმვ')), [2,1]);
 });
+
+test('search embeds request only the public profile ID under column-level permissions', () => {
+  const { serviceSearch, searchRelation } = searchUtils;
+  for (const term of ['555123456', 'თბილისში დიაგნოსტიკა', 'Ford Fusion', 'BMW']) {
+    const search = serviceSearch(term);
+    const fields = searchRelation(search).split(',').filter(Boolean);
+    assert.equal(fields.length, search.phone ? 1 : search.words.length);
+    for (const field of fields) assert.match(field, /^search_mechanic(?:_\d+)?:profiles!fk_mechanic_services_profiles\(id\)$/);
+  }
+});

@@ -268,7 +268,7 @@ const ServiceSearch = () => {
         service_categories(id, name),
         profiles!fk_mechanic_services_profiles(id, first_name, last_name, phone, mechanic_profiles(display_id, rating, is_mobile))
       `;
-      // Empty profile embeds only filter rows, leaving the response shape intact.
+      // Ignore the auxiliary profile IDs used by the search filters.
       const select = (fields + searchRelation(search)) as typeof fields;
       let query = supabase.from("mechanic_services").select(select).eq("is_active", true);
 

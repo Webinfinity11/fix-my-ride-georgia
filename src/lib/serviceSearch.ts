@@ -131,9 +131,11 @@ export const searchPattern = (value: string) => JSON.stringify(`%${value.replace
 const profileAlias = (i: number) => (i === 0 ? "search_mechanic" : "search_mechanic_" + i);
 export function searchRelation(search: ServiceSearch) {
   // Each word can independently match a service field or its provider.
+  // An empty PostgREST embed can require SELECT on the whole profile.
+  // Request only the public key for each match, never private columns.
   return Array.from(
     { length: search.phone ? 1 : search.words.length },
-    (_, i) => "," + profileAlias(i) + ":profiles!fk_mechanic_services_profiles()",
+    (_, i) => "," + profileAlias(i) + ":profiles!fk_mechanic_services_profiles(id)",
   ).join("");
 }
 
