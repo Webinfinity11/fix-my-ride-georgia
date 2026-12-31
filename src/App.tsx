@@ -65,7 +65,16 @@ const EnglishServiceLanding = lazy(() => import("./pages/EnglishServiceLanding")
 
 
 
-function App({ initialServiceComponent, queryClientOverride, initialFuelComponent, initialMapComponent }: { initialServiceComponent?: ComponentType; queryClientOverride?: QueryClient; initialFuelComponent?: ComponentType; initialMapComponent?: ComponentType } = {}) {
+interface AppProps {
+  initialHomeComponent?: ComponentType;
+  initialServiceComponent?: ComponentType;
+  initialFuelComponent?: ComponentType;
+  initialMapComponent?: ComponentType;
+  queryClientOverride?: QueryClient;
+}
+
+function App({ initialHomeComponent, initialServiceComponent, queryClientOverride, initialFuelComponent, initialMapComponent }: AppProps = {}) {
+  const HomePage = initialHomeComponent || Index;
   const ServicePage = initialServiceComponent || ServiceDetail;
   const FuelPage = initialFuelComponent || FuelImporters;
   const MapPage = initialMapComponent || Map;
@@ -83,7 +92,7 @@ function App({ initialServiceComponent, queryClientOverride, initialFuelComponen
               <ErrorBoundary>
                 <Suspense fallback={<CategoryBootShell />}>
                 <Routes>
-                  <Route path="/" element={<Index />} />
+                  <Route path="/" element={<HomePage />} />
                   <Route path="/services" element={<ServicesDetail />} />
                   <Route path="/city/:citySlug" element={<LocationLanding />} />
                   <Route path="/category/:categorySlug/city/:citySlug" element={<LocationLanding />} />

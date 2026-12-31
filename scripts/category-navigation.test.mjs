@@ -17,6 +17,7 @@ function workboxOptions() {
     if (name === '@vitejs/plugin-react-swc') return () => ({});
     if (name === 'lovable-tagger') return {};
     if (name === './scripts/map-layer-counts.mjs') return { mapLayerCountsPlugin: () => ({}) };
+    if (name === "./scripts/route-loading.mjs") return { routeLoadingPlugin: () => ({}) };
     if (name === './scripts/category-boot-shell.mjs') return {};
     if (name === './scripts/service-image-preload.mjs') return {};
     if (name === 'vite-plugin-pwa') return { VitePWA: value => { options = value.workbox; return {}; } };

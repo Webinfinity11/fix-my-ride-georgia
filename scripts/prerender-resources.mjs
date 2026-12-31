@@ -1,13 +1,14 @@
 // Keep runtime downloads out of static snapshots. Vite adds lazy route code
 // and CSS again when that route loads in the visitor's browser.
-export function cleanPrerenderResources(html, pristineShell) {
+export function cleanPrerenderResources(html, pristineShell, route) {
   const shellResources = new Set(
     [...pristineShell.matchAll(/<link\b[^>]*>/gi)]
       .filter(([tag]) => /\brel="(?:stylesheet|modulepreload)"/i.test(tag))
       .map(([tag]) => tag.match(/\bhref="([^"]+)"/i)?.[1])
   );
 
-  return html
+  const homeChunks = new Set();
+  const cleaned = html
     // Sonner reinjects its toast CSS when its runtime module executes. There
     // are no initial toasts to style; carrying 14KB ahead of the body delays it.
     .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, tag => tag.includes('[data-sonner-toaster]') ? '' : tag)
@@ -17,8 +18,23 @@ export function cleanPrerenderResources(html, pristineShell) {
     .replace(/<link\b[^>]*>/gi, (tag) => {
       if (!/\brel="(?:stylesheet|modulepreload)"/i.test(tag)) return tag;
       const href = tag.match(/\bhref="([^"]+)"/i)?.[1];
-      return shellResources.has(href) ? tag : '';
+      if (shellResources.has(href)) return tag;
+      if (route === '/' && /rel="modulepreload"/i.test(tag) && /^\/assets\/[\w.-]+\.js$/.test(href)) {
+        homeChunks.add(href);
+      }
+      return '';
     });
+  if (!homeChunks.size) return cleaned;
+  // index.html also serves deep links. Warm only the homepage's captured
+  // imports on a real root visit, without competing with other routes.
+  const preload = `<script id="home-modules">if(location.pathname==='/'){
+    ${JSON.stringify([...homeChunks])}.forEach(function(href){
+      var link=document.createElement('link');
+      link.rel='modulepreload';link.crossOrigin='';link.href=href;
+      document.head.appendChild(link);
+    });
+  }</script>`;
+  return cleaned.replace('</head>', preload + '</head>');
 }
 
 export function injectLcpImagePreload(html, url) {

@@ -7,7 +7,14 @@ import { recordVisitSource } from './utils/visitSource'
 
 const root = document.getElementById('root')!;
 const renderOrigin = claimRenderOrigin(root);
-if (readServiceSnapshot() && document.documentElement.dataset.ssg === location.pathname.replace(/\/$/, '')) {
+if (location.pathname === '/' && document.documentElement.dataset.ssg === '/' && root.querySelector('main h1')) {
+  // A captured client DOM is not hydration markup. Leave it usable until the
+  // homepage and all its static imports are ready, avoiding a Suspense flash.
+  import('./pages/Index').then(
+    ({ default: Home }) => createRoot(root).render(<App initialHomeComponent={Home} />),
+    () => createRoot(root).render(<App />),
+  );
+} else if (readServiceSnapshot() && document.documentElement.dataset.ssg === location.pathname.replace(/\/$/, '')) {
   // Keep the server-rendered nodes (especially the LCP image) in place while
   // route code arrives, then attach React behavior through real hydration.
   import('./pages/ServiceDetail').then(({ default: ServicePage }) => {

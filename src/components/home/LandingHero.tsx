@@ -271,7 +271,7 @@ const LandingHero = () => {
                     <NearViewport rootMargin="0px" className="absolute inset-0" fallback={<div className="absolute inset-0 grid place-items-center text-ink-400 text-[11px]">რუკა იტვირთება…</div>}>
                       <ErrorBoundary fallback={<p className="absolute inset-0 grid place-items-center text-sm">რუკა ვერ ჩაიტვირთა</p>}>
                         <Suspense fallback={<div className="absolute inset-0 grid place-items-center text-ink-400 text-[11px] animate-pulse">რუკა იტვირთება…</div>}>
-                          <MiniServiceMap layer={mapTab} />
+                          {!window.__fixupPrerenderCapture && <MiniServiceMap layer={mapTab} />}
                         </Suspense>
                       </ErrorBoundary>
                     </NearViewport>

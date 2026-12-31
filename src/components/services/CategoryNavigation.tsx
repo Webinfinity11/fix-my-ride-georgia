@@ -1,3 +1,4 @@
+import { useStripImages } from "@/hooks/useStripImages";
 import { cataloguePath } from "@/utils/catalogueNavigation";
 import { locationCatalogueOptions } from "@/lib/locationCatalogue";
 import { getCityByName, getCityBySlug } from "@/utils/locationCatalogue";
@@ -22,6 +23,7 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
   const availableIds = new Set(locationInventory?.filter(row => row.city?.trim() === cityName).map(row => row.category_id));
   const categories = sortCategoriesByDemand(data?.length ? data : categoryNavigationSnapshot).filter(category => !citySlug || !locationInventory || availableIds.has(category.id));
   const track = useRef<HTMLDivElement>(null);
+  useStripImages(track, twoRows ? categories.map(category => category.id).join(",") : "");
   const active = useRef<HTMLAnchorElement>(null);
   const [canPrevious, setCanPrevious] = useState(false);
   const [canNext, setCanNext] = useState(false);
@@ -62,9 +64,9 @@ export default function CategoryNavigation({ selectedCategory = "all", selectedC
             <span className="flex aspect-[4/3] items-center justify-center bg-primary/5"><LayoutGrid aria-hidden="true" className="h-8 w-8 text-primary" /></span>
             <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight">{lang === "ka" ? "ყველა სერვისი" : t.allServices}</span>
           </a>
-          {categories.map(category => (
+          {categories.map((category, index) => (
             <a key={category.id} href={lPath(cataloguePath({ citySlug, categorySlug: createCategorySlug(category.name), brands: selectedBrands }))} rel={selectedBrands.length ? "nofollow" : undefined} ref={selectedCategory === category.id ? active : undefined} aria-current={selectedCategory === category.id ? "page" : undefined} className={cardClass(selectedCategory === category.id)}>
-              <img src={getCategoryImage(category.id)} alt="" width={112} height={84} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
+              <img {...(twoRows && index >= 8 ? { "data-strip-src": getCategoryImage(category.id) } : { src: getCategoryImage(category.id) })} alt="" width={112} height={84} loading="lazy" decoding="async" className="aspect-[4/3] w-full object-cover" />
               <span className="flex min-h-12 items-center justify-center px-1.5 py-2 text-[11px] font-semibold leading-tight line-clamp-2">{translateCategory(category.name.trim())}</span>
             </a>
           ))}

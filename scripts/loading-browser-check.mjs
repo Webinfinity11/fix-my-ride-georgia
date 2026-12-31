@@ -18,9 +18,18 @@ async function start(server) {
 async function checkWorker() {
   // Local previews normally unregister the SW. Exercise its real generated
   // routing on a separate origin so this check is independent of registerSW.js.
+  const hits = {};
   const server = createServer((request, response) => {
     const path = new URL(request.url, 'http://localhost').pathname;
     response.setHeader('Cache-Control', 'no-store');
+    if (path.startsWith('/assets/check-')) {
+      hits[path] = (hits[path] || 0) + 1;
+      response.setHeader('Content-Type', 'application/javascript');
+      if (path.endsWith('missing.js')) return response.writeHead(404).end();
+      if (path.endsWith('busy.js')) return response.writeHead(503, {'Retry-After':'60'}).end();
+      if (hits[path] === 1) return response.writeHead(502).end();
+      return response.end('export default "ready"');
+    }
     if (['/sw.js', '/sw-cleanup.js'].includes(path) || /^\/workbox-[\w-]+\.js$/.test(path)) {
       response.setHeader('Content-Type', 'text/javascript');
       return response.end(readFileSync(join(dist, path)));
@@ -41,6 +50,10 @@ async function checkWorker() {
     assert.equal(await page.evaluate(() => !!navigator.serviceWorker.controller), true);
     assert.equal(await page.evaluate(() => document.body.innerText), 'fresh home');
     assert.equal(await page.evaluate(() => caches.has('supabase-api')), false);
+    assert.equal(await page.evaluate(async () => (await import('/assets/check-entry.js')).default), 'ready');
+    assert.equal(await page.evaluate(async () => (await fetch('/assets/check-missing.js')).status), 404);
+    assert.equal(await page.evaluate(async () => (await fetch('/assets/check-busy.js')).status), 503);
+    assert.deepEqual(hits, {'/assets/check-entry.js':2,'/assets/check-missing.js':1,'/assets/check-busy.js':1});
     await page.setOfflineMode(true);
     await page.goto(base + '/uncached-route');
     assert.equal(await page.evaluate(() => document.body.innerText), 'offline shell');
@@ -55,15 +68,22 @@ try {
   const base = await start(preview);
   const page = await browser.newPage();
   page.setDefaultTimeout(12000);
+  await page.setCacheEnabled(false);
   const errors = [];
   page.on('pageerror', error => errors.push(error.message.slice(0, 180)));
-  let blocked = '/assets/About-';
+  let blocked = '';
+  let transient;
+  const attempts = [];
   let failListings = true;
   await page.setViewport({ width: 375, height: 812 });
   await page.setRequestInterception(true);
   page.on('request', request => {
     const url = new URL(request.url());
     if (url.origin === base) {
+      if (transient?.test(url.pathname)) {
+        attempts.push(url.pathname + url.search);
+        if (!url.search) return request.abort();
+      }
       if (blocked && url.pathname.startsWith(blocked)) return request.abort();
       return request.continue();
     }
@@ -77,6 +97,24 @@ try {
     return request.abort();
   });
 
+  // Chrome caches failed import URLs. Simulate one lost request per file,
+  // without permitting an automatic page reload to hide the failure.
+  for (const pattern of [/^\/assets\/index-.*\.css$/, /^\/assets\/About-.*\.js$/]) {
+    transient = pattern;
+    attempts.length = 0;
+    const target = base + '/about';
+    const retry = page.waitForResponse(response => response.url().endsWith('?fixup-retry=1') && response.ok());
+    await Promise.all([page.goto(target), retry]);
+    await page.waitForFunction(() => document.querySelector('h1') && document.querySelector('#root').dataset.renderOrigin === 'client'
+      && document.querySelector('head link[rel=canonical][data-rh]') && !document.querySelector('#fixup-update-notice'));
+    await page.waitForNetworkIdle({ idleTime: 500 });
+    assert.equal(attempts.length, 2, JSON.stringify(attempts));
+    assert.equal(attempts[1], attempts[0] + '?fixup-retry=1');
+    assert.equal(await page.$$eval('#fixup-update-notice', list => list.length), 0);
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].type), 'navigate');
+  }
+  transient = null;
+  blocked = '/assets/About-';
   await page.goto(base + '/about');
   await page.waitForSelector('#root #fixup-update-notice button');
   assert.equal(await page.$$eval('[role=alert]', list => list.length), 1);
@@ -85,11 +123,12 @@ try {
   await page.waitForFunction(() => document.querySelector('h1') && !document.querySelector('#fixup-update-notice'));
 
   await page.setViewport({ width: 1440, height: 900 });
-  blocked = '/assets/MiniServiceMap-';
-  await page.goto(base + '/');
-  await page.waitForFunction(() => document.body.innerText.includes('რუკა ვერ ჩაიტვირთა'));
-  assert.equal(await page.$$eval('#fixup-update-notice', list => list.length), 0);
-  assert.equal(await page.$$eval('h1', list => list.length), 1);
+  for (blocked of ['/assets/MiniServiceMap-', '/assets/leaflet-']) {
+    await page.goto(base + '/');
+    await page.waitForFunction(() => document.body.innerText.includes('რუკა ვერ ჩაიტვირთა'));
+    assert.equal(await page.$$eval('#fixup-update-notice', list => list.length), 0);
+    assert.equal(await page.$$eval('h1', list => list.length), 1);
+  }
   await page.setViewport({ width: 375, height: 812 });
   blocked = '';
   await page.goto(base + '/services');

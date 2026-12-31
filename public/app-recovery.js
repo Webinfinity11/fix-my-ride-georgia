@@ -39,7 +39,19 @@
     window.location.reload();
   }
 
-  window.__fixupRecovery = { isLoadFailure: isLoadFailure, reload: reload, messages: messages };
+  // Browsers remember a rejected module URL for the lifetime of this document.
+  // One stable retry URL lets concurrent callers share the same import. Never
+  // reload the page automatically or retry application/validation errors.
+  async function retryChunk(error, url) {
+    if (!isLoadFailure(error) || navigator.onLine === false ||
+        url.origin !== window.location.origin || !/^\/assets\/[\w.-]+\.js$/.test(url.pathname) ||
+        url.search || url.hash) throw error;
+    url.search = '?fixup-retry=1';
+    await new Promise(function (resolve) { setTimeout(resolve, 300); });
+    return import(url.href);
+  }
+
+  window.__fixupRecovery = { isLoadFailure: isLoadFailure, reload: reload, messages: messages, retryChunk: retryChunk };
   function showRecovery() {
     function mount() {
       if (document.getElementById('fixup-update-notice')) return;
@@ -68,6 +80,17 @@
     var target = event.target;
     if (!target || (target.tagName !== 'SCRIPT' && !(target.tagName === 'LINK' && target.rel === 'stylesheet'))) return;
     var url = new URL(target.src || target.href, window.location.href);
-    if (url.origin === window.location.origin && /^\/assets\/[^/]+\.(js|css)$/.test(url.pathname)) showRecovery();
+    if (url.origin !== window.location.origin || !/^\/assets\/[\w.-]+\.(js|css)$/.test(url.pathname)) return;
+    // Vite rejects a lazy stylesheet through its owning import. Let the local
+    // boundary handle it (e.g. Leaflet on an otherwise working homepage).
+    if (target.tagName === 'LINK' && !/^\/assets\/index[-.]/.test(url.pathname)) return;
+    // The JS entry is also imported by other chunks. Its identity must stay
+    // stable, so only the worker can retry it before the module loader fails.
+    if (target.tagName === 'LINK' && !url.search && navigator.onLine !== false) {
+      url.search = '?fixup-retry=1';
+      target.href = url.href;
+      return;
+    }
+    showRecovery();
   }, true);
 }());

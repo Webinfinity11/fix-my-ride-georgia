@@ -3,6 +3,7 @@ import react from "@vitejs/plugin-react-swc";
 import path from "path";
 import { readFileSync } from "node:fs";
 import { mapLayerCountsPlugin } from "./scripts/map-layer-counts.mjs";
+import { routeLoadingPlugin } from "./scripts/route-loading.mjs";
 import { injectServiceImagePreload } from "./scripts/service-image-preload.mjs";
 import { injectCategoryBootShells } from "./scripts/category-boot-shell.mjs";
 
@@ -71,6 +72,7 @@ export default defineConfig(({ mode }) => ({
   esbuild: mode === 'production' ? { drop: ['console', 'debugger'] } : undefined,
   plugins: [
     mapLayerCountsPlugin(__dirname),
+    routeLoadingPlugin(),
     {
       name: 'category-boot-shell',
       apply: 'build',
@@ -165,8 +167,13 @@ export default defineConfig(({ mode }) => ({
                   const valid = css ? mime === 'text/css' : /^(text|application)\/(java|ecma)script$/.test(mime || '');
                   return response.status === 200 && valid ? response : null;
                 },
-                // Retry a dropped connection once, below the browser module
-                // loader. HTTP errors (including removed files) are not retried.
+                // Retry temporary gateway failures before Chrome remembers a
+                // failed module. Respect server backoff and never retry a 404.
+                fetchDidSucceed: async ({ request, response }) => {
+                  if (![408, 502, 503, 504].includes(response.status) ||
+                      response.headers.has('retry-after') || new URL(request.url).search) return response;
+                  return fetch(request, { cache: 'reload' } as RequestInit).catch(() => response);
+                },
                 handlerDidError: async ({ request }) => fetch(request, { cache: 'reload' } as RequestInit),
               }],
               expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 30 },

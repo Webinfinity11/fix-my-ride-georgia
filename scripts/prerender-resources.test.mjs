@@ -63,3 +63,16 @@ test('analytics loader schedules one script even when replayed by a snapshot', (
     assert.equal(appended.length, existing ? 0 : 1);
   }
 });
+
+test('homepage module hints run only at the root, including with SPA fallback hosting', () => {
+  const hint = '<link rel="modulepreload" as="script" href="/assets/Index-f00.js">';
+  const page = '<head>' + shell + hint + hint + '<link rel="modulepreload" href="https://thirdparty.example/test.js"></head>';
+  const generated = cleanPrerenderResources(page, shell, '/');
+  const script = generated.match(/<script id="home-modules">([\s\S]*?)<\/script>/)[1];
+  for (const pathname of ['/', '/services', '/chat', '/en', '/category/demo']) {
+    const hints = [];
+    vm.runInNewContext(script, {location:{pathname},document:{createElement:()=>({}),head:{appendChild:el=>hints.push(el.href)}}});
+    assert.deepEqual(hints,pathname === '/' ? ['/assets/Index-f00.js'] : []);
+  }
+  assert.equal(cleanPrerenderResources(page,shell,'/services').includes('home-modules'),false);
+});

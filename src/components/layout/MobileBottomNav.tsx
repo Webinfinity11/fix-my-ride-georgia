@@ -1,14 +1,20 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useAuth } from "@/context/AuthContext";
 import { Home, Grid3x3, Map, Menu, X, Fuel } from "lucide-react";
-import { MobileDrawerMenu } from "./MobileDrawerMenu";
 import { useLanguage } from "@/i18n/useLanguage";
 
 const MobileBottomNav = () => {
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [DrawerMenu, setDrawerMenu] = useState<typeof import("./MobileDrawerMenu").MobileDrawerMenu | null>(null);
+  const loadMenu = async () => {
+    if (DrawerMenu) return;
+    const { MobileDrawerMenu } = await import("./MobileDrawerMenu");
+    setDrawerMenu(() => MobileDrawerMenu);
+  };
+  // Hover/focus is speculative. A failed prefetch must not interrupt the page.
+  const prepareMenu = () => { void loadMenu().catch(() => {}); };
   const { t, lPath } = useLanguage();
 
   const isActive = (path: string) => {
@@ -52,16 +58,19 @@ const MobileBottomNav = () => {
       icon: drawerOpen ? X : Menu,
       label: drawerOpen ? t.close : t.menu,
       path: "",
-      onClick: () => setDrawerOpen(!drawerOpen),
+      onClick: async () => {
+        await loadMenu();
+        setDrawerOpen(open => !open);
+      },
       isMenu: true,
     },
   ];
 
   return (
     <>
-      <MobileDrawerMenu open={drawerOpen} onOpenChange={setDrawerOpen}>
+      {DrawerMenu && <DrawerMenu open={drawerOpen} onOpenChange={setDrawerOpen}>
         <span className="hidden" />
-      </MobileDrawerMenu>
+      </DrawerMenu>}
 
       <div className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-[99999] md:hidden pointer-events-auto">
         <div className="bg-background border-t border-border rounded-t-3xl shadow-lg">
@@ -87,6 +96,8 @@ const MobileBottomNav = () => {
                 return (
                   <button
                     key={index}
+                    onPointerEnter={prepareMenu}
+                    onFocus={prepareMenu}
                     onClick={item.onClick}
                     className={`flex flex-col items-center justify-center min-w-0 flex-1 py-2 transition-all duration-300 ${
                       drawerOpen ? "text-primary" : "text-muted-foreground"

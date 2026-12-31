@@ -1,15 +1,30 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Search, X } from "lucide-react";
 
 /** The search field of the home page: it opens the catalogue with the typed words. */
 export default function HomeSearch() {
   const navigate = useNavigate();
-  const [term, setTerm] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  // In a slow first load the visitor can already be typing in the static form.
+  const [draft] = useState(() => {
+    const field = document.querySelector<HTMLInputElement>('form[data-home-search] input[name="q"]');
+    return field && { text: field.value, focused: field === document.activeElement,
+      start: field.selectionStart, end: field.selectionEnd };
+  });
+  const [term, setTerm] = useState(draft?.text ?? "");
+  useLayoutEffect(() => {
+    if (!draft?.focused || !input.current) return;
+    input.current.focus({ preventScroll: true });
+    input.current.setSelectionRange(draft.start, draft.end);
+  }, [draft]);
 
   return (
     <form
       role="search"
+      data-home-search=""
+      action="/services"
+      method="get"
       className="relative"
       onSubmit={(event) => {
         event.preventDefault();
@@ -19,6 +34,8 @@ export default function HomeSearch() {
     >
       <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
       <input
+        ref={input}
+        name="q"
         type="search"
         enterKeyHint="search"
         aria-label="სერვისის ძიება"

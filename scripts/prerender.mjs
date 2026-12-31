@@ -443,7 +443,7 @@ async function main() {
       const snapshotClasses = await page.evaluate(() =>
         [...new Set([...document.querySelectorAll('[class]')].flatMap(node => [...node.classList]))]
       );
-      let html = cleanPrerenderResources(await page.content(), pristineShell);
+      let html = cleanPrerenderResources(await page.content(), pristineShell, route);
       let serviceSnapshot;
       if (route.startsWith('/service/')) {
         const rendered = await page.evaluate(async () => {

@@ -37,3 +37,27 @@ test('missing entry files recover but missing images do not trigger a reload not
   h.listeners.error({ target: { tagName: 'SCRIPT', src: 'https://fixup.ge/assets/index-old.js' } });
   assert.equal(h.mounted.length, 1); assert.equal(h.reloads, 0);
 });
+
+test('optional styles fail locally, while the main stylesheet has a bounded retry', () => {
+  const h = harness();
+  const fail = target => h.listeners.error({target});
+  fail({tagName:'LINK',rel:'stylesheet',href:'/assets/leaflet-abc.css'});
+  assert.equal(h.mounted.length,0);
+  const style = {tagName:'LINK',rel:'stylesheet',href:'/assets/index-abc.css'};
+  fail(style);
+  assert.equal(style.href,'https://fixup.ge/assets/index-abc.css?fixup-retry=1');
+  assert.equal(h.mounted.length,0);
+  fail(style);
+  assert.equal(h.mounted.length,1);
+  assert.equal(h.reloads,0);
+});
+
+test('retry only accepts local build modules and transport errors', async () => {
+  const { retryChunk } = harness().window.__fixupRecovery;
+  const failure = new TypeError('Failed to fetch dynamically imported module');
+  for (const path of ['https://other.example/assets/a.js','/api/test.js','/assets/name.css','/assets/route.js?fixup-retry=1']) {
+    await assert.rejects(retryChunk(failure,new URL(path,'https://fixup.ge')),e=>e===failure);
+  }
+  const error = new Error('Invalid component');
+  await assert.rejects(retryChunk(error,new URL('https://fixup.ge/assets/a.js')),e=>e===error);
+});
