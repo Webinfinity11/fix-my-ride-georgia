@@ -64,6 +64,8 @@ export type ServiceSortOption =
 
 export type ServiceFilters = {
   searchTerm: string;
+  // Freeze text matches across the inventory request, pagination and retries.
+  searchCategoryIds?: number[];
   selectedCategory: number | "all";
   selectedCity: string | null;
   selectedDistrict: string | null;
@@ -181,7 +183,12 @@ const SORT_MAP: Record<ServiceSortOption, [string, boolean]> = {
   popular: ["review_count", false],
 };
 
-export const useServices = (initial?: { services: ServiceType[]; totalCount: number; hasMore: boolean } | null, { inlineError = false } = {}) => {
+type ListingOptions = { inlineError?: boolean; fallbackCategories?: readonly ServiceCategory[] };
+
+export const useServices = (
+  initial?: { services: ServiceType[]; totalCount: number; hasMore: boolean } | null,
+  { inlineError = false, fallbackCategories = [] }: ListingOptions = {},
+) => {
   const resume = useCatalogueResume();
   const [services, setServices] = useCatalogueState<ServiceType[]>(initial?.services ?? [], "services");
   const [categories, setCategories] = useCatalogueState<ServiceCategory[]>([], "categories");
@@ -196,6 +203,12 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
   const [submitted, setSubmitted] = useCatalogueState<ServiceFilters | null>(null, "serviceFilters");
   const [pageIndex, setPageIndex] = useCatalogueState(0, "page");
   const [loadFailed, setLoadFailed] = useCatalogueState(false, "loadFailed");
+  const [, setReady] = useCatalogueState(Boolean(initial), "servicesReady");
+  const activeRequest = useRef<AbortController | null>(null);
+  useEffect(() => () => {
+    ++serviceRequest.current;
+    activeRequest.current?.abort();
+  }, []);
 
   const fetchInitialData = async () => {
     console.log("🔄 Fetching initial data...");
@@ -255,13 +268,24 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
   const fetchServices = async (
     filters: ServiceFilters,
     page = 0,
-    options?: { all?: boolean; withCoordinates?: boolean; background?: boolean },
+    options?: { all?: boolean; withCoordinates?: boolean; background?: boolean; retry?: boolean },
   ) => {
+    const term = filters.searchTerm?.trim().replace(/\s+/g, " ") ?? "";
+    if (term && !filters.searchCategoryIds) {
+      const source = categories.length ? categories : fallbackCategories;
+      const searchCategoryIds = source.filter(category => category.name.toLowerCase().includes(term.toLowerCase()))
+        .map(category => category.id).sort((a, b) => a - b);
+      filters = { ...filters, searchCategoryIds };
+    }
     if (page === 0 && resume.current && !loadFailed && JSON.stringify(submitted) === JSON.stringify(filters)) { resume.current = false; return; }
     resume.current = false;
 
     const request = ++serviceRequest.current;
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     if (page === 0) {
+      if (!options?.background) setReady(false);
       setSubmitted(filters);
       setLoadFailed(false);
       if (!options?.background) setLoading(true);
@@ -272,7 +296,6 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       const [sortCol, sortAsc] = SORT_MAP[filters.sortBy ?? "rotation"];
       const from = page * PAGE_SIZE;
       const fetchAll = options?.all === true;
-      const term = filters.searchTerm?.trim().replace(/\s+/g, " ") ?? "";
       const phone = phoneDigits(term);
       const listingNumber = phone ? undefined : term.match(/^(?:[#№]\s*)?(\d+)$/)?.[1];
       const listingId = listingNumber ? Number(listingNumber) : undefined;
@@ -292,7 +315,8 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
             (inventoryOffset !== undefined ? "id,mechanic_id,is_vip_active,vip_status,vip_until" : SERVICE_FIELDS) + searchProfile,
             inventoryOffset !== undefined || ids ? {} : { count: "exact" },
           )
-          .eq("is_active", true);
+          .eq("is_active", true)
+          .abortSignal(controller.signal);
 
         // Map mode: only rows with coordinates (they're the only ones that can
         // become a pin), and never paginate them away.
@@ -333,9 +357,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
           q = q.or(["search_mechanic.not.is.null", `name.match.${pattern}`, `description.match.${pattern}`].join(","));
         } else if (term) {
           const pattern = JSON.stringify(`%${term.replace(/[\\%_*]/g, "\\$&")}%`);
-          const matchingCatIds = categories
-            .filter((category) => category.name.toLowerCase().includes(term.toLowerCase()))
-            .map((category) => category.id);
+          const matchingCatIds = filters.searchCategoryIds ?? [];
           const matches = ["name", "description", "city", "district", "address"]
             .map((column) => `${column}.ilike.${pattern}`);
           const mechanicMatches = ["first_name", "last_name", "full_name"]
@@ -411,6 +433,8 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       // Advance only after success. A failed append must retry the same page,
       // using the submitted filters even if the search box has since changed.
       setPageIndex(page);
+      setReady(true);
+      if (options?.retry) window.__fixupRecovery?.catalogue?.("recovered");
       setTotalCount(count ?? 0);
       setHasMore(!fetchAll && from + (pageIds?.length ?? rows.length) < (count ?? 0));
       setServices((prev) =>
@@ -418,6 +442,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       );
     } catch (error) {
       if (request !== serviceRequest.current) return;
+      if (typeof window !== 'undefined') window.__fixupRecovery?.catalogue?.(options?.retry ? "retry_failed" : "failed");
       console.error("Error fetching services:", error);
       if (page === 0 && !options?.background) {
         setServices([]);
@@ -430,6 +455,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
       }
     } finally {
       if (request === serviceRequest.current) {
+        activeRequest.current = null;
         setLoading(false);
         setLoadingMore(false);
       }
@@ -444,7 +470,7 @@ export const useServices = (initial?: { services: ServiceType[]; totalCount: num
     loading,
     loadingMore,
     loadFailed,
-    retryServices: () => { if (submitted && !loading) void fetchServices(submitted); },
+    retryServices: () => { if (submitted && !loading) void fetchServices(submitted, 0, { retry: true }); },
     loadMoreServices: () => {
       if (submitted && hasMore && !loading && !loadingMore) void fetchServices(submitted, pageIndex + 1);
     },

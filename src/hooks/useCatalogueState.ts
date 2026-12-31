@@ -18,8 +18,9 @@ export function useCatalogueState<T>(initial: T | (() => T), name: string): [T, 
   }, [location.key, name, value]);
   return [value, setValue];
 }
-export function useCatalogueResume(name = "services") {
+export function useCatalogueResume(name = "servicesReady") {
   const location = useLocation();
   const navigation = useNavigationType();
-  return useRef(navigation === 'POP' && entries.get(location.key)?.has(name) === true);
+  const entry = entries.get(location.key);
+  return useRef(navigation === 'POP' && entry?.has(name) === true && entry.get(name) !== false);
 }

@@ -74,6 +74,8 @@ try {
   let blocked = '';
   let transient;
   const attempts = [];
+  const diagnostics = () => page.evaluate(() => window.dataLayer
+    .filter(event => String(event[1]).startsWith('fixup_load_')).map(event => event[2]));
   let failListings = true;
   await page.setViewport({ width: 375, height: 812 });
   await page.setRequestInterception(true);
@@ -110,6 +112,11 @@ try {
     await page.waitForNetworkIdle({ idleTime: 500 });
     assert.equal(attempts.length, 2, JSON.stringify(attempts));
     assert.equal(attempts[1], attempts[0] + '?fixup-retry=1');
+    const reports = await diagnostics();
+    assert.equal(reports.length, 1);
+    assert.equal(reports[0].load_result, 'recovered');
+    assert.equal(reports[0].load_asset, attempts[0].split('/').pop());
+    assert.notEqual(reports[0].load_build, 'unknown');
     assert.equal(await page.$$eval('#fixup-update-notice', list => list.length), 0);
     assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].type), 'navigate');
   }
@@ -117,6 +124,7 @@ try {
   blocked = '/assets/About-';
   await page.goto(base + '/about');
   await page.waitForSelector('#root #fixup-update-notice button');
+  assert.deepEqual((await diagnostics()).map(event => event.load_result), ['retry_failed']);
   assert.equal(await page.$$eval('[role=alert]', list => list.length), 1);
   blocked = '';
   await Promise.all([page.waitForNavigation(), page.click('#fixup-update-notice button')]);
@@ -145,6 +153,9 @@ try {
   });
   await page.locator('[data-catalogue-error] button').click();
   await page.waitForFunction(() => document.body.innerText.includes('სერვისები ვერ მოიძებნა'));
+  assert.deepEqual((await diagnostics()).map(event => [event.load_kind,event.load_result]), [
+    ['catalogue', 'failed'], ['catalogue', 'recovered'],
+  ]);
 
   await page.goto(base + '/en/services');
   await page.waitForFunction(() => document.querySelector('head meta[name=robots][data-rh]')?.content.includes('max-image-preview'));

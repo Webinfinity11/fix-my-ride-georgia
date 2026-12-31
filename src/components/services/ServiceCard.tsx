@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Star, MapPin, Clock, Car, CreditCard, Banknote, ExternalLink, Phone, ImageOff } from "lucide-react";
 import { LazyImage } from "@/components/ui/lazy-image";
 import { Link, useNavigate } from "react-router-dom";
-import { useState, useCallback } from "react";
+import { memo, useState, useCallback } from "react";
 import { trackServicePhone } from "@/utils/tracking";
 import { PhoneRevealDialog } from "@/components/services/PhoneRevealDialog";
 import { createServiceSlug, createMechanicSlug } from "@/utils/slugUtils";
@@ -279,7 +279,7 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
         </div>
       </CardContent>
 
-      {service.mechanic.phone_number && (
+      {phoneOpen && service.mechanic.phone_number && (
         <PhoneRevealDialog
           open={phoneOpen}
           onOpenChange={setPhoneOpen}
@@ -292,4 +292,4 @@ const ServiceCard = ({ service, onMapFocus, priorityImage = false }: ServiceCard
   );
 };
 
-export default ServiceCard;
+export default memo(ServiceCard);

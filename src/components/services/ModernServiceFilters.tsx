@@ -152,7 +152,7 @@ const ModernServiceFilters = ({
   const activeFilterChips: { label: string; onRemove: () => void }[] = [];
   if (appliedSearch) activeFilterChips.push({ label: `${lang === "en" ? "Search" : lang === "ru" ? "Поиск" : "ძიება"}: ${appliedSearch}`, onRemove: () => { setAppliedSearch(""); onClearSearch(); } });
   if (selectedCity) {
-    activeFilterChips.push({ label: translateCity(selectedCity), onRemove: () => { setSelectedCity(null); setSelectedDistrict(null); } });
+    activeFilterChips.push({ label: translateCity(selectedCity), onRemove: () => setSelectedCity(null) });
   }
   if (selectedDistrict) {
     activeFilterChips.push({ label: translateDistrict(selectedDistrict), onRemove: () => setSelectedDistrict(null) });
@@ -200,8 +200,8 @@ const ModernServiceFilters = ({
             <HorizontalFilterChoices
               getHref={brandLink}
               items={visibleBrands}
-              renderItem={brand => CAR_BRAND_LOGOS[brand]
-                ? <img src={CAR_BRAND_LOGOS[brand]} alt="" aria-hidden="true" width={56} height={36} className="h-9 w-14 max-w-none object-contain" />
+              renderItem={(brand, index) => CAR_BRAND_LOGOS[brand]
+                ? <img {...(index >= 12 ? { "data-strip-src": CAR_BRAND_LOGOS[brand] } : { src: CAR_BRAND_LOGOS[brand] })} alt="" aria-hidden="true" width={56} height={36} className="h-9 w-14 max-w-none object-contain" />
                 : <span className="text-xs">{brand}</span>}
               selected={selectedBrands}
               onToggle={handleBrandToggle}

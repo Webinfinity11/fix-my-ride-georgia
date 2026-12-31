@@ -76,3 +76,17 @@ test('homepage module hints run only at the root, including with SPA fallback ho
   }
   assert.equal(cleanPrerenderResources(page,shell,'/services').includes('home-modules'),false);
 });
+
+test('catalogue hints stay local to the captured language and exclude deferred translations', () => {
+  const module = '<link rel="modulepreload" href="/assets/ServicesDetail-new.js">';
+  const translations = '<link rel="modulepreload" href="/assets/service-translations-abc.js">';
+  for (const route of ['/services','/en/services','/ru/services']) {
+    const html = cleanPrerenderResources('<head>'+shell+module+module+translations+'</head>',shell,route);
+    const script = html.match(/<script id="catalogue-modules">([\s\S]*?)<\/script>/)[1];
+    for (const pathname of [route,'/','/chat','/services']) {
+      const hints = [];
+      vm.runInNewContext(script,{location:{pathname},document:{createElement:()=>({}),head:{appendChild:el=>hints.push(el.href)}}});
+      assert.deepEqual(hints,pathname === route ? ['/assets/ServicesDetail-new.js'] : []);
+    }
+  }
+});

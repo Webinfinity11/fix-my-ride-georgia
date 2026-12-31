@@ -6,6 +6,8 @@ declare global {
   interface Window {
     __fixupRecovery?: {
       isLoadFailure: (error: unknown) => boolean;
+      caught?: (error: unknown) => void;
+      catalogue?: (result: 'failed' | 'retry_failed' | 'recovered') => void;
       reload: (button: HTMLButtonElement) => Promise<void>;
       messages: { title: string; message: string; action: string; home: string };
     };
@@ -30,6 +32,7 @@ class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
+    window.__fixupRecovery?.caught?.(error);
     if (this.props.fallback === undefined && window.__fixupRecovery?.isLoadFailure(error)) {
       // A failed stylesheet can also raise a resource error before React catches it.
       document.querySelector('body > #fixup-update-notice')?.remove();

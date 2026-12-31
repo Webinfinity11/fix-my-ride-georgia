@@ -75,6 +75,7 @@ function harness(initial) {
       if (name === 'sonner') return { toast: { error: message => notices.push(message) } };
       throw new Error(`Unexpected dependency: ${name}`);
     },
+    AbortController,
     console: { log() {}, warn() {}, error() {} },
   });
   return { hook: exports.useServices(initial), metadata, queryClient, states, requests, notices };
@@ -99,6 +100,9 @@ test('a slower older search cannot replace the newer search or clear its spinner
   const h = harness();
   const old = h.hook.fetchServices({ ...filters, selectedCity: 'ბათუმი' });
   const newer = h.hook.fetchServices({ ...filters, selectedCity: 'თბილისი' });
+  const signal = request => request.calls.find(([method]) => method === 'abortSignal')[1];
+  assert.equal(signal(h.requests[0]).aborted, true);
+  assert.equal(signal(h.requests[1]).aborted, false);
   h.requests[0].resolve({ data: [{ id: 1 }], error: null, count: 1 });
   await old;
   assert.equal(h.states[4], true, 'newer search is still loading');

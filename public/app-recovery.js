@@ -14,6 +14,57 @@
     return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Loading (?:CSS )?chunk|Unable to preload CSS/i.test(String(error && (error.message || error)));
   }
 
+  // Use only the site's existing deferred analytics loader. This runs before
+  // React, including when the entry script itself fails. Never serialize errors,
+  // paths, form values, API requests, user IDs or the referrer.
+  var reported = new WeakSet();
+  var recent = new Map();
+  var sent = 0;
+  function report(kind, outcome, asset) {
+    try {
+      if (window.__fixupPrerenderCapture || sent >= 20) return;
+      var path = window.location.pathname.replace(/^\/(en|ru)(?=\/|$)/, '') || '/';
+      var section = path.split('/')[1];
+      var route = path === '/' ? 'home' :
+        /^(services|service|category|city|brand|model|map|blog|mechanic|dashboard|chat|saved|login|register|fuel-importers|fuel-prices|about|contact)$/.test(section) ? section : 'other';
+      var file = /^\/assets\/[a-zA-Z][\w.-]{0,70}-[\w-]{8}\.(js|css)$/.test(asset) ? asset.slice(8) : 'unknown';
+      var key = [route, kind, outcome, file].join(':');
+      var now = Date.now();
+      if (recent.has(key) && now - recent.get(key) < 5000) return;
+      recent.set(key, now);
+      sent++;
+      var fields = {
+        page_location: 'https://fixup.ge/' + (route === 'home' ? '' : route),
+        page_referrer: 'https://fixup.ge/', page_title: route,
+        load_route: route, load_kind: kind, load_result: outcome, load_asset: file,
+        load_layout: window.innerWidth < 768 ? 'mobile' : 'desktop',
+        load_online: navigator.onLine === false ? 'offline' : 'online',
+        load_worker: navigator.serviceWorker && navigator.serviceWorker.controller ? 'controlled' : 'none'
+      };
+      function send() {
+        try {
+          var entry = document.querySelector('script[type=module][src^="/assets/index-"]');
+          var match = entry && entry.src.match(/\/assets\/index-([\w-]{8})\.js$/);
+          fields.load_build = match ? match[1] : 'unknown';
+          if (typeof window.gtag === 'function') window.gtag('event', 'fixup_load_' + outcome, fields);
+        } catch (_) { /* Analytics must never block recovery. */ }
+      }
+      if (navigator.onLine === false) window.addEventListener('online', send, { once: true });
+      else if (typeof window.gtag === 'function') send();
+      else document.addEventListener('DOMContentLoaded', send, { once: true });
+    } catch (_) { /* Fail open even if browser APIs are restricted. */ }
+  }
+  function caught(error, kind) {
+    if (error && typeof error === 'object') {
+      if (reported.has(error)) return;
+      reported.add(error);
+    }
+    report(isLoadFailure(error) ? 'module' : kind === 'runtime' ? 'runtime' : 'render', 'failed');
+  }
+  function catalogue(result) {
+    if (result === 'recovered' || result === 'failed' || result === 'retry_failed') report('catalogue', result);
+  }
+
   async function reload(button) {
     if (button.disabled) return;
     button.disabled = true;
@@ -43,15 +94,28 @@
   // One stable retry URL lets concurrent callers share the same import. Never
   // reload the page automatically or retry application/validation errors.
   async function retryChunk(error, url) {
-    if (!isLoadFailure(error) || navigator.onLine === false ||
+    if (!isLoadFailure(error) ||
         url.origin !== window.location.origin || !/^\/assets\/[\w.-]+\.js$/.test(url.pathname) ||
         url.search || url.hash) throw error;
+    if (navigator.onLine === false) {
+      if (error && typeof error === 'object') reported.add(error);
+      report('module', 'failed', url.pathname);
+      throw error;
+    }
     url.search = '?fixup-retry=1';
     await new Promise(function (resolve) { setTimeout(resolve, 300); });
-    return import(url.href);
+    try {
+      var module = await import(url.href);
+      report('module', 'recovered', url.pathname);
+      return module;
+    } catch (failure) {
+      if (failure && typeof failure === 'object') reported.add(failure);
+      report('module', 'retry_failed', url.pathname);
+      throw failure;
+    }
   }
 
-  window.__fixupRecovery = { isLoadFailure: isLoadFailure, reload: reload, messages: messages, retryChunk: retryChunk };
+  window.__fixupRecovery = { isLoadFailure: isLoadFailure, reload: reload, messages: messages, retryChunk: retryChunk, caught: caught, catalogue: catalogue };
   function showRecovery() {
     function mount() {
       if (document.getElementById('fixup-update-notice')) return;
@@ -73,11 +137,17 @@
   // React handles route errors. Only surface uncaught imports and entry failures here.
   window.addEventListener('unhandledrejection', function (event) {
     if (!isLoadFailure(event.reason)) return;
+    caught(event.reason);
     event.preventDefault();
     showRecovery();
   });
   window.addEventListener('error', function (event) {
     var target = event.target;
+    if (target === window && event.error && event.filename &&
+        event.filename.indexOf(window.location.origin + '/assets/') === 0) {
+      caught(event.error, 'runtime');
+      return;
+    }
     if (!target || (target.tagName !== 'SCRIPT' && !(target.tagName === 'LINK' && target.rel === 'stylesheet'))) return;
     var url = new URL(target.src || target.href, window.location.href);
     if (url.origin !== window.location.origin || !/^\/assets\/[\w.-]+\.(js|css)$/.test(url.pathname)) return;
@@ -88,9 +158,17 @@
     // stable, so only the worker can retry it before the module loader fails.
     if (target.tagName === 'LINK' && !url.search && navigator.onLine !== false) {
       url.search = '?fixup-retry=1';
-      target.href = url.href;
+      // Chromium may not dispatch a second load/error pair on a failed link.
+      // Preserve the original attributes (including the snapshot media switch).
+      var replacement = target.cloneNode(false);
+      replacement.addEventListener('load', function () {
+        report('style', 'recovered', url.pathname);
+      }, { once: true });
+      replacement.href = url.href;
+      target.replaceWith(replacement);
       return;
     }
+    report(target.tagName === 'SCRIPT' ? 'entry' : 'style', url.search === '?fixup-retry=1' ? 'retry_failed' : 'failed', url.pathname);
     showRecovery();
   }, true);
 }());

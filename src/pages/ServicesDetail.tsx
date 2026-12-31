@@ -1,13 +1,13 @@
 import CatalogueLoadError from "@/components/services/CatalogueLoadError";
-import { useCatalogueState, useCatalogueResume } from "@/hooks/useCatalogueState";
+import { useCatalogueState } from "@/hooks/useCatalogueState";
 import { cataloguePath, readBrandQuery } from "@/utils/catalogueNavigation";
 import { getCityByName } from "@/utils/locationCatalogue";
 import { categoryNavigationSnapshot } from "@/lib/categoryNavigation";
 import { catalogueContainerClassName } from "@/components/services/catalogueLayout";
 import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";
 import ServiceCatalogueHeading from "@/components/services/ServiceCatalogueHeading";
-import { useEffect, useRef, Fragment } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useState, Fragment } from "react";
+import { Navigate, useLocation, useNavigationType, useSearchParams } from "react-router-dom";
 import Layout from "@/components/layout/Layout";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -17,7 +17,7 @@ import ServiceCardSkeleton from "@/components/services/ServiceCardSkeleton";
 import ModernServiceFilters from "@/components/services/ModernServiceFilters";
 import ServicesGridBanner from "@/components/banners/ServicesGridBanner";
 import ServicesPageBanner from "@/components/banners/ServicesPageBanner";
-import { useServices } from "@/hooks/useServices";
+import { useServices, type ServiceFilters, type ServiceSortOption } from "@/hooks/useServices";
 import { RefreshCw } from "lucide-react";
 import SEOHead from "@/components/seo/SEOHead";
 import { CollectionPageSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
@@ -62,18 +62,27 @@ const tbilisiDistricts = [
   "დიდუბე",
   "ფონიჭალა",
 ];
-type SortOption = "rotation" | "newest" | "oldest" | "price_low" | "price_high" | "rating" | "popular";
+// Keep the open filter panel mounted on local changes. Back/Forward must
+// re-read the destination entry before saving any state under its key.
 const ServicesDetail = () => {
+  const { key } = useLocation();
+  const navigation = useNavigationType();
+  const [visit, setVisit] = useState({ key, revision: 0 });
+  if (visit.key !== key) {
+    setVisit({ key, revision: visit.revision + (navigation === "POP" ? 1 : 0) });
+  }
+  return <Catalogue key={visit.revision} />;
+};
+
+const Catalogue = () => {
   const { lang, t, lPath } = useLanguage();
-  const resumeCatalogue = useCatalogueResume();
   const [searchParams, setSearchParams] = useSearchParams();
   const legacyCity = getCityByName(searchParams.get('city'));
   const legacyCategory = categoryNavigationSnapshot.find(item => item.id === Number(searchParams.get('category')));
   const rawRedirect = (legacyCity || legacyCategory) && [...searchParams.keys()].every(key => ['city', 'category', 'brands'].includes(key)) && (!searchParams.has('city') || legacyCity) && (!searchParams.has('category') || legacyCategory)
     ? cataloguePath({ citySlug: legacyCity?.slug, categorySlug: legacyCategory ? createCategorySlug(legacyCategory.name) : undefined, brands: readBrandQuery(searchParams) }) : null;
   const redirectToCatalogue = rawRedirect ? lPath(rawRedirect) : null;
-  const searchRequest = useRef(0);
-  const [sortBy, setSortBy] = useCatalogueState<SortOption>("rotation", "sortBy");
+  const [sortBy, setSortBy] = useCatalogueState<ServiceSortOption>("rotation", "sortBy");
   const {
     services,
     cities,
@@ -88,155 +97,65 @@ const ServicesDetail = () => {
     fetchInitialData,
     fetchDistricts,
     fetchServices,
-  } = useServices(undefined, { inlineError: true });
+  } = useServices(undefined, { inlineError: true, fallbackCategories: categoryNavigationSnapshot });
 
-  // Filter states - initialized from URL params
-  const [searchTerm, setSearchTerm] = useCatalogueState(searchParams.get("q") || "", "searchTerm");
-  const [selectedCategory, setSelectedCategory] = useCatalogueState<number | "all">(
-    searchParams.get("category") ? parseInt(searchParams.get("category")!) : "all", "selectedCategory",
-  );
-  const [selectedCity, setSelectedCity] = useCatalogueState<string | null>(searchParams.get("city") || null, "selectedCity");
-  const [selectedDistrict, setSelectedDistrict] = useCatalogueState<string | null>(searchParams.get("district") || null, "selectedDistrict");
-  const [selectedBrands, setSelectedBrands] = useCatalogueState<string[]>(
-    searchParams.get("brands") ? searchParams.get("brands")!.split(",") : [], "selectedBrands",
-  );
-  const [onSiteOnly, setOnSiteOnly] = useCatalogueState(searchParams.get("onSite") === "true", "onSiteOnly");
-  const [minRating, setMinRating] = useCatalogueState<number | null>(
-    searchParams.get("minRating") ? parseInt(searchParams.get("minRating")!) : null, "minRating",
-  );
-  console.log("🏁 ServicesDetail component mounted");
-  console.log("🔧 Initial filter states:", {
-    searchTerm,
-    selectedCategory,
-    selectedCity,
-    selectedDistrict,
-    selectedBrands,
-    onSiteOnly,
-    minRating,
-  });
-
-  // Initialize data on component mount
-  useEffect(() => {
-    // A late search URL update must not cancel a legacy location redirect.
-    if (redirectToCatalogue) return;
-    console.log("🚀 Initializing component data...");
-    const initializeData = async () => {
-      await fetchInitialData();
+  // Only a submitted query belongs to a history entry. A pending response
+  // must never navigate, overwrite a newer query or capture the previous list.
+  const [searchTerm, setSearchTerm] = useState(searchParams.get("q") || "");
+  const filters = useMemo<ServiceFilters>(() => {
+    const city = searchParams.get("city") || null;
+    return {
+      searchTerm: (searchParams.get("q") || "").trim(),
+      selectedCategory: Number(searchParams.get("category")) || "all",
+      selectedCity: city,
+      selectedDistrict: city === "თბილისი" ? searchParams.get("district") || null : null,
+      selectedBrands: searchParams.get("brands")?.split(",").filter(Boolean) ?? [],
+      onSiteOnly: searchParams.get("onSite") === "true",
+      minRating: Number(searchParams.get("minRating")) || null,
+      sortBy,
     };
-    initializeData();
-    const requestCounter = searchRequest;
-    return () => { ++requestCounter.current; };
-    // Fetch functions are recreated on render; initialize only for route changes.
+  }, [searchParams, sortBy]);
+  const { selectedCategory, selectedCity, selectedDistrict, selectedBrands, onSiteOnly, minRating } = filters;
+
+  useEffect(() => {
+    if (!redirectToCatalogue) void fetchInitialData();
+    // The hook recreates its request functions on render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [redirectToCatalogue]);
-
-  // Handle districts when city changes.
-  // fetchDistricts is intentionally NOT a dependency — it's re-created every
-  // render, and depending on it caused an infinite loop (fetch → setDistricts →
-  // re-render → fetch …) whenever თბილისი was selected. Depend only on selectedCity.
   useEffect(() => {
-    if (selectedCity === "თბილისი") {
-      fetchDistricts(selectedCity);
-    } else {
-      setSelectedDistrict(null);
-    }
+    if (!redirectToCatalogue && selectedCity === "თბილისი") void fetchDistricts(selectedCity);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCity]);
-
-  // Auto-search when a filter changes (NOT searchTerm — text search is manual,
-  // triggered only by the search button / Enter via handleSearch).
+  }, [selectedCity, redirectToCatalogue]);
   useEffect(() => {
-    if (redirectToCatalogue) return;
-    if (resumeCatalogue.current) { resumeCatalogue.current = false; return; }
-    console.log("🔄 Filters changed, triggering search...");
-    console.log("📊 Current filter values:", {
-      searchTerm,
-      selectedCategory,
-      selectedCity,
-      selectedDistrict,
-      selectedBrands,
-      onSiteOnly,
-      minRating,
-    });
-    // URL/filter state is sufficient to fetch services; filter metadata loads independently.
-    performSearch();
+    if (!redirectToCatalogue) void fetchServices(filters);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedCategory, selectedCity, selectedDistrict, selectedBrands, onSiteOnly, minRating, sortBy, redirectToCatalogue]);
-  const performSearch = async () => {
-    const request = ++searchRequest.current;
-    const filters = {
-      searchTerm: searchTerm.trim(),
-      selectedCategory,
-      selectedCity,
-      selectedDistrict,
-      selectedBrands,
-      onSiteOnly,
-      minRating,
-      sortBy,
-    };
-    await fetchServices(filters, 0);
-    // Only the latest search may update the URL after the network response.
-    if (request === searchRequest.current) updateURL();
-  };
-  const updateURL = (term: string = searchTerm) => {
-    console.log("🔗 Updating URL with current filters");
+  }, [filters, redirectToCatalogue]);
+
+  const apply = (change: Partial<ServiceFilters>) => {
+    const next = { ...filters, ...change };
     const params = new URLSearchParams();
-    if (term.trim()) params.set("q", term.trim());
-    if (selectedCategory !== "all") params.set("category", selectedCategory.toString());
-    if (selectedCity) params.set("city", selectedCity);
-    if (selectedDistrict) params.set("district", selectedDistrict);
-    if (selectedBrands.length > 0) params.set("brands", selectedBrands.join(","));
-    if (onSiteOnly) params.set("onSite", "true");
-    if (minRating) params.set("minRating", minRating.toString());
-    console.log("🔗 New URL params:", params.toString());
+    if (next.searchTerm) params.set("q", next.searchTerm);
+    if (next.selectedCategory !== "all") params.set("category", String(next.selectedCategory));
+    if (next.selectedCity) params.set("city", next.selectedCity);
+    if (next.selectedCity === "თბილისი" && next.selectedDistrict) params.set("district", next.selectedDistrict);
+    if (next.selectedBrands.length) params.set("brands", next.selectedBrands.join(","));
+    if (next.onSiteOnly) params.set("onSite", "true");
+    if (next.minRating) params.set("minRating", String(next.minRating));
     if (params.toString() !== searchParams.toString()) setSearchParams(params);
+    else if (loadFailed) retryServices();
   };
-  // Clear only the text search and re-show results (other filters kept).
-  const handleClearSearch = async () => {
-    console.log("❌ Clearing search term");
-    const request = ++searchRequest.current;
+  const handleClearSearch = () => {
     setSearchTerm("");
-    await fetchServices({
-      searchTerm: "",
-      selectedCategory,
-      selectedCity,
-      selectedDistrict,
-      selectedBrands,
-      onSiteOnly,
-      minRating,
-      sortBy,
-    }, 0);
-    if (request === searchRequest.current) updateURL("");
+    apply({ searchTerm: "" });
   };
-  const handleResetFilters = async () => {
-    console.log("🧹 Resetting all filters");
-    ++searchRequest.current;
+  const handleResetFilters = () => {
     setSearchTerm("");
-    setSelectedCategory("all");
-    setSelectedCity(null);
-    setSelectedDistrict(null);
-    setSelectedBrands([]);
-    setOnSiteOnly(false);
-    setMinRating(null);
-    setSearchParams({});
-    // Explicitly refetch with empty filters — state updates are async, and the
-    // auto-search effect no longer watches searchTerm, so a text-only reset
-    // wouldn't otherwise re-trigger a search.
-    await fetchServices({
-      searchTerm: "",
-      selectedCategory: "all",
-      selectedCity: null,
-      selectedDistrict: null,
-      selectedBrands: [],
-      onSiteOnly: false,
-      minRating: null,
-      sortBy,
-    }, 0);
+    if (searchParams.size) setSearchParams({});
+    else if (loadFailed) retryServices();
   };
-  const handleSearch = async () => {
-    console.log("🚀 Manual search button clicked");
+  const handleSearch = () => {
     if (searchTerm.trim()) trackSearch(searchTerm, "services");
-    await performSearch();
+    apply({ searchTerm: searchTerm.trim() });
   };
   const hasActiveFilters =
     searchTerm ||
@@ -314,17 +233,17 @@ const ServicesDetail = () => {
                 setSearchTerm={setSearchTerm}
                 selectedCategory={selectedCategory}
                 selectedCity={selectedCity}
-                setSelectedCity={setSelectedCity}
+                setSelectedCity={value => apply({ selectedCity: value })}
                 cities={availableCities}
                 selectedDistrict={selectedDistrict}
-                setSelectedDistrict={setSelectedDistrict}
+                setSelectedDistrict={value => apply({ selectedDistrict: value })}
                 districts={availableDistricts}
                 selectedBrands={selectedBrands}
-                setSelectedBrands={setSelectedBrands}
+                setSelectedBrands={value => apply({ selectedBrands: value })}
                 onSiteOnly={onSiteOnly}
-                setOnSiteOnly={setOnSiteOnly}
+                setOnSiteOnly={value => apply({ onSiteOnly: value })}
                 minRating={minRating}
-                setMinRating={setMinRating}
+                setMinRating={value => apply({ minRating: value })}
                 onSearch={handleSearch}
                 onClearSearch={handleClearSearch}
                 onResetFilters={handleResetFilters}
@@ -378,7 +297,7 @@ const ServicesDetail = () => {
                       </Badge>
                     )}
                   </div>
-                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as SortOption)}>
+                  <Select value={sortBy} onValueChange={(v) => setSortBy(v as ServiceSortOption)}>
                     <SelectTrigger className="w-[180px] h-9 text-sm border-border">
                       <SelectValue />
                     </SelectTrigger>

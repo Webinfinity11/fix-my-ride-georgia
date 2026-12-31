@@ -7,7 +7,8 @@ export function cleanPrerenderResources(html, pristineShell, route) {
       .map(([tag]) => tag.match(/\bhref="([^"]+)"/i)?.[1])
   );
 
-  const homeChunks = new Set();
+  const catalogue = /^\/(?:(?:en|ru)\/)?services$/.test(route);
+  const chunks = new Set();
   const cleaned = html
     // Sonner reinjects its toast CSS when its runtime module executes. There
     // are no initial toasts to style; carrying 14KB ahead of the body delays it.
@@ -19,16 +20,16 @@ export function cleanPrerenderResources(html, pristineShell, route) {
       if (!/\brel="(?:stylesheet|modulepreload)"/i.test(tag)) return tag;
       const href = tag.match(/\bhref="([^"]+)"/i)?.[1];
       if (shellResources.has(href)) return tag;
-      if (route === '/' && /rel="modulepreload"/i.test(tag) && /^\/assets\/[\w.-]+\.js$/.test(href)) {
-        homeChunks.add(href);
+      if ((route === '/' || catalogue) && /rel="modulepreload"/i.test(tag) && /^\/assets\/[\w.-]+\.js$/.test(href)) {
+        // Translations are a large secondary download, after the first page of cards.
+        if (!catalogue || !href.startsWith('/assets/service-translations-')) chunks.add(href);
       }
       return '';
     });
-  if (!homeChunks.size) return cleaned;
-  // index.html also serves deep links. Warm only the homepage's captured
-  // imports on a real root visit, without competing with other routes.
-  const preload = `<script id="home-modules">if(location.pathname==='/'){
-    ${JSON.stringify([...homeChunks])}.forEach(function(href){
+  if (!chunks.size) return cleaned;
+  // Do not let a fallback document compete with a different route's imports.
+  const preload = `<script id="${catalogue ? 'catalogue' : 'home'}-modules">if(location.pathname===${JSON.stringify(route)}){
+    ${JSON.stringify([...chunks])}.forEach(function(href){
       var link=document.createElement('link');
       link.rel='modulepreload';link.crossOrigin='';link.href=href;
       document.head.appendChild(link);
