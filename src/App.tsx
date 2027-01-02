@@ -5,7 +5,7 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClientProvider, type QueryClient } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { SavedServicesProvider } from "@/hooks/useSavedServices";
 import { AuthProvider } from "@/context/AuthContext";
@@ -19,7 +19,9 @@ import ReviewPrompt from "./components/reviews/ReviewPrompt";
 const Index = lazy(() => import("./pages/Index"));
 const LocationLanding = lazy(() => import("./pages/LocationLanding"));
 const ServicesDetail = lazy(() => import("./pages/ServicesDetail"));
-const ServiceSearch = lazy(() => import("./pages/ServiceSearch"));
+// /service-search was a second search page that loaded every matching service in one
+// request. The catalogue reads the same q, category and city parameters and pages its results.
+const ServiceSearchRedirect = () => <Navigate to={{ pathname: "/services", search: useLocation().search }} replace />;
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 const Search = lazy(() => import("./pages/Search"));
 const Saved = lazy(() => import("./pages/Saved"));
@@ -97,7 +99,7 @@ function App({ initialHomeComponent, initialServiceComponent, queryClientOverrid
                   <Route path="/city/:citySlug" element={<LocationLanding />} />
                   <Route path="/category/:categorySlug/city/:citySlug" element={<LocationLanding />} />
                   <Route path="/mechanic" element={<Mechanics />} />
-                  <Route path="/service-search" element={<ServiceSearch />} />
+                  <Route path="/service-search" element={<ServiceSearchRedirect />} />
                   <Route path="/service/:id" element={<ServicePage />} />
                   <Route path="/search" element={<Search />} />
                   <Route path="/saved" element={<Saved />} />
