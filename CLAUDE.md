@@ -83,3 +83,6 @@ The application uses Supabase with comprehensive type definitions in `src/integr
 - Real-time features use Supabase subscriptions
 - Image/video uploads to Supabase storage buckets
 - SEO optimization with React Helmet Async
+## Deferred work (do not propose)
+
+- **Bookings** - postponed by the owner on 2027-01-02, the booking feature is not needed yet. Do not suggest or start fixes for the booking flow (`src/pages/Book.tsx`, time slots, double-booking constraint, `booking_settings`, booking dashboards) until the owner brings it up. Known issues are listed in the January 2027 audit and can wait.

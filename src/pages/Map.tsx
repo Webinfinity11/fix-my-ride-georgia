@@ -28,7 +28,8 @@ import SEOHead from "@/components/seo/SEOHead";
 import { BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { StaticPageSeoBlock } from "@/components/seo/StaticPageSeoBlock";
 import { MAP_TABS_CONTENT } from "@/utils/staticPagesSeoContent";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import NotFound from "./NotFound";
 import { createServiceSlug } from "@/utils/slugUtils";
 import type { FuelBrand } from "@/types/fuelStation";
 import { localizePath, translateCityName } from "@/i18n/translations";
@@ -103,9 +104,8 @@ function selectedFirst<T extends { id: string | number }>(rows: T[], id?: string
   return index > 0 ? [rows[index], ...rows.slice(0, index), ...rows.slice(index + 1)] : rows;
 }
 
-const Map = () => {
+const MapView = () => {
   const { lang, t: ui, lPath, translateCategory, translateCity } = useLanguage();
-  const navigate = useNavigate();
   const { tab } = useParams<{ tab?: string }>();
   const viewMode = validTabs.find(value => value === tab) ?? "services";
   const mobile = useIsMobile();
@@ -121,10 +121,6 @@ const Map = () => {
   const [limit, setLimit] = useState(firstPage);
   const sidebar = useRef<HTMLDivElement>(null);
   const serviceTranslationsMap = useServiceTranslationsMap(viewMode === "services" ? lang : "ka");
-
-  useEffect(() => {
-    if (tab && tab !== viewMode) navigate(localizePath("/map", lang), {replace: true});
-  }, [tab, viewMode, navigate, lang]);
 
   useEffect(() => { setSearchQuery(""); }, [viewMode]);
 
@@ -963,6 +959,14 @@ const Map = () => {
         </div>, document.body)}
     </Layout>
   );
+};
+
+// An unknown tab used to redirect to /map, which made every /map/<anything> URL
+// resolve to an indexable page. The check lives in a wrapper so MapView's hooks
+// never run conditionally.
+const Map = () => {
+  const { tab } = useParams<{ tab?: string }>();
+  return tab && !validTabs.some(value => value === tab) ? <NotFound /> : <MapView />;
 };
 
 export default Map;

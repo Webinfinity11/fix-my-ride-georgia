@@ -24,6 +24,8 @@ import SEOHead from "@/components/seo/SEOHead";
 import { PersonSchema, LocalBusinessSchema, BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { generateSEOTitle, generateSEODescription, generateCanonicalURL } from "@/utils/seoUtils";
 import { isMechanicIndexable } from "@/utils/seoQuality";
+import NotFound from "@/pages/NotFound";
+import PageLoadError from "@/components/layout/PageLoadError";
 import { generateMechanicOGImage } from "@/utils/ogImageGenerator";
 
 type MechanicType = {
@@ -110,6 +112,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
   const [certificates, setCertificates] = useState<CertificateType[]>([]);
   const [vacancies, setVacancies] = useState<VacancyType[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   
   // If the component is in booking mode, update the active tab to services
   useEffect(() => {
@@ -126,6 +129,12 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
     
     const fetchMechanicData = async () => {
       setLoading(true);
+      setFailed(false);
+      // The route element is reused between profiles: never show the previous one's data.
+      setMechanic(null);
+      setServices([]);
+      setCertificates([]);
+      setVacancies([]);
       try {
         // Extract the actual mechanic display ID from the URL parameter
         const mechanicDisplayId = extractMechanicDisplayId(id);
@@ -162,7 +171,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
             `)
             .eq("role", "mechanic")
             .eq("mechanic_profiles.display_id", parseInt(mechanicDisplayId))
-            .single();
+            .maybeSingle();
         } else {
           // Legacy UUID lookup
           mechanicQuery = supabase
@@ -191,7 +200,7 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
             `)
             .eq("id", mechanicDisplayId)
             .eq("role", "mechanic")
-            .single();
+            .maybeSingle();
         }
         
         const { data: mechanicData, error: mechanicError } = await mechanicQuery;
@@ -204,7 +213,13 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
           }
         }
         
-        if (mechanicError) throw mechanicError;
+        // 22P02 / 22003: the id is not a UUID or is out of the integer range, so no such
+        // mechanic can exist. Every other error is a failed load, not a missing page.
+        if (mechanicError && mechanicError.code !== "22P02" && mechanicError.code !== "22003") throw mechanicError;
+        if (!mechanicData) {
+          setMechanic(null);
+          return;
+        }
 
         // Format the data to match MechanicType (now with phone available for verified mechanics)
         const formattedMechanic: MechanicType = {
@@ -262,8 +277,9 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
 
       } catch (error) {
         console.error("Error fetching mechanic data");
+        // No redirect: /mechanic/<anything> used to land on /search, a real page.
         toast.error("ხელოსნის მონაცემების ჩატვირთვისას შეცდომა დაფიქსირდა");
-        navigate("/search");
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -482,23 +498,9 @@ const MechanicProfile = ({ booking = false }: MechanicProfileProps) => {
     );
   }
   
-  if (!mechanic) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <Header />
-        <main className="flex-grow bg-muted flex items-center justify-center">
-          <div className="bg-white p-8 rounded-lg shadow-sm text-center">
-            <div role="alert" className="text-2xl font-bold mb-4">ხელოსანი ვერ მოიძებნა</div>
-            <p className="mb-6">მოთხოვნილი ხელოსანი არ არსებობს ან წაშლილია.</p>
-            <Button onClick={() => navigate("/search")}>
-              დაბრუნება ძიებაზე
-            </Button>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  // A profile with a failed services request would look empty and turn noindex.
+  if (failed) return <PageLoadError />;
+  if (!mechanic) return <NotFound />;
   
   // SEO data
   const fullName = [mechanic.profile.first_name, mechanic.profile.last_name].filter(Boolean).join(" ").trim();
