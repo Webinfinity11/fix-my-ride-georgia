@@ -210,7 +210,7 @@ function videoUrlEntry({ loc, lastmod, videos, thumbnail, title, description, pu
 
 // Static pages — single landing pages with real, organic search intent.
 // EXCLUDED:
-//   • /search, /service-search — query-based results pages, no standalone intent
+//   • /search — query-based results page, no standalone intent (/service-search redirects to /services)
 //   • /map/services, /map/drives — /map/services duplicates /map; /map/chargers
 //     (#1 traffic page) and /map/stations (#19 traffic page) carry distinct intent
 const fuelLandingPages = JSON.parse(await readFile(new URL('../src/data/fuel-landings.json', import.meta.url), 'utf8'));

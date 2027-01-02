@@ -152,7 +152,7 @@ const OverviewTab = ({ data }: { data: Overview }) => {
       <div className="grid gap-4 lg:grid-cols-3">
         <TopList title="ყველაზე ნახვადი" icon={Eye} items={data.top_viewed} empty="ამ პერიოდში ნახვა არ ყოფილა" link={(s) => `/service/${s.id}`} />
         <TopList title="ყველაზე მეტი დაჭერა" icon={Phone} items={data.top_clicked} empty="ამ პერიოდში დაჭერა არ ყოფილა" link={(s) => `/service/${s.id}`} />
-        <TopList title="რას ეძებენ" icon={Search} items={data.top_searches} empty="ამ პერიოდში ძიება არ ყოფილა" link={(s) => `/service-search?q=${encodeURIComponent(s.name)}`} />
+        <TopList title="რას ეძებენ" icon={Search} items={data.top_searches} empty="ამ პერიოდში ძიება არ ყოფილა" link={(s) => `/services?q=${encodeURIComponent(s.name)}`} />
       </div>
 
       <Card>
