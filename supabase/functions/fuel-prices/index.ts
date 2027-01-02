@@ -16,6 +16,7 @@ const corsHeaders = {
 };
 
 const TTL_MS = 6 * 60 * 60 * 1000; // 6 hours
+const MIN_FORCE_INTERVAL_MS = 10 * 60 * 1000;
 const BACKEND = "https://fuel-prices-backend.onrender.com";
 // NOTE: "connect" is intentionally excluded — its scraper is broken upstream.
 const COMPANIES = ["wissol", "portal", "socar", "gulf", "rompetrol"];
@@ -72,7 +73,7 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
   );
 
-  const force = new URL(req.url).searchParams.get("refresh") === "true";
+  const refreshRequested = new URL(req.url).searchParams.get("refresh") === "true";
 
   const store = async (payload: unknown) => {
     const { error } = await supabase.rpc('store_fuel_prices_snapshot', { payload });
@@ -88,6 +89,9 @@ serve(async (req) => {
 
     const ageMs = row ? Date.now() - new Date(row.updated_at).getTime() : Infinity;
     const isFresh = row && ageMs < TTL_MS;
+    // This endpoint is public. A forced refresh scrapes the upstream site and writes
+    // history, so honour it at most once per MIN_FORCE_INTERVAL_MS.
+    const force = refreshRequested && ageMs >= MIN_FORCE_INTERVAL_MS;
 
     // Serve fresh cache as-is.
     if (isFresh && !force) {

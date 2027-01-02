@@ -49,7 +49,10 @@ serve(async (req) => {
 
   try {
     const url = new URL(req.url);
-    const path = url.searchParams.get('path') || '/';
+    // Only same-site paths: "/x" but not "//host", "/\\host" or "@host" (which would
+    // turn https://fixup.ge into the user-info part of another origin).
+    const requested = url.searchParams.get('path') || '/';
+    const path = /^\/(?![\/\\])[^@\\]*$/.test(requested) ? requested : '/';
     const fullUrl = `${SITE_URL}${path}`;
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
