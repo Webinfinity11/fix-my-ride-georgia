@@ -12,7 +12,7 @@ BEGIN
   -- This will be called whenever services, categories, or profiles change
   PERFORM net.http_post(
     url := 'https://kwozniwtygkdoagjegom.supabase.co/functions/v1/generate-sitemap',
-    headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt3b3puaXd0eWdrZG9hZ2plZ29tIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc0NzgzOTcyMiwiZXhwIjoyMDYzNDE1NzIyfQ.LgQBajkgMQCLqjjXPRHg-0lLwFkXMeq_xGLR2K7p9tE"}'::jsonb,
+    headers := '{"Content-Type": "application/json", "Authorization": "Bearer <REVOKED_SERVICE_ROLE_KEY_REMOVED>"}'::jsonb,
     body := '{"trigger": "database_change"}'::jsonb
   );
   RETURN COALESCE(NEW, OLD);

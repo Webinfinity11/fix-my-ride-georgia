@@ -18,6 +18,18 @@ interface UploadingFile {
   preview?: string;
 }
 
+// Keep in sync with the chat-files bucket limits (20270102120000_chat_role_storage_hardening.sql).
+const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const ALLOWED_TYPES = [
+  'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/heic', 'image/heif',
+  'video/mp4', 'video/quicktime', 'video/webm',
+  'application/pdf', 'text/plain',
+  'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  'application/vnd.ms-excel',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+];
+
 export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [uploadingFiles, setUploadingFiles] = useState<UploadingFile[]>([]);
@@ -42,6 +54,14 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
     const files = Array.from(event.target.files || []);
     
     files.forEach(file => {
+      if (!ALLOWED_TYPES.includes(file.type)) {
+        toast.error(`${file.name}: ამ ტიპის ფაილი არ იგზავნება`);
+        return;
+      }
+      if (file.size > MAX_FILE_BYTES) {
+        toast.error(`${file.name}: ფაილი 25 MB-ზე დიდია`);
+        return;
+      }
       const fileType = getFileType(file);
       const uploadingFile: UploadingFile = {
         file,
@@ -222,6 +242,7 @@ export const ChatFileUpload: React.FC<ChatFileUploadProps> = ({ onFileUploaded }
             ref={fileInputRef}
             type="file"
             multiple
+            accept={ALLOWED_TYPES.join(',')}
             onChange={handleFileSelect}
             className="hidden"
           />
