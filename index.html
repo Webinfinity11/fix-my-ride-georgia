@@ -22,11 +22,21 @@
           if (!pre) return; // dev shell / unmarked → nothing to guard
           var norm = function (p) { return p.length > 1 && p.charAt(p.length - 1) === '/' ? p.slice(0, -1) : p; };
           if (norm(pre) === norm(location.pathname)) return; // correct page → keep prerendered content
-          // Non-prerendered route served via homepage SPA fallback: strip the
-          // homepage canonical/hreflang/og:url immediately so crawlers never see
-          // a mismatched homepage canonical before Helmet mounts.
-          var stale = document.head.querySelectorAll('link[rel="canonical"], link[rel="alternate"][hreflang], meta[property="og:url"]');
-          for (var i = 0; i < stale.length; i++) stale[i].remove();
+          // Another route served through the homepage fallback. Everything Helmet
+          // wrote for the homepage (robots, description, canonical, alternates,
+          // Open Graph, JSON-LD) carries data-rh; drop it and the homepage title so
+          // the URL never presents itself as the homepage before React mounts.
+          // This script runs before those tags are parsed, so the cleanup waits for
+          // the first readystatechange ("interactive"): the whole document is parsed
+          // by then and the module entry has not run yet, so Helmet's own tags are safe.
+          var strip = function () {
+            document.removeEventListener('readystatechange', strip);
+            var stale = document.head.querySelectorAll('meta[data-rh], link[data-rh], script[data-rh]');
+            for (var i = 0; i < stale.length; i++) stale[i].remove();
+            document.title = 'FixUp.ge';
+          };
+          if (document.readyState === 'loading') document.addEventListener('readystatechange', strip);
+          else strip();
           var st = document.createElement('style');
           st.id = '__ssg_guard__';
           st.textContent = /^\/service\/[^/]+\/?$/.test(location.pathname)

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2 } from 'lucide-react';
@@ -29,7 +29,8 @@ export default function ModelLanding() {
   const { brandSlug, modelSlug, categorySlug, district } = useParams();
   const brand = getBrandBySlug(brandSlug);
   const districtInfo = getDistrictBySlug(district);
-  const { services: brandServices, loading, fetchServices } = useServices();
+  const { services: brandServices, loading, loadFailed, fetchServices } = useServices();
+  const [settledFor, setSettledFor] = useState<string | null>(null);
 
   const { data: categories, isLoading: categoriesLoading, isError, refetch } = useQuery({
     queryKey: ['model-page-categories'],
@@ -41,9 +42,11 @@ export default function ModelLanding() {
   const popularModel = getPopularModelSeo(brand?.slug, modelSlug);
   const catalogModel = brand ? modelsForBrand(brand.name).find((m) => toModelSlug(m.model) === modelSlug) : undefined;
 
+  const requestKey = `${brand?.name}|${modelSlug}|${category?.id}|${categorySlug}|${districtInfo?.slug}`;
+
   useEffect(() => {
     if (!brand || !validModel || (categorySlug && !category) || (district && !districtInfo)) return;
-    void fetchServices(
+    void Promise.resolve(fetchServices(
       {
         searchTerm: '',
         selectedCategory: category?.id || 'all',
@@ -55,7 +58,7 @@ export default function ModelLanding() {
       },
       0,
       { all: true },
-    );
+    )).finally(() => setSettledFor(requestKey));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [brand?.name, modelSlug, category?.id, categorySlug, districtInfo?.slug]);
 
@@ -80,7 +83,17 @@ export default function ModelLanding() {
     };
   }, [brandServices, brand?.name, catalogModel, modelSlug]);
 
-  if (!brand || !validModel || (district && !districtInfo) || (categorySlug && !categoriesLoading && !category && !isError)) {
+  // A model is real when it is in the static lists or some service is tagged with it.
+  // The slug itself only passes a format check, so without this every
+  // /brand/<brand>/model/<anything> URL rendered a full generic page.
+  const knownModel = Boolean(popularModel || catalogModel);
+  // Only the plain model route loads every service of the brand, so only there
+  // "no tagged service" proves the model does not exist. A failed load proves nothing.
+  // A response at the API row cap may be cut short, so it proves nothing either.
+  const modelMissing = !knownModel && !categorySlug && !district && settledFor === requestKey &&
+    !loading && !loadFailed && exactServices.length === 0 && brandServices.length < 1000;
+
+  if (!brand || !validModel || modelMissing || (district && !districtInfo) || (categorySlug && !categoriesLoading && !category && !isError)) {
     return <NotFound />;
   }
 
@@ -116,7 +129,9 @@ export default function ModelLanding() {
   const providers = new Set(displayedServices.map((s) => s.mechanic.id).filter(Boolean)).size;
 
   const isKnownModelPage = !district && Boolean(popularModel || catalogModel);
-  const shouldNoindex = isError || (!pending && exactServices.length === 0 && !isKnownModelPage);
+  // An unverified model stays out of the index while loading and after a failed load.
+  const shouldNoindex = isError || (!knownModel && (loadFailed || exactServices.length === 0 || Boolean(categorySlug && !category))) ||
+    (!pending && exactServices.length === 0 && !isKnownModelPage);
 
   const description =
     lang === 'en'

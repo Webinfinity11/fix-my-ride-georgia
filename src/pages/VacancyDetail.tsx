@@ -18,6 +18,8 @@ import SEOHead from "@/components/seo/SEOHead";
 import { BreadcrumbSchema } from "@/components/seo/StructuredData";
 import { generateSEOTitle, generateSEODescription, generateCanonicalURL } from "@/utils/seoUtils";
 import { createMechanicSlug } from "@/utils/slugUtils";
+import NotFound from "@/pages/NotFound";
+import PageLoadError from "@/components/layout/PageLoadError";
 
 type VacancyType = {
   id: number;
@@ -54,6 +56,7 @@ const VacancyDetail = () => {
   const [vacancy, setVacancy] = useState<VacancyType | null>(null);
   const [mechanic, setMechanic] = useState<MechanicType | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!id) {
@@ -63,17 +66,22 @@ const VacancyDetail = () => {
 
     const fetchVacancyData = async () => {
       setLoading(true);
+      setFailed(false);
+      setVacancy(null);
+      setMechanic(null);
       try {
-        // Fetch vacancy
+        // "12abc" must not resolve to vacancy 12.
+        if (!/^\d{1,9}$/.test(id)) return;
+        // Fetch vacancy. No row is a missing page; an error is a failed load.
         const { data: vacancyData, error: vacancyError } = await supabase
           .from("mechanic_vacancies")
           .select("*")
           .eq("id", parseInt(id))
           .eq("is_active", true)
-          .single();
+          .maybeSingle();
 
         if (vacancyError) throw vacancyError;
-        setVacancy(vacancyData);
+        if (!vacancyData) return;
 
         // Fetch mechanic
         const { data: mechanicData, error: mechanicError } = await supabase
@@ -99,13 +107,15 @@ const VacancyDetail = () => {
           `)
           .eq("id", vacancyData.mechanic_id)
           .eq("role", "mechanic")
-          .single();
+          .maybeSingle();
 
         if (mechanicError) throw mechanicError;
+        if (!mechanicData) return;
+        setVacancy(vacancyData);
         setMechanic(mechanicData);
       } catch (error) {
         console.error("Error fetching vacancy data");
-        setVacancy(null);
+        setFailed(true);
       } finally {
         setLoading(false);
       }
@@ -180,29 +190,9 @@ const VacancyDetail = () => {
     );
   }
 
-  if (!vacancy || !mechanic) {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <SEOHead
-          title="ვაკანსია ვერ მოიძებნა | FixUp"
-          description="მოთხოვნილი ვაკანსია არ არსებობს ან აღარ არის აქტიური."
-          canonical="https://fixup.ge/vacancies"
-          noindex
-        />
-        <Header />
-        <main className="flex-grow bg-muted flex items-center justify-center">
-          <div className="bg-white p-8 rounded-lg shadow-sm text-center">
-            <div role="alert" className="text-2xl font-bold mb-4">ვაკანსია ვერ მოიძებნა</div>
-            <p className="mb-6">მოთხოვნილი ვაკანსია არ არსებობს ან წაშლილია.</p>
-            <Button onClick={() => navigate("/vacancies")}>
-              დაბრუნება ვაკანსიებზე
-            </Button>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
-  }
+  // The old screen declared /vacancies as its canonical, so every dead vacancy URL
+  // pointed search engines at a real listing page.
+  if (!vacancy || !mechanic) return failed ? <PageLoadError /> : <NotFound />;
 
   const canonicalUrl = `https://fixup.ge/vacancy/${vacancy.id}`;
   const { title: pageTitle, description: pageDescription } = vacancySeo(vacancy, mechanic);
